@@ -36,7 +36,18 @@ Use `npm run dev` instead while changing the code.
 3. Add `DATABASE_URL` (`npm run db:copy` puts the value on your clipboard) and deploy.
 
 Anyone with the link can make an account and sees only their own planner. `ALLOW_SIGNUPS=false` closes that,
-`SIGNUPS_PER_HOUR` (30) slows it down. Each person has 40 MB for photos. There is no "forgot password" email yet.
+`SIGNUPS_PER_HOUR` (30) slows it down. Each person has 40 MB for photos.
+
+## Forgot password
+
+`npm run mail:connect` asks for a Gmail address and an app password (Google Account, Security, App passwords), tries them
+and saves `MAIL_USER` and `MAIL_PASSWORD`. Add the same two in Vercel. Without them the link on the sign-in page is hidden.
+
+## Reminders as notifications
+
+`npm run push:setup https://your-site` starts a clock in the Supabase database (`pg_cron`). Every minute it looks for due
+reminders and, only if there are any, calls `/api/push/run`, which sends them. `npm run push:setup off` stops it.
+Each device is switched on in Settings. On an iPhone the planner has to be on the Home Screen first.
 
 ## Test
 

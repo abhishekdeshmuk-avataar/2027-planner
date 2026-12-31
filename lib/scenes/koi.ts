@@ -152,7 +152,7 @@ export function koi(): Scene {
       // the skin of the water lies over the fish
       g.save(); g.globalAlpha = 0.16; g.fillStyle = POOL[c.part][1]; g.fillRect(c.L, c.T, c.w, H - c.T); g.restore();
       for (const f of fish) if (f.rise >= 0.25) dress(c, f); // but not over the ones that come up to eat
-      for (const [u, y, k] of c.wide ? [[0.17, 262, 1.5], [0.79, 246, 1.35]] : [[0.17, c.low + 58, 1.3], [0.8, c.low + 84, 1.2]]) lamp(g, at(c, u) + Math.sin(t * 0.17 + u * 9) * 5, y + Math.sin(t * 1.1 + u * 9) * 1.1, k, night ? 1 : c.part === "evening" ? 0.85 : 0.3, 0.9 + 0.1 * Math.sin(t * 6 + u * 20), tint); // two lamps afloat
+      for (const [u, y, k] of c.wide ? [[0.17, 262, 1.5], [0.79, 246, 1.35]] : [[0.17, c.low + 58, 1.3], [0.68, c.low + 92, 1.2]]) lamp(g, at(c, u) + Math.sin(t * 0.17 + u * 9) * 5, y + Math.sin(t * 1.1 + u * 9) * 1.1, k, night ? 1 : c.part === "evening" ? 0.85 : 0.3, 0.9 + 0.1 * Math.sin(t * 6 + u * 20), tint); // two lamps afloat
       if (t > drip) { drip = t + 1.6 + r() * 2.6; rings.push({ x: at(c, r()), y: Math.max(c.low, 180) + r() * 170, age: 0, k: 0.8 }); }
       if (c.mouse.push > 0.97 && (!rings.length || Math.hypot(rings[rings.length - 1].x - c.mouse.x, rings[rings.length - 1].y - c.mouse.y) > 32)) rings.push({ x: c.mouse.x, y: c.mouse.y, age: 0, k: 1.1 });
       rings = rings.filter((o) => (o.age += dt) < 2.6).slice(-26);

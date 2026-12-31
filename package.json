@@ -10,6 +10,8 @@
     "db:setup": "node scripts/setup-db.mjs",
     "db:connect": "node scripts/connect-supabase.mjs",
     "db:copy": "node scripts/copy-for-vercel.mjs",
+    "push:setup": "node scripts/setup-push.mjs",
+    "mail:connect": "node scripts/connect-mail.mjs",
     "db:move": "node scripts/move-to-supabase.mjs",
     "test": "playwright test"
   },

@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 
-export default function AuthForm({ mode, open = true }: { mode: "signin" | "signup"; open?: boolean }) {
+export default function AuthForm({ mode, open = true, forgot }: { mode: "signin" | "signup"; open?: boolean; forgot?: boolean }) {
   const [error, setError] = useState(""), [busy, setBusy] = useState(false);
   const up = mode === "signup";
   const submit = async (e: FormEvent<HTMLFormElement>) => {
@@ -27,6 +27,7 @@ export default function AuthForm({ mode, open = true }: { mode: "signin" | "sign
       <label>Password<input name="password" type="password" autoComplete={up ? "new-password" : "current-password"} minLength={up ? 10 : undefined} maxLength={200} required />{up && <small className="soft">At least 10 characters</small>}</label>
       {error && <p className="late" role="alert">{error}</p>}
       <button className="btn" disabled={busy}>{busy ? "One moment…" : up ? "Create account" : "Sign in"}</button>
+      {forgot && <p className="soft"><Link href="/forgot">Forgot your password?</Link></p>}
       <p className="soft">{up ? <>Already have an account? <Link href="/signin">Sign in</Link></> : open && <>New here? <Link href="/signup">Create an account</Link></>}</p>
     </form>
   );

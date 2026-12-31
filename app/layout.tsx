@@ -11,7 +11,7 @@ const serif = Fraunces({ subsets: ["latin"], axes: ["opsz"], style: ["normal", "
 const sans = Manrope({ subsets: ["latin", "latin-ext"], variable: "--sans" });
 const dots = Doto({ subsets: ["latin"], weight: ["900"], variable: "--dots" });
 
-export const metadata: Metadata = { title: "My 2027 planner", description: "Habits, goals, books, money and a calendar in one calm place." };
+export const metadata: Metadata = { title: "My 2027 planner", description: "Habits, goals, books, money and a calendar in one calm place.", appleWebApp: { capable: true, title: "2027", statusBarStyle: "default" } };
 const theme = async () => themeOf((await cookies()).get(THEME_COOKIE)?.value);
 export const generateViewport = async (): Promise<Viewport> => ({ width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: (await theme()).bar });
 

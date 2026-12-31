@@ -3,25 +3,18 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flower, HUES } from "@/lib/art";
 import { fmt, plural } from "@/lib/dates";
 import { cfg, did, hues, list, overall, visible, xp } from "@/lib/logic";
-import { now, save } from "@/lib/store";
-import { openDialog } from "@/lib/ui";
+import { now } from "@/lib/store";
+import { useFull, useIdle } from "@/lib/view";
 import Scene, { partOf, SceneButton } from "./scene";
 import { sceneOf } from "@/lib/scene-list";
-import { Field, FormDialog, Icon } from "./ui";
+import { SoundButton } from "./sound";
+import { Icon } from "./ui";
 
 const SKIES = [["morning", "Morning", "sunrise"], ["day", "Midday", "today"], ["evening", "Sunset", "sunset"], ["night", "Night", "moon"]];
 
-export const editProfile = () => {
-  const c = cfg();
-  openDialog(
-    <FormDialog title="You and your year" onSave={(v) => save("settings", "settings", { name: v.name.trim(), word: v.word.trim() })}>
-      <Field label="Name" name="name" value={c.name} maxLength={60} /><Field label="Word for 2027" name="word" value={c.word} maxLength={60} />
-    </FormDialog>,
-  );
-};
-
 export default function Hero() {
   const ref = useRef<HTMLDivElement>(null);
+  const idle = useIdle(), [full, flip] = useFull();
   const [width, setWidth] = useState(1000);
   const [picked, setPicked] = useState<string | null>(null);
   const h = new Date().getHours(), sky = picked ?? partOf(h), c = cfg(), habits = list("habits"), tone = hues(habits), x = xp(), days = overall().n;
@@ -40,7 +33,7 @@ export default function Hero() {
   useEffect(() => { const t = setTimeout(() => setAwake(true), 350); return () => clearTimeout(t); }, []);
   const n = habits.length, scene = sceneOf(c.scene).id, grown = habits.map((v, i) => { const [a, d, , l] = HUES[tone[i] % 8]; return { name: v.name, c: a, d, l, on: awake && did(v.id, now) }; }), scale = n > 9 ? 0.95 : 1.25;
   return (
-    <div className="hero" ref={ref} data-t={sky} data-scene={scene}>
+    <div className={`hero${idle ? " idle" : ""}${full ? " whole" : ""}`} ref={ref} data-t={sky} data-scene={scene}>
       <Scene id={scene} habits={grown}>
         <svg viewBox="0 0 1000 380" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
           {habits.map((v, i) => (
@@ -59,12 +52,12 @@ export default function Hero() {
         <div>
           <span className="chip" title="Days in a row, rest days included"><Icon name="flame" />{plural(days, "day")}</span>
           <span className="chip"><Icon name="bolt" />{x.by[now] || 0} XP<span className="hm"> today</span></span>
-          <button className="chip" onClick={editProfile} aria-label="Edit your name and word"><Icon name="pen" /></button>
+          <SoundButton scene={scene} part={sky} />
         </div>
         <div className="sky" role="group" aria-label="See the view at another time of day">
           {SKIES.map(([id, label, icon]) => <button key={id} aria-pressed={id === sky} aria-label={label} title={label} onClick={() => setPicked(id === partOf(h) ? null : id)}><Icon name={icon} /></button>)}
         </div>
-        <SceneButton />
+        <div className="looks"><SceneButton /><button type="button" className="chip big" onClick={flip} aria-label={full ? "Leave full screen" : "Full screen"} data-tip={full ? "Leave full screen" : "Full screen"}><Icon name={full ? "small" : "large"} /></button></div>
       </div>
     </div>
   );

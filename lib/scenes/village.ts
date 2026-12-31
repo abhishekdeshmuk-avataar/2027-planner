@@ -1,5 +1,5 @@
 import { rnd } from "../art";
-import { at, clamp, dot, down, fade, glow, H, mix, oval, pine, ridge, snowcap, TAU, type Ctx, type G, type Scene } from "./kit";
+import { at, clamp, dot, down, fade, glow, H, mix, oval, pine, ridge, TAU, type Ctx, type G, type Scene } from "./kit";
 
 const SKY = { morning: ["#a9c3ea", "#dcc8e4", "#ffd9cf", "#fff0e2"], day: ["#8fbfe8", "#b9d9f2", "#dcecf7", "#f3f8fc"], evening: ["#2f2a5e", "#64437f", "#b3688f", "#f0a58c"], night: ["#0c2240", "#133a55", "#1d5268", "#3b7480"] };
 const SNOW = { morning: "#fff4f1", day: "#ffffff", evening: "#e6d3ea", night: "#b9d2e6" };
@@ -25,6 +25,17 @@ function house(g: G, x: number, y: number, s: number, wall: string, roof: string
   g.restore();
 }
 
+const wheel = (c: Ctx) => (c.wide ? [at(c, 0.685), 236, 38] : [at(c, 0.33), 246, 30]);
+const CABINS = ["#e2574c", "#ffd166", "#4fb286", "#5b8def", "#f08bb4", "#a874c9", "#ff9f5a", "#58c4d6"];
+function chapel(g: G, x: number, y: number, snow: string, dim: number, lit: boolean) {
+  const m = (c: string) => mix(c, "#1a2750", dim), light = lit ? "#ffd98a" : m("#8aa0bd");
+  g.save(); g.translate(x, y); g.fillStyle = m("#c9a58f"); g.fillRect(4, -22, 34, 26); g.fillStyle = m("#d8b59d"); g.fillRect(-9, -40, 15, 44);
+  g.fillStyle = m("#6b5470"); g.beginPath(); g.moveTo(-11, -40); g.lineTo(-1.5, -68); g.lineTo(8, -40); g.fill(); g.fillStyle = snow; g.beginPath(); g.moveTo(-1.5, -69); g.lineTo(-11.5, -39); g.quadraticCurveTo(-7, -42, -5, -46); g.quadraticCurveTo(-2, -44, -1, -50); g.quadraticCurveTo(0, -58, -1.5, -69); g.fill();
+  g.beginPath(); g.moveTo(3, -21); g.lineTo(9, -34); g.lineTo(34, -34); g.lineTo(41, -20); g.quadraticCurveTo(36, -17, 32, -21); g.quadraticCurveTo(24, -17, 18, -21); g.quadraticCurveTo(10, -17, 3, -21); g.fill();
+  g.strokeStyle = m("#f0dca8"); g.lineWidth = 1.2; g.beginPath(); g.moveTo(-1.5, -77); g.lineTo(-1.5, -68); g.moveTo(-4.500, -74); g.lineTo(1.500, -74); g.stroke();
+  if (lit) glow(g, 14, -10, 36, "#ffb860", 0.5); g.fillStyle = light; for (const [a, b] of [[-3.5, -32], [12, -14], [21, -14], [30, -14]]) { g.beginPath(); g.roundRect(a, b, 4.5, 9, [2.2, 2.2, 0, 0]); g.fill(); } g.restore();
+}
+
 export function village(): Scene {
   const r = rnd(88), flakes = Array.from({ length: 170 }, (_, i) => ({ u: r(), y: r() * H, z: i < 90 ? 0.35 + r() * 0.3 : i < 150 ? 0.7 + r() * 0.35 : 1.3 + r() * 0.8, p: r() * TAU, x: 0 }));
   const pond = (c: Ctx) => ({ x: at(c, c.wide ? 0.385 : 0.32), y: 346, a: c.wide ? 74 : 50, b: 12 });
@@ -42,14 +53,21 @@ export function village(): Scene {
       const g = c.g, p = c.part, q = rnd(3), dark = p === "night", dim = dark ? 0.34 : p === "evening" ? 0.14 : 0, snow = SNOW[p];
       g.fillStyle = down(g, c.T, 300, SKY[p]); g.fillRect(c.L, 0, c.w, H);
       if (dark || p === "evening") for (let i = 0; i < 120; i++) { g.fillStyle = `rgba(255,255,255,${(dark ? 0.75 : 0.4) * (0.3 + q() * 0.7)})`; dot(g, at(c, q()), c.T + q() * (230 - c.T), 0.4 + q() * 0.8); }
-      const ox = at(c, c.wide ? 0.6 : 0.82), oy = c.wide ? c.T + (H - c.T) * 0.24 : Math.max(c.low + 26, c.T + 70);
+      const ox = at(c, c.wide ? 0.6 : 0.56), oy = c.wide ? c.T + (H - c.T) * 0.24 : Math.max(c.low + 26, c.T + 70);
       if (dark) { glow(g, ox, oy, 110, "#dfeeff", 0.4); g.fillStyle = "#fdf6e0"; dot(g, ox, oy, 19); g.fillStyle = "rgba(190,180,170,.3)"; [[-6, -4, 4], [6, 5, 5], [5, -8, 2.6]].forEach(([x, y, k]) => dot(g, ox + x, oy + y, k)); }
       else { const y = p === "day" ? oy : 236; glow(g, ox, y, 150, p === "evening" ? "#ffc58a" : "#fff3cf", 0.7); g.fillStyle = p === "evening" ? "#ffdba4" : "#fffbe9"; dot(g, ox, y, 19); }
       const hill = (k: number) => mix(mix(snow, SKY[p][1], k), "#24386a", dim);
-      g.fillStyle = hill(0.72); const far = ridge(c, 7, 252, 34, 88, 0.9);
-      snowcap(c, far, 243, fade(snow, dark ? 0.35 : 0.8));
+      // a frosted forest, paler the further away it is
+      [[7, 258, 7, 120, 0.8, 34, 30], [23, 272, 6, 96, 0.62, 28, 24]].forEach(([seed, base, amp, step, k, tall, more], i) => {
+        g.fillStyle = hill(k); const y = ridge(c, seed, base, amp, step, 0), ink = mix(mix("#5f9391", SKY[p][i + 1], 0.66 - i * 0.24), "#1a2750", dim);
+        for (let x = c.L - 6; x < c.R + 10; x += 9 + q() * 12) pine(g, x, y(x) + 5, tall + q() * more, ink, fade(mix(snow, SKY[p][1], 0.12), dark ? 0.45 : 0.85));
+        g.fillStyle = down(g, base - 30, base + 22, [fade(hill(k), 0), hill(k)]); g.fillRect(c.L, base - 30, c.w, 60);
+      });
+      const [wx, wy, wr] = wheel(c); // the winter fair: its big wheel turns in `live`
+      g.strokeStyle = mix("#8d7aa6", "#1a2750", dim); g.lineWidth = 2.4; g.lineCap = "round"; g.beginPath(); g.moveTo(wx - wr * 0.55, wy + wr + 22); g.lineTo(wx, wy); g.lineTo(wx + wr * 0.55, wy + wr + 22); g.stroke();
       g.fillStyle = hill(0.46); const mid = ridge(c, 17, 286, 13, 90, 0);
       for (let x = c.L; x < c.R; x += 9 + q() * 15) pine(g, x, mid(x) + 3, 17 + q() * 15, mix(mix("#3d7468", SKY[p][2], 0.35), "#1a2750", dim), fade(snow, 0.8));
+      if (c.wide) chapel(g, at(c, 0.315), 303, mix(snow, "#ffffff", 0.3), dim, dark || p === "evening");
       g.fillStyle = hill(0.22); ridge(c, 5, 307, 7, 110, 0);
       g.strokeStyle = fade("#54607e", 0.5); g.lineWidth = 1.4; g.beginPath(); g.moveTo(c.L, 304); g.lineTo(c.R, 304); g.stroke();
       g.fillStyle = down(g, 316, H, [mix(snow, "#24386a", dim * 0.5), mix(mix(snow, SKY[p][1], 0.32), "#24386a", dim * 0.6)]); g.beginPath(); g.moveTo(c.L, H); for (let x = c.L; x <= c.R + 6; x += 6) g.lineTo(x, ground(x)); g.lineTo(c.R, H); g.fill();
@@ -73,6 +91,16 @@ export function village(): Scene {
         for (let i = 0; i < 4; i++) { const X = x - 14 - i * 17, Y = y - 3 + Math.sin(t * 6 + i) * 1.8, k = Math.sin(t * 9 + i * 1.6) * 3; oval(g, X, Y, 6, 2.7); g.lineWidth = 1.1; g.beginPath(); g.moveTo(X - 4, Y + 1); g.lineTo(X - 7 - k, Y + 8); g.moveTo(X + 4, Y + 1); g.lineTo(X + 7 + k, Y + 8); g.moveTo(X - 5, Y - 1); g.lineTo(X - 9, Y - 6); g.moveTo(X - 9, Y - 6); g.lineTo(X - 7, Y - 12); g.moveTo(X - 8.500, Y - 8); g.lineTo(X - 12, Y - 12); g.stroke(); oval(g, X - 10, Y - 6, 2.7, 1.6, 0.4); }
         glow(g, x - 78, y - 8, 6, "#ff4b3a", 1);
         g.beginPath(); g.moveTo(x + 4, y - 4); g.quadraticCurveTo(x + 6, y + 6, x + 16, y + 6); g.lineTo(x + 27, y + 5); g.quadraticCurveTo(x + 35, y - 2, x + 31, y - 13); g.quadraticCurveTo(x + 26, y - 5, x + 17, y - 4); g.fill(); dot(g, x + 17, y - 11, 5); dot(g, x + 16, y - 18, 3); dot(g, x + 26, y - 11, 5.500); g.beginPath(); g.moveTo(x + 2, y + 9); g.lineTo(x + 32, y + 9); g.stroke(); g.restore();
+      }
+      { // the wheel of the winter fair
+        const [x, y, R] = wheel(c), rim = mix("#e9dcf5", "#5b5f96", dark * 0.55); g.strokeStyle = rim; g.lineWidth = 1.5; for (const k of [1, 0.9]) { g.beginPath(); g.arc(x, y, R * k, 0, TAU); g.stroke(); }
+        if (dark > 0.7) glow(g, x, y, R * 1.7, "#ffc98a", 0.22);
+        for (let i = 0; i < 8; i++) {
+          const a = t * 0.16 + (i / 8) * TAU, X = x + Math.cos(a) * R, Y = y + Math.sin(a) * R; g.strokeStyle = fade(rim, 0.75); g.lineWidth = 0.9; g.beginPath(); g.moveTo(x, y); g.lineTo(X, Y); g.stroke();
+          for (let j = 1; j < 5; j++) { const b = 0.5 + 0.5 * Math.sin(t * 2.4 - j * 0.9 + i), col = CABINS[(i + j) % 8]; if (dark > 0.35) glow(g, x + Math.cos(a) * R * j * 0.2, y + Math.sin(a) * R * j * 0.2, 4.5, col, b * dark); g.fillStyle = mix(col, "#ffffff", 0.4 * b); dot(g, x + Math.cos(a) * R * j * 0.2, y + Math.sin(a) * R * j * 0.2, 0.9); }
+          g.fillStyle = mix(CABINS[i], "#1a2750", dark * 0.12); g.beginPath(); g.roundRect(X - 4.5, Y + 0.5, 9, 7.5, [2, 2, 4, 4]); g.fill(); g.fillStyle = mix("#dbe9f5", "#ffe2a0", dark); g.fillRect(X - 3, Y + 2, 6, 2.4); g.fillStyle = "#fff"; oval(g, X, Y + 0.6, 5, 1.4);
+        }
+        g.fillStyle = "#ffd98a"; dot(g, x, y, 3.2);
       }
       // the evening train
       { const trip = c.w + 700, x = c.L - 90 + ((t * 27 + c.w * 0.3) % trip), y = 303, ink = mix("#7d2f3c", "#1a2750", dark * 0.35);

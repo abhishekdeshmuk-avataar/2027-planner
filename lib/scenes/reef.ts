@@ -1,5 +1,6 @@
 import { rnd } from "../art";
 import { at, caustics, clamp, dot, down, fade, glow, H, mix, oval, ridge, TAU, type Ctx, type G, type Item, type Scene } from "./kit";
+import { guests } from "./guests";
 
 const WATER = { morning: ["#2a8fae", "#2189b0", "#125c8e", "#0d3f70"], day: ["#1a86b4", "#1580b4", "#0e5c98", "#0a3b74"], evening: ["#7a5c94", "#3f5c9e", "#23407f", "#152a5c"], night: ["#143163", "#0f2654", "#0a1a40", "#060f2a"] };
 const SAND = { morning: "#e2cfae", day: "#e6d3ae", evening: "#a08aa4", night: "#33456f" };
@@ -103,12 +104,13 @@ function turtle(g: G, x: number, y: number, s: number, dir: number, t: number, d
 export function reef(): Scene {
   const r = Math.random, s = rnd(12);
   const swim = Array.from({ length: 9 }, (_, i) => ({ u: s(), y: 215 + s() * 95, x: NaN, vx: (i % 2 ? 1 : -1) * 16, vy: 0, ty: 260, tu: s(), size: 8 + s() * 6, look: LOOKS[i % 4], beat: s() * 9, until: 0 }));
+  const visit = guests();
   const bubbles = Array.from({ length: 26 }, () => ({ u: s(), y: s() * H, r: 0.8 + s() * 2.4, p: s() * TAU })), motes = Array.from({ length: 46 }, () => ({ u: s(), y: s() * H, r: 0.4 + s() * 0.9, p: s() * TAU }));
   const kelp = [0.015, 0.045, 0.075, 0.925, 0.955, 0.985, 0.7, 0.72].map((u, i) => ({ u, h: i > 5 ? 62 + s() * 20 : 95 + s() * 75, p: s() * TAU }));
   const school = Array.from({ length: 26 }, () => ({ x: 0, y: 0, vx: 0, vy: 0, X: 0, Y: 0 }));
   return {
     tap(c, x, y) {
-      c.burst(x, y, ["#ffffff"], 15, "bubble", 55);
+      c.burst(x, y, ["#ffffff"], 15, "bubble", 55); visit.scare(x, y);
       for (const q of school) { const dx = q.X - x, dy = q.Y - y, far = Math.hypot(dx, dy) || 1, k = (130 + 200 * Math.exp(-far / 200)) * (0.7 + r() * 0.6), a = Math.atan2(dy, dx) + (r() - 0.5) * 1.5; q.vx += Math.cos(a) * k; q.vy += Math.sin(a) * k * 0.7; }
       for (const f of swim) { const dx = f.x - x, dy = f.y - y, far = Math.hypot(dx, dy) || 1; if (far < 300) { f.vx += (dx / far) * 230 * (1 - far / 340); f.vy += (dy / far) * 130 * (1 - far / 340); } }
     },
@@ -192,6 +194,7 @@ export function reef(): Scene {
         f.beat += dt * (5 + Math.hypot(f.vx, f.vy) * 0.22);
         fish(g, f.x, f.y, f.size, f.vx, f.vy, f.beat, f.look, dim * 0.8);
       }
+      visit.draw(c, dim * 0.8); // others come and go
       if (night || c.part === "evening") for (let i = 0; i < 3; i++) { // jellyfish come out when it gets dark
         const x = at(c, [0.88, 0.62, 0.78][i]) + Math.sin(t * 0.2 + i * 2) * 26, y = Math.max(c.wide ? 150 : c.low + 30, 150) + i * 26 + Math.sin(t * 0.5 + i) * 14, b = Math.sin(t * 1.6 + i * 2), w = (11 + i * 2.5) * (1 + b * 0.1), q = ["#ff9fd0", "#9fc4ff", "#c6a4ff"][i];
         glow(g, x, y, 46, q, 0.5);

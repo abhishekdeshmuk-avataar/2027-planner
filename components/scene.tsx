@@ -49,7 +49,7 @@ export function SceneButton() {
   };
   return (
     <>
-      <button ref={btn} type="button" className="chip scenes" aria-label={`Change the view. Now: ${mine.name}`} title="Change the view" popoverTarget="views" onClick={place}><span className="round"><Thumb id={mine.id} /></span><span className="hm">Scene</span></button>
+      <button ref={btn} type="button" className="chip scenes" aria-label={`Change the view. Now: ${mine.name}`} data-tip="Scene" popoverTarget="views" onClick={place}><span className="round"><Thumb id={mine.id} /></span></button>
       {createPortal(<div ref={pop} id="views" popover="auto" role="dialog" aria-labelledby="views-title"><h2 id="views-title">Your view</h2><Scenes labelledby="views-title" onPick={() => pop.current!.hidePopover()} /></div>, document.body)}
     </>
   );

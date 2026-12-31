@@ -5,6 +5,9 @@ import { cfg, did, list, visible, type Item } from "@/lib/logic";
 import { ahead, due, finish, past, REPEATS, wait, when } from "@/lib/reminders";
 import { drop, make, now, save, useStore } from "@/lib/store";
 import { bounce, calm, closeDialog, openDialog, toast } from "@/lib/ui";
+import { dogDo, type Trick } from "@/lib/dog";
+import { usePush } from "@/lib/push-client";
+import { PushCard } from "./push";
 import { Check, Field, FormDialog, IconButton, Pick, type Values } from "./ui";
 
 /** The next full hour, or tomorrow morning when it is late. */
@@ -35,8 +38,11 @@ function Row({ r, now: ripe }: { r: Item; now?: boolean }) {
   );
 }
 
+const trick = (what: Trick) => { closeDialog(); setTimeout(() => dogDo(what), 250); };
+
 function Reminders() {
   useStore();
+  const push = usePush();
   const d = due(), a = ahead(), p = past(), none = !d.length && !a.length, [open, setOpen] = useState(none), rests = !!cfg().dogRests;
   const habits = list("habits").filter((h) => !did(h.id, now)).length, todos = visible("daily").filter((t) => !t.done).length;
   const left = [habits && plural(habits, "habit"), todos && plural(todos, "to-do")].filter(Boolean).join(" and ");
@@ -57,7 +63,9 @@ function Reminders() {
       {open ? <form onSubmit={add}><Fields /><div className="foot">{none ? <span style={{ marginRight: "auto" }} /> : <button type="button" className="btn alt" onClick={() => setOpen(false)}>Cancel</button>}<button className="btn">Remind me</button></div></form> : <button type="button" className="btn" onClick={() => setOpen(true)}>Add a reminder</button>}
       {!!left && <p className="soft small">Still open today: {left}.</p>}
       {!!p.length && <details><summary>Done ({p.length})</summary><ul>{p.slice(0, 50).map((r) => <Row key={r.id} r={r} />)}</ul></details>}
-      <div className="foot">{!calm() && <button type="button" className="btn alt" onClick={() => save("settings", "settings", { dogRests: !rests })}>{rests ? "Let the dog walk" : "Let the dog rest"}</button>}<button type="button" className="btn alt" onClick={closeDialog}>Close</button></div>
+      {(push === "off" || push === "home" || push === "blocked") && <details className="pushd"><summary>Get these when the planner is closed</summary><PushCard /></details>}
+      <div className="mydog" role="group" aria-label="Your dog"><button type="button" className="btn alt" onClick={() => trick("pet")}>Pet the dog</button>{!calm() && <>{!rests && <button type="button" className="btn alt" onClick={() => trick("ball")}>Throw a ball</button>}<button type="button" className="btn alt" onClick={() => save("settings", "settings", { dogRests: !rests })}>{rests ? "Let the dog walk" : "Let the dog rest"}</button></>}</div>
+      <div className="foot"><span style={{ marginRight: "auto" }} /><button type="button" className="btn alt" onClick={closeDialog}>Close</button></div>
     </div>
   );
 }
