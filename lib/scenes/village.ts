@@ -3,10 +3,11 @@ import { at, clamp, dot, down, fade, glow, H, mix, oval, pine, ridge, snowcap, T
 
 const SKY = { morning: ["#a9c3ea", "#dcc8e4", "#ffd9cf", "#fff0e2"], day: ["#8fbfe8", "#b9d9f2", "#dcecf7", "#f3f8fc"], evening: ["#2f2a5e", "#64437f", "#b3688f", "#f0a58c"], night: ["#0c2240", "#133a55", "#1d5268", "#3b7480"] };
 const SNOW = { morning: "#fff4f1", day: "#ffffff", evening: "#e6d3ea", night: "#b9d2e6" };
-const HOUSES: [number, number, string, string][] = [[0.09, 1.02, "#c0503f", "#7c2f33"], [0.2, 0.9, "#4c8a80", "#2c5a5c"], [0.56, 0.86, "#d99a4e", "#95592f"], [0.665, 1.04, "#a8475c", "#6b2b42"], [0.945, 0.94, "#5876a8", "#364d7c"]];
+const HOUSES: [number, number, string, string][] = [[0.09, 1.02, "#c0503f", "#7c2f33"], [0.56, 0.86, "#d99a4e", "#95592f"], [0.945, 0.94, "#5876a8", "#364d7c"]];
+const SMALL: typeof HOUSES = [[0.14, 0.92, "#4c8a80", "#2c5a5c"], [0.52, 0.92, "#a8475c", "#6b2b42"]]; // on a phone
 const BULBS = ["#ff6f61", "#ffd166", "#6fd3a0", "#7db7ff", "#ff9fd0"];
 const ground = (x: number) => 322 + Math.sin(x * 0.009 + 1) * 6;
-const homes = (c: Ctx) => (c.wide ? HOUSES : [HOUSES[1], HOUSES[3]].map((h, i): typeof h => [[0.14, 0.52][i], 0.92, h[2], h[3]])).map(([u, s, wall, roof]) => ({ x: at(c, u), y: ground(at(c, u)) + 6, s, wall, roof }));
+const homes = (c: Ctx) => (c.wide ? HOUSES : SMALL).map(([u, s, wall, roof]) => ({ x: at(c, u), y: ground(at(c, u)) + 6, s, wall, roof }));
 const fir = (c: Ctx) => ({ x: at(c, c.wide ? 0.81 : 0.84), y: 350, s: c.wide ? 142 : 124 });
 /** Points of light on the big tree, wound around it. */
 const LIGHTS = Array.from({ length: 34 }, (_, i) => { const f = i / 34, w = (1 - f) * 0.29; return [Math.sin(i * 1.9) * w, -(0.12 + f * 0.78), i] as const; });
@@ -27,7 +28,16 @@ function house(g: G, x: number, y: number, s: number, wall: string, roof: string
 export function village(): Scene {
   const r = rnd(88), flakes = Array.from({ length: 170 }, (_, i) => ({ u: r(), y: r() * H, z: i < 90 ? 0.35 + r() * 0.3 : i < 150 ? 0.7 + r() * 0.35 : 1.3 + r() * 0.8, p: r() * TAU, x: 0 }));
   const pond = (c: Ctx) => ({ x: at(c, c.wide ? 0.385 : 0.32), y: 346, a: c.wide ? 74 : 50, b: 12 });
+  let lamp: number[] = [], shown: number[] = [], puffs: { x: number; y: number; age: number; p: number; s: number }[] = []; // lamp: 1 on, 0 off, empty follows the hour
+  const at_home = (c: Ctx, x: number, y: number) => homes(c).findIndex((h) => Math.abs(x - h.x) < 34 * h.s && y < h.y + 3 && y > h.y - 72 * h.s);
   return {
+    hot: (c, x, y) => at_home(c, x, y) >= 0,
+    tap(c, x, y) { // someone inside reaches for the lamp, and puts a log on the fire
+      const i = at_home(c, x, y); if (i < 0) return;
+      const h = homes(c)[i], was = lamp[i] ?? +(c.part === "night" || c.part === "evening"); lamp[i] = 1 - was;
+      if (lamp[i]) for (let j = 0; j < 12; j++) puffs.push({ x: h.x + 16.5 * h.s, y: h.y - 68 * h.s, age: -j * 0.16, p: Math.random() * TAU, s: h.s });
+      puffs = puffs.slice(-60);
+    },
     back(c) {
       const g = c.g, p = c.part, q = rnd(3), dark = p === "night", dim = dark ? 0.34 : p === "evening" ? 0.14 : 0, snow = SNOW[p];
       g.fillStyle = down(g, c.T, 300, SKY[p]); g.fillRect(c.L, 0, c.w, H);
@@ -74,11 +84,13 @@ export function village(): Scene {
       }
       // lamps in the windows, smoke from the chimneys
       homes(c).forEach((h, i) => {
-        const on = 0.35 + dark * 0.65, b = on * (0.93 + 0.07 * Math.sin(t * 3 + i * 2)); glow(g, h.x, h.y - 18 * h.s, 62 * h.s, "#ffb860", dark * 0.45);
+        const own = lamp[i], want = own ?? 0.35 + dark * 0.65; shown[i] = c.still ? want : (shown[i] ?? want) + (want - (shown[i] ?? want)) * (1 - Math.exp(-dt * 7)); const b = shown[i] * (0.93 + 0.07 * Math.sin(t * 3 + i * 2)); glow(g, h.x, h.y - 18 * h.s, 62 * h.s, "#ffb860", own === undefined ? dark * 0.45 : shown[i] * (0.4 + dark * 0.25));
         for (const [x, y] of [[-20, -22], [11, -22]]) { g.fillStyle = mix("#7f96b5", "#ffd98a", b); g.fillRect(h.x + x * h.s, h.y + y * h.s, 9 * h.s, 10 * h.s); g.strokeStyle = "rgba(255,255,255,.85)"; g.lineWidth = 1.1 * h.s; g.strokeRect(h.x + x * h.s, h.y + y * h.s, 9 * h.s, 10 * h.s); g.beginPath(); g.moveTo(h.x + (x + 4.500) * h.s, h.y + y * h.s); g.lineTo(h.x + (x + 4.500) * h.s, h.y + (y + 10) * h.s); g.moveTo(h.x + x * h.s, h.y + (y + 5) * h.s); g.lineTo(h.x + (x + 9) * h.s, h.y + (y + 5) * h.s); g.stroke(); }
         g.fillStyle = mix("#7f96b5", "#ffd98a", b); dot(g, h.x, h.y - 38 * h.s, 4 * h.s);
         for (let j = 0; j < 6; j++) { const a = (t * 0.13 + j / 6 + i * 0.21) % 1; g.fillStyle = `rgba(255,255,255,${0.42 * Math.min(1, a * 6) * (1 - a)})`; dot(g, h.x + 16.500 * h.s + a * 16 + Math.sin(t * 0.8 + j * 2 + i) * 4 * a, h.y - 68 * h.s - a * 44, 2 + a * 7); }
       });
+      puffs = puffs.filter((q) => (q.age += dt) < 3.4);
+      for (const q of puffs) if (q.age > 0) { const a = q.age / 3.4; g.fillStyle = `rgba(255,255,255,${0.6 * Math.min(1, a * 9) * (1 - a)})`; dot(g, q.x + a * 24 + Math.sin(q.age * 2.2 + q.p) * 7 * a, q.y - a * 74, (2.4 + a * 10) * q.s); }
       // two skaters going round
       const o = pond(c);
       [["#d8475a", 0], ["#3f7fb8", 2.9]].forEach(([col, ph]) => { const a = t * 0.55 + (ph as number), x = o.x + Math.cos(a) * o.a * 0.7, y = o.y + Math.sin(a) * o.b * 0.55, e = -Math.sign(Math.sin(a)) || 1, k = Math.sin(t * 2.4 + (ph as number)) * 2.4; g.fillStyle = "rgba(40,60,110,.2)"; oval(g, x, y + 1, 6, 1.6); g.strokeStyle = "#2b2f4e"; g.lineCap = "round"; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y - 9); g.lineTo(x - k, y); g.moveTo(x, y - 9); g.lineTo(x + k - e * 2, y - Math.abs(k) * 0.5); g.stroke(); g.strokeStyle = col as string; g.lineWidth = 4.6; g.beginPath(); g.moveTo(x, y - 10); g.lineTo(x + e * 1.3, y - 15.500); g.stroke(); g.lineWidth = 1.7; g.beginPath(); g.moveTo(x + e, y - 15); g.lineTo(x + e * 6, y - 12 + k * 0.5); g.moveTo(x + e, y - 15); g.lineTo(x - e * 5, y - 12 - k * 0.5); g.stroke(); g.fillStyle = "#f3cdb4"; dot(g, x + e * 1.6, y - 20, 2.6); g.fillStyle = col as string; g.beginPath(); g.arc(x + e * 1.6, y - 20.600, 2.8, Math.PI, 0); g.fill(); g.fillStyle = "#fff"; dot(g, x + e * 1.6, y - 23.800, 1.1); });
@@ -88,13 +100,14 @@ export function village(): Scene {
       glow(g, f.x, star, 34, "#ffe08a", 0.55 + dark * 0.35); g.fillStyle = "#ffd34f"; g.beginPath(); for (let j = 0; j < 10; j++) { const k = j % 2 ? 4 : 9.500, a = (j / 10) * TAU - TAU / 4; g.lineTo(f.x + Math.cos(a) * k, star + Math.sin(a) * k); } g.fill();
       for (const [e, w, h, a, b] of [[-0.3, 16, 13, "#d8475a", "#ffd98a"], [-0.16, 12, 17, "#4f8fc4", "#ffffff"], [0.2, 18, 12, "#4f9a6e", "#ff8f7a"], [0.35, 12, 11, "#a874c9", "#ffe08a"]] as [number, number, number, string, string][]) { const x = f.x + e * f.s; g.fillStyle = mix(a, "#1a2750", dark * 0.15); g.fillRect(x - w / 2, f.y + 8 - h, w, h); g.fillStyle = b; g.fillRect(x - 1.4, f.y + 8 - h, 2.8, h); oval(g, x - 3, f.y + 6.500 - h, 3.2, 1.8, 0.5); oval(g, x + 3, f.y + 6.500 - h, 3.2, 1.8, -0.5); }
       // your habits: glass baubles on a string that ends at the tree. They light up as you finish them
-      const n = c.items.length;
+      const n = c.items.length; c.spots = [];
       if (n) {
         const A = [c.L - 8, c.wide ? Math.max(204, c.low + 6) : c.low + 34], B = [f.x - 4, star + 8], sag = c.wide ? 16 : 14, X = (u: number) => A[0] + (B[0] - A[0]) * u, Y = (u: number) => A[1] + (B[1] - A[1]) * u + Math.sin(u * Math.PI) * sag + Math.sin(t * 0.9 + u * 7) * 1.4;
         g.strokeStyle = dark > 0.7 ? "rgba(255,240,220,.6)" : "rgba(70,60,110,.55)"; g.lineWidth = 1.4; g.beginPath(); for (let u = 0; u <= 1.001; u += 0.02) g.lineTo(X(u), Y(u)); g.stroke();
         for (let i = 0; i < 30; i++) { const u = (i + 0.5) / 30, a = 0.4 + 0.6 * Math.sin(t * 1.6 + i * 2.2) ** 2; glow(g, X(u), Y(u) + 2, 6, BULBS[i % 5], a * (0.4 + dark * 0.6)); g.fillStyle = mix(BULBS[i % 5], "#ffffff", 0.45); dot(g, X(u), Y(u) + 2, 1.2); }
         c.items.forEach((h, i) => {
           const u = (i + 0.75) / (n + 0.5), x = X(u), y = Y(u), R = Math.min(11.5, (c.w * 0.62) / n / 2.3) * (0.92 + (i % 3) * 0.06), drop = 5 + (i % 3) * 5, sw = Math.sin(t * 1.3 + i * 1.7) * 0.09 + clamp((x - c.mouse.x) / 60, -1, 1) * (Math.abs(x - c.mouse.x) < 40 && Math.abs(y + 20 - c.mouse.y) < 40 ? 0.35 * c.mouse.push : 0);
+          c.spots.push({ x, y: y + drop + R, r: Math.max(14, R * 1.35) });
           g.save(); g.translate(x, y); g.rotate(sw); g.strokeStyle = "rgba(255,255,255,.7)"; g.lineWidth = 0.9; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, drop); g.stroke(); g.translate(0, drop + R);
           if (h.a > 0.03) glow(g, 0, 0, R * 3.1, h.c, h.a * (0.35 + dark * 0.5));
           const base = mix("#8f9db8", h.c, h.a), v = g.createRadialGradient(-R * 0.35, -R * 0.4, R * 0.1, 0, 0, R * 1.05); v.addColorStop(0, mix("#dfe7f2", mix(h.l, "#ffffff", 0.4), h.a)); v.addColorStop(0.5, base); v.addColorStop(1, mix("#66748f", h.d, h.a)); g.globalAlpha = 0.62 + h.a * 0.38; g.fillStyle = v; dot(g, 0, 0, R);

@@ -172,3 +172,18 @@ export function turf(seed: number, rows: Row[]) {
 }
 /** A tapped or hovered habit gives a springy little jump. */
 export const boing = (c: Ctx, i: number) => 1 + 0.2 * (c.pop[i] ?? 0) * Math.sin((1 - (c.pop[i] ?? 0)) * 17 + 0.6) + (c.hover === i ? 0.06 : 0);
+
+type Box = { x: number; y: number; X: number; Y: number };
+/** Where the buttons and your name lie over a scene, in the scene's own units. */
+export const covered = (hero: HTMLElement, to: (x: number, y: number) => number[]): Box[] => [...hero.querySelectorAll(".pills .chip,.pills .sky,.hello h1,.hello p")].map((e) => { const r = e.getBoundingClientRect(), [x, y] = to(r.left, r.top), [X, Y] = to(r.right, r.bottom); return { x, y, X, Y }; });
+
+/** A habit's name on a small white label, over the place where the habit stands. `z` is the size of the letters. */
+export function nameTag(g: G, font: string, z: number, view: { L: number; R: number; T: number }, s: { x: number; y: number; r: number }, h: { name?: string; d: string; on: boolean }, alpha: number, keep: Box[] = []) {
+  const full = h.name ?? "", name = full.length > 26 ? full.slice(0, 25) + "…" : full;
+  g.save(); g.globalAlpha = alpha; g.font = `700 ${z}px ${font}`; g.textBaseline = "middle"; g.textAlign = "center";
+  const w = g.measureText(name).width + z * (h.on ? 3 : 1.7), H2 = z * 1.95, x = Math.max(view.L + w / 2 + 6, Math.min(view.R - w / 2 - 6, s.x)), above = Math.max(view.T + H2, s.y - s.r - H2 * 0.75), hit = keep.some((k) => x + w / 2 > k.x && x - w / 2 < k.X && above + H2 / 2 > k.y && above - H2 / 2 < k.Y), y = (hit ? s.y + s.r + H2 * 0.75 : above) + (1 - alpha) * 5; // under it, when a button is in the way
+  g.shadowColor = "rgba(15,20,50,.3)"; g.shadowBlur = 14; g.fillStyle = "#fff"; g.beginPath(); g.roundRect(x - w / 2, y - H2 / 2, w, H2, H2 / 2); g.fill(); g.shadowBlur = 0; g.shadowColor = "transparent";
+  g.fillStyle = "#2b2440"; g.fillText(name, x + (h.on ? z * 0.62 : 0), y + z * 0.05);
+  if (h.on) { const X = x - w / 2 + z * 1.12; g.fillStyle = h.d; dot(g, X, y, z * 0.56); g.strokeStyle = "#fff"; g.lineWidth = z * 0.15; g.lineCap = "round"; g.lineJoin = "round"; g.beginPath(); g.moveTo(X - z * 0.24, y); g.lineTo(X - z * 0.05, y + z * 0.2); g.lineTo(X + z * 0.27, y - z * 0.2); g.stroke(); }
+  g.restore();
+}

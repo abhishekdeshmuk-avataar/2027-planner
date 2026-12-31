@@ -105,7 +105,13 @@ export function reef(): Scene {
   const swim = Array.from({ length: 9 }, (_, i) => ({ u: s(), y: 215 + s() * 95, x: NaN, vx: (i % 2 ? 1 : -1) * 16, vy: 0, ty: 260, tu: s(), size: 8 + s() * 6, look: LOOKS[i % 4], beat: s() * 9, until: 0 }));
   const bubbles = Array.from({ length: 26 }, () => ({ u: s(), y: s() * H, r: 0.8 + s() * 2.4, p: s() * TAU })), motes = Array.from({ length: 46 }, () => ({ u: s(), y: s() * H, r: 0.4 + s() * 0.9, p: s() * TAU }));
   const kelp = [0.015, 0.045, 0.075, 0.925, 0.955, 0.985, 0.7, 0.72].map((u, i) => ({ u, h: i > 5 ? 62 + s() * 20 : 95 + s() * 75, p: s() * TAU }));
+  const school = Array.from({ length: 26 }, () => ({ x: 0, y: 0, vx: 0, vy: 0, X: 0, Y: 0 }));
   return {
+    tap(c, x, y) {
+      c.burst(x, y, ["#ffffff"], 15, "bubble", 55);
+      for (const q of school) { const dx = q.X - x, dy = q.Y - y, far = Math.hypot(dx, dy) || 1, k = (130 + 200 * Math.exp(-far / 200)) * (0.7 + r() * 0.6), a = Math.atan2(dy, dx) + (r() - 0.5) * 1.5; q.vx += Math.cos(a) * k; q.vy += Math.sin(a) * k * 0.7; }
+      for (const f of swim) { const dx = f.x - x, dy = f.y - y, far = Math.hypot(dx, dy) || 1; if (far < 300) { f.vx += (dx / far) * 230 * (1 - far / 340); f.vy += (dy / far) * 130 * (1 - far / 340); } }
+    },
     back(c) {
       const g = c.g, p = c.part, dim = p === "night" ? 0.55 : p === "evening" ? 0.28 : 0, m = (x: string) => mix(x, "#0d2350", dim), q = rnd(5);
       g.fillStyle = down(g, c.T, H, WATER[p]); g.fillRect(c.L, 0, c.w, H);
@@ -145,8 +151,11 @@ export function reef(): Scene {
       g.globalAlpha = 1;
       // a far school turning together
       for (let i = 0; i < 26; i++) {
-        const trip = c.w + 260, x = c.L - 130 + ((t * 20 + 300) % trip) - (i % 7) * 13 - Math.sin(i * 3.1) * 16, y = Math.max(c.low + 8, 205) + Math.sin(t * 0.5 + i * 0.12) * 12 + Math.floor(i / 7) * 9 + Math.sin(i * 5.3) * 6;
-        g.fillStyle = fade(night ? "#7f9fd8" : "#bfe6f2", 0.55); oval(g, x, y, 4.6, 1.7, Math.cos(t * 0.5 + i * 0.12) * 0.2); g.beginPath(); g.moveTo(x - 4, y); g.lineTo(x - 7.4, y - 2.2 - Math.sin(t * 9 + i)); g.lineTo(x - 7.4, y + 2.2 - Math.sin(t * 9 + i)); g.fill();
+        const trip = c.w + 260, q = school[i], home = c.L - 130 + ((t * 20 + 300) % trip) - (i % 7) * 13 - Math.sin(i * 3.1) * 16, level = Math.max(c.low + 8, 205) + Math.sin(t * 0.5 + i * 0.12) * 12 + Math.floor(i / 7) * 9 + Math.sin(i * 5.3) * 6;
+        q.vx += (-1.7 * q.x - 2.1 * q.vx) * dt; q.vy += (-1.7 * q.y - 2.1 * q.vy) * dt; q.x += q.vx * dt; q.y += q.vy * dt; // frightened, then drawn back to the others
+        const x = (q.X = home + q.x), y = (q.Y = clamp(level + q.y, c.T + 6, 326)), hurry = Math.hypot(q.vx, q.vy), beat = Math.sin(t * 9 + i + q.x * 0.25);
+        g.save(); g.translate(x, y); g.rotate(Math.atan2(q.vy, 20 + q.vx) * clamp(hurry / 12));
+        g.fillStyle = fade(night ? "#7f9fd8" : "#bfe6f2", 0.55 + 0.3 * clamp(hurry / 60)); oval(g, 0, 0, 4.6, 1.7, Math.cos(t * 0.5 + i * 0.12) * 0.2); g.beginPath(); g.moveTo(-4, 0); g.lineTo(-7.4, -2.2 - beat); g.lineTo(-7.4, 2.2 - beat); g.fill(); g.restore();
       }
       { const trip = c.w + 1000, x = c.R + 60 - ((t * 15 + c.w * 0.55) % trip); turtle(g, x, Math.max(c.low - 10, 196) + Math.sin(t * 0.3) * 10, 0.8, -1, t, dim + 0.12); }
       // kelp
@@ -161,11 +170,12 @@ export function reef(): Scene {
       }
       // your habits
       const n = c.items.length;
-      c.items.forEach((h, i) => {
+      c.spots = c.items.map((h, i) => {
         const x = at(c, (i + 0.7) / (n + 0.4)), y = [352, 341, 362][i % 3], k = (n > 9 ? 0.72 : 0.96) * (1 + (i % 4) * 0.06);
         g.fillStyle = "rgba(20,30,70,.2)"; oval(g, x, y + 5, 34 * k, 6 * k);
         if (h.a > 0.05) glow(g, x, y - 34 * k, 74 * k, h.l, h.a * (night ? 0.4 : 0.2));
         g.save(); g.translate(x, y); g.scale(k, k); coral(g, i, h, t, dim * 0.5 * (1 - h.a * 0.6)); g.restore();
+        const tall = (24 + h.a * 14) * k; return { x, y: y - tall * 0.8, r: tall };
       });
       // fish that keep clear of your pointer
       const top = c.wide ? 205 : Math.max(205, c.low + 20);

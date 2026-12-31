@@ -1,4 +1,4 @@
-import { dot, glow, TAU, type Bit, type Ctx, type Item, type Part, type Scene } from "./scenes/kit";
+import { covered, dot, glow, nameTag, TAU, type Bit, type Ctx, type Item, type Part, type Scene } from "./scenes/kit";
 import { reef } from "./scenes/reef";
 import { sky } from "./scenes/sky";
 import { koi } from "./scenes/koi";
@@ -35,19 +35,14 @@ export function startScene(canvas: HTMLCanvasElement, hero: HTMLElement, id: str
   const label = () => { // the habit's name, over the one you point at
     const i = c.hover >= 0 ? c.hover : c.t < tag.until ? tag.i : -1;
     if (i >= 0) tag.i = i;
+    canvas.dataset.tag = (i >= 0 && c.items[i]?.name) || "";
     tag.a += ((i >= 0 ? 1 : 0) - tag.a) * (still ? 1 : 1 - Math.exp(-c.dt * 14));
     const s = c.spots[tag.i], h = c.items[tag.i];
     if (tag.a < 0.02 || !s || !h) return;
-    const px = (hero.clientWidth * Math.min(2, devicePixelRatio || 1)) / c.w / Math.min(2, devicePixelRatio || 1), z = 13 / px, full = h.name ?? "", name = full.length > 26 ? full.slice(0, 25) + "…" : full;
-    g.save(); g.globalAlpha = tag.a; g.font = `700 ${z}px ${font}`; g.textBaseline = "middle"; g.textAlign = "center";
-    const w = g.measureText(name).width + z * (h.on ? 3 : 1.7), H2 = z * 1.95, x = Math.max(c.L + w / 2 + 6, Math.min(c.R - w / 2 - 6, s.x)), y = Math.max(c.T + H2, s.y - s.r - H2 * 0.75) + (1 - tag.a) * 5;
-    g.shadowColor = "rgba(15,20,50,.3)"; g.shadowBlur = 14; g.fillStyle = "#fff"; g.beginPath(); g.roundRect(x - w / 2, y - H2 / 2, w, H2, H2 / 2); g.fill(); g.shadowBlur = 0; g.shadowColor = "transparent";
-    g.fillStyle = "#2b2440"; g.fillText(name, x + (h.on ? z * 0.62 : 0), y + z * 0.05);
-    if (h.on) { const X = x - w / 2 + z * 1.12; g.fillStyle = h.d; dot(g, X, y, z * 0.56); g.strokeStyle = "#fff"; g.lineWidth = z * 0.15; g.lineCap = "round"; g.lineJoin = "round"; g.beginPath(); g.moveTo(X - z * 0.24, y); g.lineTo(X - z * 0.05, y + z * 0.2); g.lineTo(X + z * 0.27, y - z * 0.2); g.stroke(); }
-    g.restore();
+    nameTag(g, font, 13 / (hero.clientWidth / c.w), c, s, h, tag.a, covered(hero, (x, y) => where({ clientX: x, clientY: y })));
   };
   const font = getComputedStyle(document.body).fontFamily;
-  let k = 1, ox = 0, oy = 0, raf = 0, last = 0, seen = true, swap = 0;
+  let k = 1, ox = 0, oy = 0, raf = 0, last = 0, seen = true, swap = 0, fadeTag: ReturnType<typeof setTimeout> | undefined;
 
   const paint = () => {
     const q = bg.getContext("2d")!;
@@ -91,7 +86,7 @@ export function startScene(canvas: HTMLCanvasElement, hero: HTMLElement, id: str
     raf = requestAnimationFrame(loop);
   };
   const run = () => { cancelAnimationFrame(raf); if (!still && seen && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(loop); } };
-  const where = (e: MouseEvent) => { const b = hero.getBoundingClientRect(), d = canvas.width / b.width; return [((e.clientX - b.left) * d - ox) / k, ((e.clientY - b.top) * d - oy) / k]; };
+  const where = (e: { clientX: number; clientY: number }) => { const b = hero.getBoundingClientRect(), d = canvas.width / b.width; return [((e.clientX - b.left) * d - ox) / k, ((e.clientY - b.top) * d - oy) / k]; };
   const free = (e: Event) => !(e.target as Element).closest("button,a,input");
   const under = (x: number, y: number) => c.spots.findIndex((s, i) => i < c.items.length && Math.hypot(s.x - x, s.y - y) < s.r);
   const move = (e: PointerEvent) => {
@@ -106,7 +101,7 @@ export function startScene(canvas: HTMLCanvasElement, hero: HTMLElement, id: str
     if (!free(e)) return;
     const [x, y] = where(e), i = under(x, y);
     c.mouse = { x, y, push: 1 };
-    if (i >= 0) { c.pop[i] = 1; tag = { ...tag, i, until: c.t + 2 }; }
+    if (i >= 0) { c.pop[i] = 1; tag = { ...tag, i, until: c.t + 2 }; if (still) { draw(); clearTimeout(fadeTag); fadeTag = setTimeout(() => { tag.until = 0; draw(); }, 2000); } }
     if (!still) scene.tap?.(c, x, y);
   };
   const sizes = new ResizeObserver(size), view = new IntersectionObserver(([e]) => { seen = e.isIntersecting; run(); }), light = new MutationObserver(() => still && draw());
@@ -117,6 +112,6 @@ export function startScene(canvas: HTMLCanvasElement, hero: HTMLElement, id: str
   run();
   return {
     set(h: Habit[]) { c.items = h.map((x, i): Item => ({ ...x, a: c.items[i]?.a ?? 0 })); if (!h.length) c.spots = []; if (still) draw(); },
-    stop() { cancelAnimationFrame(raf); sizes.disconnect(); view.disconnect(); light.disconnect(); hero.removeEventListener("pointermove", move); hero.removeEventListener("pointerleave", leave); hero.removeEventListener("click", tap); hero.style.cursor = ""; document.removeEventListener("visibilitychange", run); },
+    stop() { cancelAnimationFrame(raf); clearTimeout(fadeTag); sizes.disconnect(); view.disconnect(); light.disconnect(); hero.removeEventListener("pointermove", move); hero.removeEventListener("pointerleave", leave); hero.removeEventListener("click", tap); hero.style.cursor = ""; document.removeEventListener("visibilitychange", run); },
   };
 }

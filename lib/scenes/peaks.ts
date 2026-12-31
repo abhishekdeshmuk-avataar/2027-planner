@@ -60,7 +60,7 @@ export function peaks(): Scene {
     tap(c, x, y) {
       const b = cabin(c), m = onTrail(c, climb), M = hill(c), i = c.spots.findIndex((q, j) => j < c.items.length && Math.hypot(q.x - x, q.y - y) < q.r), sh = herd(c).find((q) => Math.hypot(at(c, q.u) - x, q.y - 9 - y) < 17);
       if (Math.hypot(x - m.x, y - m.y + 16) < 22) { jump = 1; return c.burst(m.x, m.y - 30, ["#ffd34d", "#ff8fa8", "#ffffff"], 16, "spark", 80); }
-      if (i >= 0) { flock(x, y - 20, 4, R() < 0.5 ? -1 : 1); return c.burst(x, y - 10, c.items[i].on ? [c.items[i].l, c.items[i].c, "#ffffff"] : ["#8fd065", "#c5ec9a"], 22, "petal", 80); }
+      if (i >= 0) { flock(x, y - 20, 6, R() < 0.5 ? -1 : 1); return c.burst(x, y - 10, c.items[i].on ? ["#5fae72", c.items[i].l, "#8fd08a"] : ["#8fd065", "#6dba58"], 11, "petal", 34); }
       if (sh) { sh.hop = 1; sh.e *= -1; return; }
       if (Math.abs(x - b.x) < 38 * b.k && y > b.y - 52 * b.k && y < b.y) { lit = lit ? 0 : 1; puff = 1; return; }
       if (y > lawn(x) + 4) { for (let j = 0; j < 9; j++) blooms.push({ x: x + (R() - 0.5) * 66, y: clamp(y + (R() - 0.5) * 22, lawn(x) + 8, 376), age: -j * 0.06, k: ["#ff8fa8", "#ffd34d", "#b48bf0", "#ffffff", "#ff9d6b"][Math.floor(R() * 5)], s: 0.9 + R() * 0.8 }); return; } // flowers come up where you touch the grass

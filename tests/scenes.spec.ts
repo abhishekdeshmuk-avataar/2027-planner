@@ -104,3 +104,89 @@ test("every scene card is the same size", async ({ page }) => {
   await page.goto("/settings");
   await same(".card");
 });
+
+for (const [kind, width] of [["desktop", 1360], ["phone", 390]] as const) test(`koi pond: a click on the water feeds the fish, on a ${kind}`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 850 });
+  await post(page, [{ c: "settings", id: "settings", kind: "merge", data: { scene: "koi" } }]);
+  await page.goto("/today");
+  await page.getByRole("button", { name: "Midday", exact: true }).click();
+  await page.waitForTimeout(1500);
+  const spot = await page.locator(".hero").evaluate((h) => { // open water, clear of the words and buttons
+    const b = h.getBoundingClientRect();
+    for (let v = 0.72; v < 0.95; v += 0.04) for (let u = 0.6; u > 0.2; u -= 0.05) { const x = b.left + b.width * u, y = b.top + b.height * v, e = document.elementFromPoint(x, y); if (e && h.contains(e) && !e.closest("button,a,input")) return { x, y }; }
+    return null;
+  });
+  expect(spot).not.toBeNull();
+  const crumbs = () => page.locator(".hero canvas").evaluate((el) => { // pixels in the colour of the food, near the click
+    const c = el as HTMLCanvasElement, d = c.getContext("2d")!.getImageData(0, 0, c.width, c.height).data; let n = 0;
+    for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i] - 185) < 5 && Math.abs(d[i + 1] - 104) < 5 && Math.abs(d[i + 2] - 42) < 5) n++;
+    return n;
+  });
+  const before = await crumbs();
+  await page.mouse.click(spot!.x, spot!.y);
+  let thrown = 0; for (let i = 0; i < 12; i++) { await page.waitForTimeout(50); thrown = Math.max(thrown, await crumbs()); } // hungry fish are quick
+  expect(thrown).toBeGreaterThan(before + 20);
+  await expect.poll(crumbs, { timeout: 11_000 }).toBeLessThan(before + (thrown - before) / 3); // eaten, well before leftovers fade at 14 s
+});
+
+/** Each scene answers a click. The same few moments are watched twice, without a click and with one. `rgb` counts pixels of one colour near the click; without it, pixels that turned much brighter. */
+const CLICKS: { scene: string; what: string; hour: string; at: [number, number] | "hand"; rgb?: number[]; wait: number; more: number; reach: number }[] = [
+  { scene: "meadow", what: "seeds fly on a gust", hour: "Midday", at: [0.4, 0.86], rgb: [250, 252, 250], wait: 700, more: 40, reach: 170 },
+  { scene: "reef", what: "bubbles rise", hour: "Midday", at: [0.55, 0.5], wait: 200, more: 40, reach: 45 },
+  { scene: "sky", what: "a shooting star passes", hour: "Night", at: [0.5, 0.45], wait: 300, more: 40, reach: 60 },
+  { scene: "village", what: "a house lights its windows", hour: "Midday", at: "hand", rgb: [250, 214, 140], wait: 900, more: 40, reach: 60 },
+  { scene: "peaks", what: "birds leave", hour: "Midday", at: [0.45, 0.5], rgb: [74, 74, 128], wait: 300, more: 25, reach: 90 },
+  { scene: "koi", what: "a frog comes to the lily pad", hour: "Midday", at: "hand", rgb: [92, 143, 58], wait: 1100, more: 12, reach: 70 },
+];
+for (const k of CLICKS) for (const width of [1360, 390]) test(`${k.scene}: click and ${k.what}, ${width} wide`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 850 });
+  await post(page, [{ c: "settings", id: "settings", kind: "merge", data: { scene: k.scene } }]);
+  await page.goto("/today");
+  await page.getByRole("button", { name: k.hour, exact: true }).click();
+  await page.waitForTimeout(1600);
+  const hero = page.locator(".hero"), b = (await hero.boundingBox())!; let spot: [number, number] | null = null;
+  if (k.at !== "hand") spot = [b.x + b.width * k.at[0], b.y + b.height * k.at[1]];
+  else for (let v = 0.95; v > 0.5 && !spot; v -= 0.04) for (let u = 0.04; u < 0.98 && !spot; u += 0.02) { const x = b.x + b.width * u, y = b.y + b.height * v; await page.mouse.move(x, y); if (await hero.evaluate((e) => e.style.cursor === "pointer")) spot = [x, y]; }
+  expect(spot).not.toBeNull();
+  const watch = (click: boolean) => hero.evaluate(async (h, { x, y, k, click }) => {
+    const c = h.querySelector("canvas")!, r = c.getBoundingClientRect(), z = c.width / r.width, X = Math.max(0, Math.round((x - r.left - k.reach) * z)), Y = Math.max(0, Math.round((y - r.top - k.reach) * z)), n = Math.round(k.reach * 2 * z);
+    const grab = () => c.getContext("2d")!.getImageData(X, Y, n, n).data, rest = (ms: number) => new Promise((f) => setTimeout(f, ms)), from = grab(); let most = 0;
+    if (click) h.dispatchEvent(new MouseEvent("click", { clientX: x, clientY: y, bubbles: true }));
+    await rest(k.wait);
+    for (let j = 0; j < 8; j++) {
+      const d = grab(); let m = 0;
+      for (let i = 0; i < d.length; i += 4) if (k.rgb ? d[i + 3] > 200 && k.rgb.every((v, e) => Math.abs(d[i + e] - v) < 14) : d[i] + d[i + 1] + d[i + 2] - from[i] - from[i + 1] - from[i + 2] > 150) m++;
+      most = Math.max(most, m); await rest(60);
+    }
+    return most;
+  }, { x: spot![0], y: spot![1], k, click });
+  const without = await watch(false);
+  expect(await watch(true), `without a click: ${without}`).toBeGreaterThanOrEqual(without + k.more);
+});
+
+for (const s of SCENES) for (const touch of [false, true]) test(`${s.name}: every habit shows its name, by ${touch ? "touch, in calm mode" : "mouse"}`, async ({ page }) => {
+  if (touch) { await page.setViewportSize({ width: 390, height: 850 }); await page.emulateMedia({ reducedMotion: "reduce" }); }
+  const names = ["Water", "Gym", "Reading"];
+  await post(page, [{ c: "settings", id: "settings", kind: "merge", data: { scene: s.id } }, ...names.map((name, i) => ({ c: "habits", id: `n${i}`, kind: "set", data: { name, at: i, per: 7 } })), { c: "days", id: local(), kind: "merge", data: { habits: { n1: true } } }]);
+  await page.goto("/today");
+  await page.waitForTimeout(2500);
+  const seen = await page.locator(".hero").evaluate(async (h, touch) => { // look all over the scene, as a hand would
+    const b = h.getBoundingClientRect(), c = h.querySelector<HTMLCanvasElement>("canvas.meadow")!, found = new Set<string>(), frame = () => new Promise((f) => requestAnimationFrame(f)); let hand = true;
+    for (let v = 0.3; v < 0.97; v += 0.045) for (let u = 0.02; u < 0.99; u += touch ? 0.045 : 0.02) {
+      const at = { clientX: b.left + b.width * u, clientY: b.top + b.height * v, bubbles: true };
+      if (touch) h.dispatchEvent(new MouseEvent("click", at)); else { h.dispatchEvent(new PointerEvent("pointermove", { ...at, pointerType: "mouse" })); await frame(); }
+      if (c.dataset.tag) { found.add(c.dataset.tag); if (!touch) hand &&= h.style.cursor === "pointer"; }
+    }
+    return { found: [...found].sort(), hand };
+  }, touch);
+  expect(seen).toEqual({ found: [...names].sort(), hand: true });
+  if (touch) await expect(page.locator(".hero canvas.meadow")).toHaveAttribute("data-tag", "", { timeout: 4000 }); // and it goes away again
+});
+
+test("on a phone, nothing can push the scene sideways", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 850 });
+  await page.goto("/today");
+  const hero = page.locator(".hero");
+  await hero.evaluate((h) => { h.scrollLeft = 200; h.querySelectorAll(".sky button").forEach((b) => b.scrollIntoView({ inline: "center" })); });
+  expect(await hero.evaluate((h) => h.scrollLeft)).toBe(0);
+});

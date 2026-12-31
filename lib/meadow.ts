@@ -1,4 +1,5 @@
 import { rnd } from "./art";
+import { covered, nameTag } from "./scenes/kit";
 import { calm } from "./ui";
 
 /** Everything in the landscape that lives: grass in the wind, birds, butterflies, chimney smoke, light on the water.
@@ -39,6 +40,24 @@ export function startMeadow(canvas: HTMLCanvasElement, hero: HTMLElement) {
   let k = 1, ox = 0, oy = 0, left = 0, right = W, raf = 0, last = 0, t = 40, seen = true, tint: string[] = [], frame = 0, low = 165;
   const mouse = { x: -999, y: -999, push: 0 };
 
+  // ---- a click sends a gust over the grass, and dandelion seeds go with it
+  let gusts: { x: number; age: number }[] = [], fluff: { x: number; y: number; vx: number; vy: number; age: number; life: number; s: number; p: number }[] = [];
+  const gust = (x: number) => { let v = 0; for (const q of gusts) v += Math.exp(-(((x - q.x - 330 * q.age) / 105) ** 2)) * 1.25 * Math.exp(-q.age * 0.75); return Math.min(1.25, v); };
+  const seedlings = (dt: number) => {
+    gusts = gusts.filter((q) => (q.age += dt) < 4); fluff = fluff.filter((f) => (f.age += dt) < f.life && f.x < right + 20);
+    const night = part() === "night"; g.lineCap = "round";
+    for (const f of fluff) {
+      if (f.age < 0) continue;
+      f.vx += (26 - f.vx) * (1 - Math.exp(-dt * 0.7)); f.vy += (-7 + Math.sin(t * 1.7 + f.p) * 9 - f.vy) * (1 - Math.exp(-dt * 1.1));
+      f.x += f.vx * dt; f.y += f.vy * dt;
+      const a = Math.min(1, f.age * 6, (f.life - f.age) * 0.9), s = f.s;
+      g.save(); g.translate(f.x, f.y); g.rotate(0.35 + Math.sin(t * 1.9 + f.p) * 0.3); g.globalAlpha = a * (night ? 0.7 : 0.95); g.strokeStyle = night ? "#d8d2f0" : "#ffffff"; g.lineWidth = 0.55;
+      g.beginPath(); g.moveTo(0, s); g.lineTo(0, 0); for (let i = -4; i <= 4; i++) { const q = i * 0.27; g.moveTo(0, 0); g.lineTo(Math.sin(q) * s * 0.8, -Math.cos(q) * s * 0.8); } g.stroke();
+      g.fillStyle = night ? "#8d7fa8" : "#8a6a48"; g.beginPath(); g.ellipse(0, s * 1.15, s * 0.1, s * 0.24, 0, 0, TAU); g.fill(); g.restore();
+    }
+    g.globalAlpha = 1;
+  };
+
   const size = () => {
     const w = hero.clientWidth, h = hero.clientHeight, d = Math.min(2, devicePixelRatio || 1);
     canvas.width = w * d;
@@ -56,13 +75,27 @@ export function startMeadow(canvas: HTMLCanvasElement, hero: HTMLElement) {
   };
   const part = () => hero.dataset.t;
 
+  // ---- a flower's name, over the one you point at
+  type Named = { name?: string; d: string; on: boolean }; const font = getComputedStyle(document.body).fontFamily;
+  let names: Named[] = [], over = -1, tag = { i: -1, a: 0, until: 0 }, fadeTag: ReturnType<typeof setTimeout> | undefined;
+  const spots = () => { const b = hero.getBoundingClientRect(), d = canvas.width / b.width; return [...hero.querySelectorAll(".sway")].slice(0, names.length).map((e) => { const a = e.getBoundingClientRect(), y = ((a.top - b.top) * d - oy) / k, h = (a.height * d) / k; return { x: ((a.left + a.width / 2 - b.left) * d - ox) / k, y: y + h / 2, r: h / 2, w: Math.max(16, (a.width * d) / k / 2) }; }); };
+  const under = (x: number, y: number) => (names.length ? spots().findIndex((s) => Math.abs(s.x - x) < s.w && Math.abs(s.y - y) < s.r + 6) : -1);
+  const label = (dt: number) => {
+    const i = over >= 0 ? over : t < tag.until ? tag.i : -1;
+    if (i >= 0) tag.i = i;
+    canvas.dataset.tag = (i >= 0 && names[i]?.name) || "";
+    tag.a += ((i >= 0 ? 1 : 0) - tag.a) * (still ? 1 : 1 - Math.exp(-dt * 14));
+    if (tag.a < 0.02 || !names[tag.i]) return;
+    const b = hero.getBoundingClientRect(), d = canvas.width / b.width, s = spots()[tag.i]; if (s) nameTag(g, font, (13 * (right - left)) / hero.clientWidth, { L: left, R: right, T: Math.max(0, -oy / k) }, s, names[tag.i], tag.a, covered(hero, (x, y) => [((x - b.left) * d - ox) / k, ((y - b.top) * d - oy) / k]));
+  };
+
   const grass = (l: Blade[], color: string) => {
     g.fillStyle = color;
     g.beginPath();
     const buds: [number, number, Blade][] = [];
     for (const b of l) {
       if (b.x < left - 20 || b.x > right + 20) continue;
-      let bend = b.lean + wind(b.x, t) * b.soft;
+      let bend = b.lean + (wind(b.x, t) + (gusts.length ? gust(b.x) : 0)) * b.soft;
       const dx = b.x - mouse.x;
       if (mouse.push > 0.01 && Math.abs(dx) < 55 && Math.abs(b.y - b.h / 2 - mouse.y) < 45) bend += Math.sign(dx || 1) * (1 - Math.abs(dx) / 55) * 1.1 * mouse.push;
       const a = Math.max(-1.25, Math.min(1.25, bend)), x = b.x + Math.sin(a) * b.h, y = b.y - Math.cos(a) * b.h, mx = b.x + Math.sin(a) * b.h * 0.22, my = b.y - b.h * 0.55;
@@ -143,7 +176,7 @@ export function startMeadow(canvas: HTMLCanvasElement, hero: HTMLElement) {
         // The up and down of a butterfly comes from each beat of its wings
         f.beat += dt * 17;
         const pull = f.host ? 95 : 60;
-        f.vx += ((dx / (far || 1)) * pull + Math.sin(t * 2.3 + i * 2) * 55 + wind(f.x, t) * 22) * dt;
+        f.vx += ((dx / (far || 1)) * pull + Math.sin(t * 2.3 + i * 2) * 55 + wind(f.x, t) * 22 + gust(f.x) * 150) * dt;
         f.vy += ((dy / (far || 1)) * pull + Math.cos(t * 3.1 + i) * 70) * dt;
         const drag = Math.exp(-dt * (far < 25 && f.host ? 4 : 1.7));
         f.vx *= drag; f.vy *= drag;
@@ -191,7 +224,8 @@ export function startMeadow(canvas: HTMLCanvasElement, hero: HTMLElement) {
     birds();
     air();
     layers.forEach((l, i) => grass(l, tint[i]));
-    if (!still) butterflies(dt);
+    if (!still) { seedlings(dt); butterflies(dt); }
+    label(dt);
   };
   const loop = (now: number) => {
     const dt = Math.min(0.05, (now - last) / 1000 || 0);
@@ -201,16 +235,31 @@ export function startMeadow(canvas: HTMLCanvasElement, hero: HTMLElement) {
     raf = requestAnimationFrame(loop);
   };
   const run = () => { cancelAnimationFrame(raf); if (!still && seen && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(loop); } };
+  const tap = (e: MouseEvent) => {
+    if ((e.target as Element).closest("button,a,input")) return;
+    const b = hero.getBoundingClientRect(), d = canvas.width / b.width, x = ((e.clientX - b.left) * d - ox) / k, Y = ((e.clientY - b.top) * d - oy) / k, i = under(x, Y);
+    if (i >= 0) { tag = { ...tag, i, until: t + 2 }; if (still) { draw(0); clearTimeout(fadeTag); fadeTag = setTimeout(() => { tag.until = 0; draw(0); }, 2000); } }
+    if (still) return;
+    const y = Math.max(Y, hill(Math.max(0, Math.min(W, x))) - 4);
+    gusts = [...gusts, { x: x - 90, age: 0 }].slice(-4);
+    for (let i = 0; i < 13 && fluff.length < 60; i++) fluff.push({ x: x + (r() - 0.5) * 34, y: y - r() * 16, vx: 70 + r() * 110, vy: -28 - r() * 42, age: -r() * 0.35, life: 3.6 + r() * 2.4, s: 4 + r() * 2.6, p: r() * TAU });
+  };
   const move = (e: PointerEvent) => {
     const b = hero.getBoundingClientRect(), d = canvas.width / b.width;
     mouse.x = ((e.clientX - b.left) * d - ox) / k; mouse.y = ((e.clientY - b.top) * d - oy) / k; mouse.push = 1;
+    const was = over; over = e.pointerType === "mouse" && !(e.target as Element).closest("button,a,input") ? under(mouse.x, mouse.y) : -1;
+    if (over !== was) { hero.style.cursor = over >= 0 ? "pointer" : ""; if (still) draw(0); }
   };
+  const leave = () => { over = -1; hero.style.cursor = ""; if (still) draw(0); };
   const sizes = new ResizeObserver(size), view = new IntersectionObserver(([e]) => { seen = e.isIntersecting; run(); });
   const looks = new MutationObserver(() => still && setTimeout(() => draw(0), 50));
   size();
   sizes.observe(hero); view.observe(hero); looks.observe(hero, { attributes: true, attributeFilter: ["data-t"] }); looks.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-  hero.addEventListener("pointermove", move, { passive: true });
+  hero.addEventListener("pointermove", move, { passive: true }); hero.addEventListener("click", tap); hero.addEventListener("pointerleave", leave);
   document.addEventListener("visibilitychange", run);
   run(); // nothing is drawn while the landscape is off screen or the tab is hidden
-  return () => { cancelAnimationFrame(raf); sizes.disconnect(); view.disconnect(); looks.disconnect(); hero.removeEventListener("pointermove", move); document.removeEventListener("visibilitychange", run); };
+  return {
+    set(h: Named[]) { names = h; if (still) draw(0); },
+    stop() { cancelAnimationFrame(raf); clearTimeout(fadeTag); hero.style.cursor = ""; hero.removeEventListener("pointerleave", leave); sizes.disconnect(); view.disconnect(); looks.disconnect(); hero.removeEventListener("pointermove", move); hero.removeEventListener("click", tap); document.removeEventListener("visibilitychange", run); },
+  };
 }

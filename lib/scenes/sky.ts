@@ -9,19 +9,25 @@ const LAKE = 316;
 const moon = (c: Ctx) => (c.wide ? [at(c, 0.63), c.T + (H - c.T) * 0.2] : [at(c, 0.84), Math.max(c.low + 22, c.T + 60)]);
 /** One star per habit, strung out over the hills. */
 const place = (c: Ctx, i: number, n: number) => {
-  const a = c.wide ? 0.44 : 0.1, b = c.wide ? 0.95 : 0.9, y = c.wide ? Math.max(176, c.T + 60) : Math.max(c.low + 66, 190);
+  const a = c.wide ? 0.44 : 0.1, b = c.wide ? 0.86 : 0.9, y = c.wide ? Math.max(176, c.T + 60) : Math.max(c.low + 66, 190);
   return [at(c, n < 2 ? 0.7 : a + ((b - a) * i) / (n - 1)), y + [16, -16, 8, -24, 20, -6, 12, -18][i % 8]];
 };
 
+type Shot = { x: number; y: number; vx: number; vy: number; age: number; life: number; tail: number };
+
 export function sky(): Scene {
   const r = rnd(41), stars = Array.from({ length: 90 }, () => ({ u: r(), v: r() ** 1.3, r: 0.5 + r() * 1.1, p: r() * TAU, s: 0.6 + r() * 2 })), mist = [0, 1, 2, 3, 4].map((i) => ({ u: r(), y: 292 + i * 7, w: 130 + r() * 150 }));
-  let ribbon: HTMLCanvasElement | null = null, meteor = { x: 0, y: 0, vx: 0, vy: 0, age: 9, next: 62 };
+  let ribbon: HTMLCanvasElement | null = null, next = 62, meteor: Shot = { x: 0, y: 0, vx: 0, vy: 0, age: 9, life: 1.1, tail: 0.3 }, shots: Shot[] = [];
   const strip = () => { // one column of northern light, stretched across the sky
     ribbon = document.createElement("canvas"); ribbon.width = 3; ribbon.height = 128;
     const q = ribbon.getContext("2d")!;
     [["#59f2b0", "#6a8cff"], ["#58d8f0", "#b57bff"], ["#8df5a6", "#f58ad0"]].forEach(([a, b], i) => { const v = q.createLinearGradient(0, 128, 0, 0); v.addColorStop(0, fade(a, 0)); v.addColorStop(0.1, fade(a, 0.85)); v.addColorStop(0.34, fade(mix(a, b, 0.45), 0.42)); v.addColorStop(1, fade(b, 0)); q.fillStyle = v; q.fillRect(i, 0, 1, 128); });
   };
   return {
+    tap(c, x, y) { // one shooting star, brightest as it passes the place you clicked
+      const life = 1.3, vx = -(330 + Math.random() * 70), vy = 115 + Math.random() * 40, Y = Math.min(y, 222);
+      if (shots.length < 5) shots.push({ x: x - (vx * life) / 2, y: Y - (vy * life) / 2, vx, vy, age: 0, life, tail: 0.34 });
+    },
     back(c) {
       const g = c.g, p = c.part, q = rnd(9), [f1, f2, f3, f4] = HILL[p];
       g.fillStyle = down(g, c.T, LAKE, SKY[p]); g.fillRect(c.L, 0, c.w, H);
@@ -61,14 +67,17 @@ export function sky(): Scene {
       for (const s of stars) { const a = 0.35 + 0.65 * Math.sin(t * s.s + s.p) ** 2, x = at(c, s.u) + (c.mouse.push > 0.02 ? (500 - c.mouse.x) * 0.006 * s.r * c.mouse.push : 0), y = c.T + (240 - c.T) * s.v; g.globalAlpha = a; dot(g, x, y, s.r); if (s.r > 1.4) { g.globalAlpha = a * 0.4; g.fillRect(x - s.r * 4, y - 0.2, s.r * 8, 0.4); g.fillRect(x - 0.2, y - s.r * 4, 0.4, s.r * 8); } }
       g.globalAlpha = 1;
       // a shooting star every few seconds
-      if (t > meteor.next) meteor = { x: at(c, 0.45 + Math.random() * 0.5), y: c.T + 10 + Math.random() * 50, vx: -(210 + Math.random() * 120), vy: 90 + Math.random() * 50, age: 0, next: t + 5 + Math.random() * 7 };
-      if (meteor.age < 1.1) {
-        meteor.age += dt; meteor.x += meteor.vx * dt; meteor.y += meteor.vy * dt;
-        const a = Math.sin((clamp(meteor.age / 1.1)) * Math.PI), v = g.createLinearGradient(meteor.x, meteor.y, meteor.x - meteor.vx * 0.3, meteor.y - meteor.vy * 0.3);
-        v.addColorStop(0, `rgba(255,255,255,${a})`); v.addColorStop(1, "rgba(160,190,255,0)"); g.strokeStyle = v; g.lineWidth = 1.6; g.lineCap = "round"; g.beginPath(); g.moveTo(meteor.x, meteor.y); g.lineTo(meteor.x - meteor.vx * 0.3, meteor.y - meteor.vy * 0.3); g.stroke(); glow(g, meteor.x, meteor.y, 9, "#ffffff", a);
+      if (t > next) { next = t + 5 + Math.random() * 7; meteor = { x: at(c, 0.45 + Math.random() * 0.5), y: c.T + 10 + Math.random() * 50, vx: -(210 + Math.random() * 120), vy: 90 + Math.random() * 50, age: 0, life: 1.1, tail: 0.3 }; }
+      for (const m of [meteor, ...shots]) {
+        if (m.age >= m.life) continue;
+        m.age += dt; m.x += m.vx * dt; m.y += m.vy * dt;
+        const a = Math.sin(clamp(m.age / m.life) * Math.PI), X = m.x - m.vx * m.tail, Y = m.y - m.vy * m.tail, v = g.createLinearGradient(m.x, m.y, X, Y);
+        v.addColorStop(0, `rgba(255,255,255,${a})`); v.addColorStop(1, "rgba(160,190,255,0)"); g.strokeStyle = v; g.lineWidth = 1.6; g.lineCap = "round"; g.beginPath(); g.moveTo(m.x, m.y); g.lineTo(X, Y); g.stroke(); glow(g, m.x, m.y, 9, "#ffffff", a);
       }
+      shots = shots.filter((m) => m.age < m.life);
       // your constellation: each habit you finish lights its star, and neighbours join up
       const n = c.items.length, spots = c.items.map((_, i) => place(c, i, n));
+      c.spots = spots.map(([x, y]) => ({ x, y, r: 17 }));
       g.lineCap = "round";
       for (let i = 1; i < n; i++) {
         const [x, y] = spots[i - 1], [X, Y] = spots[i], a = Math.min(c.items[i - 1].a, c.items[i].a);
