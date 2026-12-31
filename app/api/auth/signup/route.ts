@@ -12,6 +12,8 @@ export async function POST(req: Request) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return fail(400, "Enter a full email address");
   if (password.length < 10) return fail(400, "Use at least 10 characters for the password");
   if (password.length > 200) return fail(400, "That password is too long");
+  const recent = await pool.query("select count(*)::int as n from users where created_at > now() - interval '1 hour'"); // slows down anyone making accounts in bulk
+  if (recent.rows[0].n >= Number(process.env.SIGNUPS_PER_HOUR || 30)) return fail(429, "Many people are joining right now. Try again in an hour");
   const hash = await hashPassword(password);
   try {
     const id = await tx(async (c) => {

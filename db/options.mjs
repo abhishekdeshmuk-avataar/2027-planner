@@ -14,6 +14,8 @@ export function options(address) {
   const near = ["localhost", "127.0.0.1", "[::1]", ""].includes(u.hostname) && !u.searchParams.has("sslmode");
   for (const k of ["sslmode", "sslrootcert", "sslcert", "sslkey"]) u.searchParams.delete(k); // decided here, not in the address
   if (near) return { connectionString: u.href };
+  // many short-lived copies of the app run on Vercel, so they share connections through the transaction pooler
+  if (process.env.VERCEL && u.hostname.endsWith(".pooler.supabase.com")) u.port = "6543";
   const file = join(process.cwd(), "db", "supabase-ca.crt"), ca = process.env.DATABASE_CA || (existsSync(file) ? readFileSync(file, "utf8") : undefined);
   return { connectionString: u.href, ssl: { rejectUnauthorized: true, ...(ca ? { ca } : {}) }, connectionTimeoutMillis: 15000 };
 }

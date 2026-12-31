@@ -9,6 +9,7 @@ const headers = [
 const config: NextConfig = {
   distDir: process.env.NEXT_DIST || ".next",
   poweredByHeader: false,
+  outputFileTracingIncludes: { "/**": ["db/supabase-ca.crt"] }, // the database certificate travels with every page and route
   turbopack: { root: __dirname },
   headers: async () => [{ source: "/:path*", headers }],
 };

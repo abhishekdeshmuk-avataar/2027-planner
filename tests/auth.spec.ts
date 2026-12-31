@@ -72,3 +72,14 @@ test("changing the password signs out other devices", async ({ page, browser }) 
   expect((await other.request.get("/api/data")).status()).toBe(401);
   expect((await page.request.get("/api/data")).status()).toBe(200);
 });
+
+test("photo space has a limit, and removing one makes room", async ({ page }) => {
+  await signUp(page);
+  const big = Buffer.alloc(4 * 1024 * 1024); big.set([0xff, 0xd8, 0xff, 0xe0]);
+  const add = () => page.request.post("/api/photos", { data: big });
+  let id = "";
+  for (let i = 0; i < 10; i++) { const r = await add(); expect(r.status()).toBe(200); id = (await r.json()).id; }
+  expect((await add()).status()).toBe(413);
+  await page.request.delete(`/api/photos/${id}`);
+  expect((await add()).status()).toBe(200);
+});

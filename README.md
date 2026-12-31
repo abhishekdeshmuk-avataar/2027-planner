@@ -29,10 +29,14 @@ Use `npm run dev` instead while changing the code.
 3. `npm run db:move` copies everything and compares every row. It only reads the database on this computer.
 4. Change `DATABASE_URL` to the Supabase address and start the app again. To go back, change it back.
 
-## Before putting it online
+## Putting it on Vercel
 
-Set `DATABASE_URL` to a hosted Postgres, serve it over https, set `COOKIE_SECURE=true`, and set
-`ALLOW_SIGNUPS=false` once you have your account. There is no "forgot password" email yet.
+1. Finish "Moving to Supabase" first. `npm run db:move` also makes the tables.
+2. In Vercel, import this repository. `vercel.json` runs it in Dublin, next to the database.
+3. Add `DATABASE_URL` (`npm run db:copy` puts the value on your clipboard) and deploy.
+
+Anyone with the link can make an account and sees only their own planner. `ALLOW_SIGNUPS=false` closes that,
+`SIGNUPS_PER_HOUR` (30) slows it down. Each person has 40 MB for photos. There is no "forgot password" email yet.
 
 ## Test
 
