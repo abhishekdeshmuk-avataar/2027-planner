@@ -143,7 +143,7 @@ export function peak(g: G, x: number, base: number, w: number, h: number, seed: 
   g.restore();
 }
 export const wind = (x: number, t: number) => 0.26 * Math.sin(t * 1.1 - x * 0.009) + 0.13 * Math.sin(t * 2.7 - x * 0.031 + 1.3) + 0.6 * Math.max(0, Math.sin(t * 0.42 - x * 0.0032)) ** 4;
-type Row = { y: (x: number) => number; gap: number; h: [number, number]; n: number; thick?: (x: number) => number; tips?: string[] };
+type Row = { y: (x: number) => number; gap: number; h: [number, number]; n: number; thick?: (x: number) => number; tips?: string[]; bloom?: number }; // bloom: the share of tufts that flower
 /** Rows of living blades: grass, sea grass or reeds. They lean in the current and bend away from the pointer. */
 export function turf(seed: number, rows: Row[]) {
   const r = rnd(seed), beds = rows.map((w) => {
@@ -151,7 +151,7 @@ export function turf(seed: number, rows: Row[]) {
     for (let x = -8; x < 1008; x += w.gap * (0.6 + r() * 0.8)) {
       if (w.thick && r() > w.thick(x)) continue;
       const h = w.h[0] + r() * (w.h[1] - w.h[0]), y = w.y(x);
-      for (let i = 0; i < w.n; i++) out.push({ x: x + (i - (w.n - 1) / 2) * h * 0.12, y, h: h * (0.6 + r() * 0.5), w: Math.max(0.8, h * 0.055), lean: (i - (w.n - 1) / 2) * 0.17 + (r() - 0.5) * 0.24, soft: 0.8 + r() * 0.5, tip: w.tips && i === 0 && r() < 0.3 ? w.tips[Math.floor(r() * w.tips.length)] : null });
+      for (let i = 0; i < w.n; i++) out.push({ x: x + (i - (w.n - 1) / 2) * h * 0.12, y, h: h * (0.6 + r() * 0.5), w: Math.max(0.8, h * 0.055), lean: (i - (w.n - 1) / 2) * 0.17 + (r() - 0.5) * 0.24, soft: 0.8 + r() * 0.5, tip: w.tips && i === 0 && r() < (w.bloom ?? 0.3) ? w.tips[Math.floor(r() * w.tips.length)] : null });
     }
     return out.sort((a, b) => a.y - b.y);
   });
@@ -169,6 +169,11 @@ export function turf(seed: number, rows: Row[]) {
     g.fill();
     for (const [x, y, k, h] of tips) { g.fillStyle = dim(k); g.beginPath(); for (let j = 0; j < 5; j++) { const a = (j / 5) * TAU, q = 1.3 + h * 0.035; g.moveTo(x, y); g.arc(x + Math.cos(a) * q, y + Math.sin(a) * q, q * 0.8, 0, TAU); } g.fill(); g.fillStyle = dim("#ffd66e"); dot(g, x, y, 1 + h * 0.018); }
   };
+}
+/** A paper lamp afloat on the water. `lit` 0 is out, 1 is burning; `f` is the flicker. */
+export function lamp(g: G, x: number, y: number, k: number, lit: number, f: number, m: (c: string) => string) {
+  glow(g, x, y - 6 * k, 32 * k, "#ffcb6e", (0.12 + lit * 0.8) * f); g.fillStyle = fade("#ffd98a", 0.12 + lit * 0.25); oval(g, x, y + 7 * k, 3.5 * k, 6 * k); g.fillStyle = m("#6a4436"); g.fillRect(x - 6 * k, y - 1.2 * k, 12 * k, 2.6 * k); g.fillStyle = mix(m("#fff4dc"), "#ffeeb4", lit); g.fillRect(x - 4.5 * k, y - 11 * k, 9 * k, 10 * k);
+  g.fillStyle = fade("#ffb04a", 0.35 * lit); g.fillRect(x - 4.5 * k, y - 5 * k, 9 * k, 4 * k); g.fillStyle = m("#8a5a44"); g.fillRect(x - 0.4 * k, y - 11 * k, 0.8 * k, 10 * k); g.fillRect(x - 5.2 * k, y - 11.8 * k, 10.4 * k, 1.2 * k);
 }
 /** A tapped or hovered habit gives a springy little jump. */
 export const boing = (c: Ctx, i: number) => 1 + 0.2 * (c.pop[i] ?? 0) * Math.sin((1 - (c.pop[i] ?? 0)) * 17 + 0.6) + (c.hover === i ? 0.06 : 0);

@@ -1,5 +1,5 @@
 import { rnd } from "../art";
-import { at, caustics, clamp, dot, down, fade, glow, H, mix, oval, TAU, type Ctx, type G, type Item, type Scene } from "./kit";
+import { at, caustics, clamp, dot, down, fade, glow, H, lamp, mix, oval, TAU, type Ctx, type G, type Item, type Scene } from "./kit";
 
 const POOL = { morning: ["#a5dcd6", "#79c9c8", "#4bacb4"], day: ["#86dad6", "#55c3c6", "#2d9fac"], evening: ["#5f5a8c", "#4d6a92", "#2c5c78"], night: ["#14305a", "#143d5e", "#0d2b48"] };
 const KOI = [{ base: "#fffaf2", a: "#f0562b", b: "#f0562b" }, { base: "#fff6ea", a: "#e8472a", b: "#2a2636" }, { base: "#ff9d3c", a: "#ff7a1f", b: "#ffc070" }, { base: "#fffdf8", a: "#ef6a3a", b: "#2a2636" }, { base: "#ffd76a", a: "#f7b32e", b: "#fff1b5" }, { base: "#f7f3f0", a: "#2f2b3e", b: "#2f2b3e" }];
@@ -53,7 +53,7 @@ export function koi(): Scene {
   const goal = (c: Ctx, f: Fish) => { const top = c.wide ? c.T + 24 : c.low + 20; f.tx = at(c, c.wide ? 0.08 + r() * 0.88 : 0.08 + r() * 0.84); f.ty = c.wide && f.tx < at(c, 0.52) ? Math.min(330, Math.max(c.low + 24, 200) + r() * 120) : top + r() * (350 - top); f.until = c.t + 5 + r() * 6; };
   const born = (c: Ctx) => (fish = KOI.slice(0, c.wide ? 6 : 4).map((look, i) => {
     const spot = { tx: 0, ty: 0 } as Fish; goal(c, spot);
-    const x = spot.tx, y = spot.ty, a = s() * TAU, size = [62, 54, 50, 46, 42, 52][i], f: Fish = { rise: 0, gulp: 0, p: Array.from({ length: N }, (_, j) => [x - Math.cos(a) * j * size * 0.115, y - Math.sin(a) * j * size * 0.115]), a, v: 16, tx: x, ty: y, until: 0, s: size, look, spots: Array.from({ length: 5 }, (_, j) => [0.08 + j * 0.18 + s() * 0.06, (s() - 0.5) * 1.1, 0.5 + s() * 0.65, s()]), ph: s() * TAU };
+    const x = spot.tx, y = spot.ty, a = s() * TAU, size = [51, 44, 41, 38, 34, 43][i], f: Fish = { rise: 0, gulp: 0, p: Array.from({ length: N }, (_, j) => [x - Math.cos(a) * j * size * 0.115, y - Math.sin(a) * j * size * 0.115]), a, v: 16, tx: x, ty: y, until: 0, s: size, look, spots: Array.from({ length: 5 }, (_, j) => [0.08 + j * 0.18 + s() * 0.06, (s() - 0.5) * 1.1, 0.5 + s() * 0.65, s()]), ph: s() * TAU };
     return f;
   }));
   const swim = (c: Ctx, f: Fish) => {
@@ -152,6 +152,7 @@ export function koi(): Scene {
       // the skin of the water lies over the fish
       g.save(); g.globalAlpha = 0.16; g.fillStyle = POOL[c.part][1]; g.fillRect(c.L, c.T, c.w, H - c.T); g.restore();
       for (const f of fish) if (f.rise >= 0.25) dress(c, f); // but not over the ones that come up to eat
+      for (const [u, y, k] of c.wide ? [[0.17, 262, 1.5], [0.79, 246, 1.35]] : [[0.17, c.low + 58, 1.3], [0.8, c.low + 84, 1.2]]) lamp(g, at(c, u) + Math.sin(t * 0.17 + u * 9) * 5, y + Math.sin(t * 1.1 + u * 9) * 1.1, k, night ? 1 : c.part === "evening" ? 0.85 : 0.3, 0.9 + 0.1 * Math.sin(t * 6 + u * 20), tint); // two lamps afloat
       if (t > drip) { drip = t + 1.6 + r() * 2.6; rings.push({ x: at(c, r()), y: Math.max(c.low, 180) + r() * 170, age: 0, k: 0.8 }); }
       if (c.mouse.push > 0.97 && (!rings.length || Math.hypot(rings[rings.length - 1].x - c.mouse.x, rings[rings.length - 1].y - c.mouse.y) > 32)) rings.push({ x: c.mouse.x, y: c.mouse.y, age: 0, k: 1.1 });
       rings = rings.filter((o) => (o.age += dt) < 2.6).slice(-26);

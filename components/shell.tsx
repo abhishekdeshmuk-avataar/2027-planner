@@ -8,6 +8,7 @@ import { startMotion } from "@/lib/motion";
 import { applyTheme } from "@/lib/theme";
 import { closeDialog, openDialog } from "@/lib/ui";
 import { quickAdd } from "./dialogs";
+import Dog from "./dog";
 import { FormDialog, Icon, Overlays } from "./ui";
 
 const PAGES: [string, string][] = [["today", "Today"], ["calendar", "Calendar"], ["goals", "Goals"], ["journal", "Journal"], ["library", "Library"], ["money", "Money"], ["vision", "Vision"], ["year", "Year"], ["reset", "Weekly reset"], ["settings", "Settings"]];
@@ -41,6 +42,7 @@ export default function Shell({ user, children }: { user: string; children: Reac
         {ready && status === "offline" && <div id="note" role="status">You’re offline. Keep going: your changes are kept on this device and saved when you’re back.</div>}
         {ready ? <section key={path}>{children}</section> : <div id="note" role="status">Opening your planner…</div>}
       </main>
+      {ready && <Dog />}
       <Overlays />
     </div>
   );

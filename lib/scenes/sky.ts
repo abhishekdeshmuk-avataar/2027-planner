@@ -1,13 +1,30 @@
 import { rnd } from "../art";
-import { at, clamp, dot, down, fade, glow, H, mix, oval, pine, ridge, snowcap, TAU, type Ctx, type Scene } from "./kit";
+import { at, clamp, dot, down, fade, glow, H, lerp, mix, oval, TAU, wind, type Ctx, type G, type Scene } from "./kit";
 
 const SKY = { morning: ["#1b2a5c", "#40508f", "#8a76a8", "#e2a59a"], day: ["#0d1a45", "#1c3470", "#2f5890", "#5f8fae"], evening: ["#1c1748", "#3e2d72", "#7d4a86", "#d0776f"], night: ["#070d28", "#101d4c", "#1c3568", "#2b5a78"] };
-const HILL = { morning: ["#6a6a9c", "#454f86", "#28345f", "#1a2446"], day: ["#3b628e", "#27487a", "#173056", "#0f2141"], evening: ["#6d4a84", "#49396f", "#2b2750", "#1b1a38"], night: ["#244a72", "#18325a", "#0f2142", "#0a1530"] };
-const LAKE = 316;
+const SEA = { morning: ["#a88aa8", "#5a6299", "#39457c"], day: ["#4f83a8", "#2c5a8c", "#1c3f70"], evening: ["#a5637f", "#533f7c", "#2f2c60"], night: ["#2a5a7c", "#173a66", "#0f2850"] };
+const SAND = { morning: ["#c9a9ac", "#75668c"], day: ["#a19fae", "#5c6387"], evening: ["#a87c92", "#56456f"], night: ["#6a6c8e", "#33385f"] };
+const LEAF = { morning: "#2c4560", day: "#17405a", evening: "#2a2850", night: "#0d2540" };
+const EDGE = 270; // where the sea meets the sky
+/** Where the sea meets the sand. */
+const beach = (c: Ctx, x: number) => { const u = (x - c.L) / c.w; return 333 + 11 * Math.sin(u * Math.PI) + 2.5 * Math.sin(u * 11 + 1); };
+
+/** A palm, `h` tall, that leans and moves in the wind. */
+function palm(g: G, x: number, y: number, h: number, lean: number, t: number, leaf: string, moonlit: string) {
+  const w = wind(x, t), X = x + lean * h + w * h * 0.05, Y = y - h, mx = x + lean * h * 0.18, my = y - h * 0.55, on = (f: number) => [(1 - f) ** 2 * x + 2 * f * (1 - f) * mx + f * f * X, (1 - f) ** 2 * y + 2 * f * (1 - f) * my + f * f * Y];
+  const trunk = mix(leaf, "#4a3540", 0.45); g.lineCap = "round"; g.fillStyle = trunk; g.beginPath(); for (let i = 0; i <= 12; i++) { const [a, b] = on(i / 12); g.lineTo(a - h * (0.034 - 0.017 * (i / 12)), b); } for (let i = 12; i >= 0; i--) { const [a, b] = on(i / 12); g.lineTo(a + h * (0.034 - 0.017 * (i / 12)), b); } g.fill();
+  g.strokeStyle = fade(moonlit, 0.28); g.lineWidth = 0.8; g.beginPath(); for (let i = 1; i < 15; i++) { const [a, b] = on(i / 15), k = h * (0.032 - 0.017 * (i / 15)); g.moveTo(a - k, b); g.quadraticCurveTo(a, b + 1.6, a + k, b); } g.stroke();
+  for (const front of [0, 1]) for (let i = front; i < 8; i += 2) { // long leaves that arch and hang
+    const q = -Math.PI * (-0.06 + (i / 7) * 1.12) + w * 0.12 + Math.sin(t * 1.3 + i * 1.7) * 0.025, len = h * (0.56 + 0.08 * Math.sin(i * 2.3 + lean * 9)), dx = Math.cos(q), dy = Math.sin(q), ex = X + dx * len, ey = Y + dy * len * 0.78 + len * (0.1 + 0.34 * Math.abs(dx)), cx = X + dx * len * 0.5, cy = Y + dy * len * 0.8 - len * 0.17, P = (f: number) => [(1 - f) ** 2 * X + 2 * f * (1 - f) * cx + f * f * ex, (1 - f) ** 2 * Y + 2 * f * (1 - f) * cy + f * f * ey];
+    g.strokeStyle = front ? mix(leaf, moonlit, 0.2) : leaf; g.lineWidth = h * 0.014; g.beginPath(); g.moveTo(X, Y); g.quadraticCurveTo(cx, cy, ex, ey); g.stroke();
+    g.lineWidth = h * 0.0105; g.beginPath(); for (let j = 1; j <= 19; j++) { const f = j / 19, [a, b] = P(f), [a2, b2] = P(Math.min(1, f + 0.03)), l = Math.hypot(a2 - a, b2 - b) || 1, tx = f < 1 ? (a2 - a) / l : dx * 0.6, ty = f < 1 ? (b2 - b) / l : 0.8, k = len * 0.2 * Math.sin(Math.PI * (0.1 + f * 0.8)) ** 0.8; for (const e of [-1, 1]) { g.moveTo(a, b); g.quadraticCurveTo(a + (tx * 0.6 - ty * e * 0.6) * k * 0.6, b + (ty * 0.6 + tx * e * 0.6) * k * 0.6, a + (tx * 0.75 - ty * e * 0.45) * k, b + (ty * 0.75 + tx * e * 0.45) * k + k * 0.4); } } g.stroke();
+  }
+  g.fillStyle = trunk; for (const [a, b] of [[-0.028, 0.03], [0.03, 0.035], [0.002, 0.05]]) dot(g, X + a * h, Y + b * h, h * 0.026);
+}
 
 /** Where the moon stands: beside your name when there is room, below it when there is not. */
 const moon = (c: Ctx) => (c.wide ? [at(c, 0.63), c.T + (H - c.T) * 0.2] : [at(c, 0.84), Math.max(c.low + 22, c.T + 60)]);
-/** One star per habit, strung out over the hills. */
+/** One star per habit, strung out over the sea. */
 const place = (c: Ctx, i: number, n: number) => {
   const a = c.wide ? 0.44 : 0.1, b = c.wide ? 0.86 : 0.9, y = c.wide ? Math.max(176, c.T + 60) : Math.max(c.low + 66, 190);
   return [at(c, n < 2 ? 0.7 : a + ((b - a) * i) / (n - 1)), y + [16, -16, 8, -24, 20, -6, 12, -18][i % 8]];
@@ -16,7 +33,7 @@ const place = (c: Ctx, i: number, n: number) => {
 type Shot = { x: number; y: number; vx: number; vy: number; age: number; life: number; tail: number };
 
 export function sky(): Scene {
-  const r = rnd(41), stars = Array.from({ length: 90 }, () => ({ u: r(), v: r() ** 1.3, r: 0.5 + r() * 1.1, p: r() * TAU, s: 0.6 + r() * 2 })), mist = [0, 1, 2, 3, 4].map((i) => ({ u: r(), y: 292 + i * 7, w: 130 + r() * 150 }));
+  const r = rnd(41), stars = Array.from({ length: 90 }, () => ({ u: r(), v: r() ** 1.3, r: 0.5 + r() * 1.1, p: r() * TAU, s: 0.6 + r() * 2 })), mist = [0, 1, 2, 3, 4].map((i) => ({ u: r(), y: 262 + i * 5, w: 130 + r() * 150 }));
   let ribbon: HTMLCanvasElement | null = null, next = 62, meteor: Shot = { x: 0, y: 0, vx: 0, vy: 0, age: 9, life: 1.1, tail: 0.3 }, shots: Shot[] = [];
   const strip = () => { // one column of northern light, stretched across the sky
     ribbon = document.createElement("canvas"); ribbon.width = 3; ribbon.height = 128;
@@ -29,33 +46,32 @@ export function sky(): Scene {
       if (shots.length < 5) shots.push({ x: x - (vx * life) / 2, y: Y - (vy * life) / 2, vx, vy, age: 0, life, tail: 0.34 });
     },
     back(c) {
-      const g = c.g, p = c.part, q = rnd(9), [f1, f2, f3, f4] = HILL[p];
-      g.fillStyle = down(g, c.T, LAKE, SKY[p]); g.fillRect(c.L, 0, c.w, H);
+      const g = c.g, p = c.part, q = rnd(9), W = SEA[p], S = SAND[p];
+      g.fillStyle = down(g, c.T, EDGE, SKY[p]); g.fillRect(c.L, 0, c.w, H);
       g.save(); g.translate(at(c, 0.62), c.T + (H - c.T) * 0.3); g.rotate(-0.42); // the Milky Way
       for (let i = 0; i < 34; i++) glow(g, (q() - 0.5) * 900, (q() + q() - 1) * 34, 34 + q() * 52, ["#8fa4f0", "#c79be0", "#f0b7c0", "#7fc4e8"][i % 4], p === "night" ? 0.13 : 0.08);
       for (let i = 0; i < 420; i++) { g.fillStyle = `rgba(255,255,255,${0.15 + q() * 0.6})`; dot(g, (q() - 0.5) * 900, (q() + q() + q() - 1.5) * 46, 0.25 + q() * 0.5); }
       g.restore();
-      for (let i = 0; i < 150; i++) { g.fillStyle = `rgba(255,255,255,${0.25 + q() * 0.55})`; dot(g, at(c, q()), c.T + (LAKE - 60 - c.T) * q(), 0.35 + q() * 0.6); }
+      for (let i = 0; i < 150; i++) { g.fillStyle = `rgba(255,255,255,${0.25 + q() * 0.55})`; dot(g, at(c, q()), c.T + (EDGE - 8 - c.T) * q(), 0.35 + q() * 0.6); }
       const [mx, my] = moon(c), R = 19;
       glow(g, mx, my, 120, "#cfdcff", 0.4); glow(g, mx, my, 52, "#fff6de", 0.7);
       const v = g.createRadialGradient(mx - 6, my - 7, 2, mx, my, R * 1.15); v.addColorStop(0, "#fffdf3"); v.addColorStop(0.7, "#f3ead2"); v.addColorStop(1, "#cfc6bd");
       g.fillStyle = v; dot(g, mx, my, R);
       g.fillStyle = "rgba(170,160,160,.28)"; [[-6, -3, 4], [5, 5, 5], [6, -8, 2.6], [-3, 9, 2.4]].forEach(([x, y, k]) => dot(g, mx + x, my + y, k));
-      g.fillStyle = f1; const far = ridge(c, 14, 262, 34, 82, 0.95);
-      snowcap(c, far, 247, "rgba(255,255,255,.26)");
-      g.fillStyle = f2; ridge(c, 23, 286, 24, 58, 0.6);
-      g.fillStyle = mix(f2, f3, 0.6); const shore = ridge(c, 31, 306, 9, 60, 0.1);
-      for (let x = c.L; x < c.R; x += 5 + q() * 7) { const h = 9 + q() * 15; g.beginPath(); g.moveTo(x, shore(x) - h); g.lineTo(x + h * 0.24, shore(x) + 3); g.lineTo(x - h * 0.24, shore(x) + 3); g.fill(); }
-      // the lake mirrors the sky above it
-      g.fillStyle = down(g, LAKE, 366, [mix(SKY[p][3], f2, 0.35), mix(SKY[p][1], f3, 0.25)]); g.fillRect(c.L, LAKE, c.w, H - LAKE);
-      g.fillStyle = fade(f2, 0.5); g.beginPath(); g.moveTo(c.L, LAKE); for (let x = c.L; x <= c.R + 8; x += 8) g.lineTo(x, LAKE + 5 + (LAKE - shore(x)) * 0.7 + q() * 2); g.lineTo(c.R, LAKE); g.fill();
-      g.fillStyle = f4; g.beginPath(); g.moveTo(c.L, H); g.lineTo(c.L, 346); g.bezierCurveTo(at(c, 0.2), 336, at(c, 0.34), 366, at(c, 0.55), 363); g.bezierCurveTo(at(c, 0.75), 360, at(c, 0.85), 334, c.R, 340); g.lineTo(c.R, H); g.fill();
-      for (const [u, s] of [[0.012, 96], [0.05, 74], [0.09, 88], [0.135, 56], [0.965, 92], [0.925, 70], [0.995, 78], [0.885, 50]]) pine(g, at(c, u), 356 + (s % 7), s, mix(f4, "#1f4a48", 0.35));
+      // the open sea, a little brighter where it meets the sky
+      g.fillStyle = down(g, EDGE, 345, W); g.fillRect(c.L, EDGE, c.w, H - EDGE);
+      g.save(); g.beginPath(); g.rect(c.L, EDGE, c.w, H); g.clip(); glow(g, mx, EDGE + 14, 150, "#dfe6ff", 0.2); g.restore(); g.fillStyle = "rgba(225,238,255,.22)"; g.fillRect(c.L, EDGE - 0.4, c.w, 0.9);
+      for (let i = 0; i < 130; i++) { const f = q() ** 1.3; g.fillStyle = fade(i % 3 ? W[0] : W[2], 0.35); oval(g, at(c, q()), EDGE + 3 + f * 62, (4 + q() * 14) * (0.5 + f), 0.4 + f * 0.8); }
+      // the sand
+      g.fillStyle = down(g, 332, H, S); g.beginPath(); g.moveTo(c.L, H); for (let x = c.L; x <= c.R + 6; x += 6) g.lineTo(x, beach(c, x)); g.lineTo(c.R, H); g.fill();
+      for (let i = 0; i < 44; i++) { g.fillStyle = fade(i % 2 ? mix(S[0], "#ffffff", 0.2) : S[1], 0.28); const x = at(c, q()); oval(g, x, beach(c, x) + 12 + q() * 34, 14 + q() * 34, 0.8 + q() * 1.6); }
+      for (let i = 0; i < 420; i++) { const x = at(c, q()); g.fillStyle = i % 2 ? "rgba(255,255,255,.2)" : "rgba(20,20,50,.2)"; dot(g, x, beach(c, x) + 9 + q() * 40, 0.3 + q() * 0.5); }
+      for (const [u, y, k] of [[0.3, 366, 1], [0.47, 372, 0.8], [0.62, 365, 0.9]]) { const x = at(c, u); g.fillStyle = "rgba(20,20,50,.25)"; oval(g, x + 1, y + 1.6, 4.4 * k, 1.4 * k); g.fillStyle = mix(S[0], "#fff1e6", 0.55); g.beginPath(); g.moveTo(x, y + 2 * k); for (let i = 0; i <= 6; i++) { const a = Math.PI * (1.08 + 0.84 * (i / 6)); g.lineTo(x + Math.cos(a) * 4.6 * k, y + 1 + Math.sin(a) * 4.2 * k); } g.fill(); g.strokeStyle = fade(S[1], 0.6); g.lineWidth = 0.4; g.beginPath(); for (const a of [-0.5, -0.17, 0.17, 0.5]) { g.moveTo(x, y + 2 * k); g.lineTo(x + Math.sin(a * 1.5) * 4 * k, y - 2.4 * k); } g.stroke(); } // shells
     },
     live(c) {
       const { g, t, dt } = c, night = c.part === "night" ? 1 : c.part === "evening" ? 0.65 : 0.42;
       if (!ribbon) strip();
-      g.save(); g.beginPath(); g.rect(c.L, 0, c.w, 300); g.clip(); g.globalCompositeOperation = "lighter";
+      g.save(); g.beginPath(); g.rect(c.L, 0, c.w, EDGE); g.clip(); g.globalCompositeOperation = "lighter";
       const px = g.getTransform().a, step = Math.max(1, Math.round(4 * px)) / px; // whole pixels, so the columns meet without a seam
       for (let b = 0; b < 3; b++) for (let x = c.L; x < c.R; x += step) {
         const u = (x - c.L) / 1000, y = Math.max(224, c.wide ? 0 : c.low + 90) - b * 20 + Math.sin(u * 5.2 + t * 0.17 + b * 2) * 26 + Math.sin(u * 12 - t * 0.26 + b) * 9, h = 74 + 34 * Math.sin(u * 8 + t * 0.4 + b * 3) + 14 * Math.sin(u * 47 + t * 1.3);
@@ -92,10 +108,26 @@ export function sky(): Scene {
       });
       // light on the water, mist over it
       const [mx] = moon(c);
-      for (let i = 0; i < 22; i++) { const y = LAKE + 3 + i * 1.9, w = (5 + i * 1.1) * (0.5 + 0.5 * Math.sin(t * 1.6 + i * 1.9) ** 2); g.fillStyle = `rgba(255,246,222,${0.34 - i * 0.011})`; oval(g, mx + Math.sin(t * 1.1 + i * 1.3) * (1.5 + i * 0.35), y, w, 0.6); }
+      for (let i = 0; i < 23; i++) { const y = EDGE + 2 + i * 2.8, w = (4 + i * 1.3) * (0.5 + 0.5 * Math.sin(t * 1.6 + i * 1.9) ** 2); if (y > beach(c, mx) - 1) break; g.fillStyle = `rgba(255,246,222,${0.42 - i * 0.012})`; oval(g, mx + Math.sin(t * 1.1 + i * 1.3) * (1.5 + i * 0.4), y, w, 0.5 + i * 0.02); }
+      // swells roll in, break, run up the sand and slide back
+      for (let k = 0; k < 5; k++) for (let i = 0; i < 7; i++) { // each crest is a soft sliver, thickest in the middle
+        const f = (t * 0.045 + k / 5 + ((i * 0.618) % 1) * 0.14) % 1, x = at(c, ((i + 0.5) / 7 + k * 0.23 + Math.sin(i * 5 + k * 3) * 0.06) % 1), w = (26 + ((i * 29 + k * 17) % 44)) * (0.45 + f * 0.9), y = lerp(EDGE + 6, beach(c, x) - 3, f ** 1.4), d = 1 + f * 3.4, a = Math.sin(f * Math.PI) ** 0.6 * (0.16 + 0.42 * f);
+        g.fillStyle = `rgba(8,18,50,${a * 0.5})`; g.beginPath(); g.moveTo(x - w, y + 1); g.quadraticCurveTo(x, y - d * 0.6, x + w, y + 1); g.quadraticCurveTo(x, y + d * 2.4, x - w, y + 1); g.fill();
+        g.fillStyle = `rgba(222,238,255,${a})`; g.beginPath(); g.moveTo(x - w, y + 1); g.quadraticCurveTo(x - w * 0.2, y - d * 1.5, x + w, y + 1); g.quadraticCurveTo(x - w * 0.1, y - d * 0.35, x - w, y + 1); g.fill();
+      }
+      const W = SEA[c.part];
+      for (const o of [0, 1]) {
+        const run = 0.5 + 0.5 * Math.sin(t * 0.62 + o * 2.4), edge = (x: number) => beach(c, x) + (o ? 1 : 3) + run * (o ? 5 : 8) + Math.sin(x * 0.021 + o * 2 + t * 0.12) * 2.2 + Math.sin(x * 0.057 + o) * 0.9;
+        g.fillStyle = fade(mix(W[1], W[2], 0.5), o ? 0.72 : 0.62); g.beginPath(); g.moveTo(c.L, beach(c, c.L) - 6); for (let x = c.L; x <= c.R + 7; x += 7) g.lineTo(x, edge(x)); for (let x = c.R + 7; x >= c.L - 7; x -= 14) g.lineTo(x, beach(c, x) - 3); g.fill();
+        g.strokeStyle = `rgba(225,238,255,${0.16 * (0.5 + 0.5 * run)})`; g.lineWidth = 5; g.beginPath(); for (let x = c.L; x <= c.R + 7; x += 7) g.lineTo(x, edge(x) - 2.4); g.stroke();
+        g.strokeStyle = `rgba(240,247,255,${(o ? 0.5 : 0.62) * (0.45 + 0.55 * run)})`; g.lineWidth = o ? 1.2 : 1.7; g.beginPath(); for (let x = c.L; x <= c.R + 7; x += 7) g.lineTo(x, edge(x)); g.stroke();
+        g.fillStyle = `rgba(240,247,255,${0.4 * run})`; for (let i = 0; i < 46; i++) { const x = at(c, (i * 0.618 + o * 0.3) % 1); dot(g, x, edge(x) - 1.5 - ((i * 37) % 5), 0.4 + ((i * 13) % 7) * 0.1); }
+      }
       for (const m of mist) glow2(c, at(c, ((m.u + t * 0.0035) % 1.3) - 0.15), m.y + 8, m.w, 9);
+      const leaf = LEAF[c.part], lit = mix(leaf, "#a9c4ee", 0.55);
+      for (const [u, y, h, l] of c.wide ? [[0.03, 368, 122, 0.12], [0.075, 362, 86, 0.3], [0.975, 366, 116, -0.16], [0.925, 360, 78, -0.2]] : [[0.05, 368, 70, 0.2], [0.965, 366, 64, -0.2]]) { g.fillStyle = "rgba(15,18,45,.28)"; oval(g, at(c, u) + 8, y + 1, h * 0.16, 2.4); palm(g, at(c, u), y, h, l, t, leaf, lit); }
       // a tent with a lamp in it, and a small fire
-      const x = at(c, c.wide ? 0.79 : 0.7), y = 353, f = 0.8 + 0.14 * Math.sin(t * 7.3) + 0.08 * Math.sin(t * 12.7);
+      const x = at(c, c.wide ? 0.79 : 0.7), y = 361, f = 0.8 + 0.14 * Math.sin(t * 7.3) + 0.08 * Math.sin(t * 12.7);
       glow(g, x, y - 10, 58, "#ffb560", 0.42); 
       g.fillStyle = down(g, y - 27, y, ["#ffd58a", "#f2913f"]); g.beginPath(); g.moveTo(x, y - 27); g.lineTo(x + 24, y + 2); g.lineTo(x - 24, y + 2); g.fill();
       g.fillStyle = "#b9572c"; g.beginPath(); g.moveTo(x, y - 27); g.lineTo(x + 38, y - 5); g.lineTo(x + 24, y + 2); g.fill();

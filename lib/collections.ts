@@ -1,4 +1,4 @@
-export const COLS = ["settings", "todos", "habits", "goals", "plans", "days", "savings", "photos", "moments", "books", "money", "resets"] as const;
+export const COLS = ["settings", "todos", "habits", "goals", "plans", "days", "savings", "photos", "moments", "books", "money", "resets", "reminders"] as const;
 export type Col = (typeof COLS)[number];
 export type Doc = Record<string, any>;
 export type Op = { c: Col; id: string; kind: "merge" | "set" | "del"; data?: Doc };

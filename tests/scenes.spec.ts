@@ -83,7 +83,7 @@ test("the picker shows names only", async ({ page }) => {
 });
 
 test("finishing a habit opens its lotus and grows its tree", async ({ page }) => {
-  for (const scene of ["koi", "peaks"]) {
+  for (const scene of ["koi", "peaks", "fuji"]) {
     await post(page, [{ c: "settings", id: "settings", kind: "merge", data: { scene } }, { c: "habits", id: "v1", kind: "set", data: { name: "Vitamins", at: 0, per: 7 } }, { c: "days", id: local(), kind: "set", data: {} }]);
     await page.emulateMedia({ reducedMotion: "reduce" }); // a still picture, so only the habit can change it
     await page.goto("/today");
@@ -92,7 +92,7 @@ test("finishing a habit opens its lotus and grows its tree", async ({ page }) =>
     const pic = () => page.locator(".hero canvas").evaluate((el) => { const s = document.createElement("canvas"); s.width = 200; s.height = 80; const g = s.getContext("2d")!; g.drawImage(el as HTMLCanvasElement, 0, 0, 200, 80); return [...g.getImageData(0, 0, 200, 80).data]; });
     const a = await pic();
     await page.getByRole("checkbox", { name: /Vitamins/ }).first().click();
-    await expect.poll(async () => { const b = await pic(); let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 60) n++; return n; }, scene).toBeGreaterThan(scene === "koi" ? 40 : 120);
+    await expect.poll(async () => { const b = await pic(); let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 60) n++; return n; }, scene).toBeGreaterThan({ koi: 40, fuji: 60, peaks: 120 }[scene]!);
   }
 });
 
@@ -136,6 +136,8 @@ const CLICKS: { scene: string; what: string; hour: string; at: [number, number] 
   { scene: "sky", what: "a shooting star passes", hour: "Night", at: [0.5, 0.45], wait: 300, more: 40, reach: 60 },
   { scene: "village", what: "a house lights its windows", hour: "Midday", at: "hand", rgb: [250, 214, 140], wait: 900, more: 40, reach: 60 },
   { scene: "peaks", what: "birds leave", hour: "Midday", at: [0.45, 0.5], rgb: [74, 74, 128], wait: 300, more: 25, reach: 90 },
+  { scene: "fuji", what: "a paper lantern floats on the lake", hour: "Night", at: [0.52, 0.69], wait: 900, more: 40, reach: 40 },
+  { scene: "fuji", what: "cranes fly off", hour: "Midday", at: [0.36, 0.42], rgb: [58, 52, 80], wait: 250, more: 12, reach: 90 },
   { scene: "koi", what: "a frog comes to the lily pad", hour: "Midday", at: "hand", rgb: [92, 143, 58], wait: 1100, more: 12, reach: 70 },
 ];
 for (const k of CLICKS) for (const width of [1360, 390]) test(`${k.scene}: click and ${k.what}, ${width} wide`, async ({ page }) => {

@@ -4,9 +4,10 @@ import { sky } from "./scenes/sky";
 import { koi } from "./scenes/koi";
 import { village } from "./scenes/village";
 import { peaks } from "./scenes/peaks";
+import { fuji } from "./scenes/fuji";
 import { calm } from "./ui";
 
-const MAKE: Record<string, () => Scene> = { reef, sky, koi, village, peaks };
+const MAKE: Record<string, () => Scene> = { reef, sky, koi, village, peaks, fuji };
 const W = 1000, H = 380;
 export type Habit = { name: string; c: string; d: string; l: string; on: boolean };
 

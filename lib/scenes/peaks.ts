@@ -42,8 +42,8 @@ export function peaks(): Scene {
   const R = Math.random, s = rnd(51), clouds = [0, 1, 2, 3].map((i) => ({ u: i / 4 + s() * 0.1, y: 60 + ((i * 53) % 120), s: 0.5 + s() * 0.45 })), motes = Array.from({ length: 34 }, () => ({ u: s(), y: 190 + s() * 180, p: s() * TAU, r: 0.8 + s() * 1.4 })), stars = Array.from({ length: 80 }, () => ({ u: s(), v: s(), r: 0.5 + s() * 1.1, p: s() * TAU }));
   const grass = turf(44, [
     { y: (x) => lawn(x) + 4, gap: 5, h: [4, 10], n: 2, thick: () => 0.7 },
-    { y: (x) => lawn(x) + 18 + ((x * 7) % 34), gap: 11, h: [6, 15], n: 4, tips: ["#ffffff", "#ffd66e", "#ffa8c4", "#b9a4ff"], thick: (x) => 0.55 + 0.35 * Math.sin(x * 0.02) },
-    { y: () => H + 5, gap: 4.5, h: [16, 36], n: 2, tips: ["#ffffff", "#ff9db8", "#ffd66e", "#b9a4ff"], thick: (x) => 0.7 + 0.3 * Math.sin(x * 0.026) },
+    { y: (x) => lawn(x) + 18 + ((x * 7) % 34), gap: 11, h: [6, 15], n: 4, tips: ["#ffffff", "#ffd66e", "#ffa8c4", "#b9a4ff"], bloom: 0.08, thick: (x) => 0.55 + 0.35 * Math.sin(x * 0.02) },
+    { y: () => H + 5, gap: 4.5, h: [16, 36], n: 2, tips: ["#ffffff", "#ff9db8", "#ffd66e", "#b9a4ff"], bloom: 0.08, thick: (x) => 0.7 + 0.3 * Math.sin(x * 0.026) },
     { y: () => H + 6, gap: 5, h: [10, 24], n: 2 },
   ]);
   type Bird = { x: number; y: number; vx: number; vy: number; p: number; s: number }; let birds: Bird[] = [], blooms: { x: number; y: number; age: number; k: string; s: number }[] = [], lit = 1, puff = 0, jump = 0, climb = -1, top = 0, nextBirds = 61, slide: { x: number; y: number; age: number; v: number }[] = [];
@@ -63,7 +63,7 @@ export function peaks(): Scene {
       if (i >= 0) { flock(x, y - 20, 6, R() < 0.5 ? -1 : 1); return c.burst(x, y - 10, c.items[i].on ? ["#5fae72", c.items[i].l, "#8fd08a"] : ["#8fd065", "#6dba58"], 11, "petal", 34); }
       if (sh) { sh.hop = 1; sh.e *= -1; return; }
       if (Math.abs(x - b.x) < 38 * b.k && y > b.y - 52 * b.k && y < b.y) { lit = lit ? 0 : 1; puff = 1; return; }
-      if (y > lawn(x) + 4) { for (let j = 0; j < 9; j++) blooms.push({ x: x + (R() - 0.5) * 66, y: clamp(y + (R() - 0.5) * 22, lawn(x) + 8, 376), age: -j * 0.06, k: ["#ff8fa8", "#ffd34d", "#b48bf0", "#ffffff", "#ff9d6b"][Math.floor(R() * 5)], s: 0.9 + R() * 0.8 }); return; } // flowers come up where you touch the grass
+      if (y > lawn(x) + 4) { for (let j = 0; j < 5; j++) blooms.push({ x: x + (R() - 0.5) * 66, y: clamp(y + (R() - 0.5) * 22, lawn(x) + 8, 376), age: -j * 0.06, k: ["#ff8fa8", "#ffd34d", "#b48bf0", "#ffffff", "#ff9d6b"][Math.floor(R() * 5)], s: 0.9 + R() * 0.8 }); return; } // flowers come up where you touch the grass
       if (y > M.y - 6 && y < M.y + M.h * 0.5 && Math.abs(x - M.x) < M.w * 0.04 + (y - M.y) * 0.75) { for (let j = 0; j < 22; j++) slide.push({ x: x + (R() - 0.5) * 30, y: y + (R() - 0.5) * 10, age: -R() * 0.3, v: 30 + R() * 40 }); return; } // loose snow
       flock(x, y, 8, x > at(c, 0.6) ? -1 : 1);
     },
@@ -129,7 +129,7 @@ export function peaks(): Scene {
         g.fillStyle = "rgba(30,50,70,.2)"; oval(g, x + 6 * k, y + 2, (9 + h.a * 34) * k, (2.4 + h.a * 4) * k); if (h.a < 0.5) { g.fillStyle = T("#9a7455"); oval(g, x, y + 1, 11 * k, 3.6 * k); }
         if (h.a > 0.05) glow(g, x, y - tall * 0.5, tall * 0.75, h.l, h.a * (dusk ? 0.5 : 0.3));
         g.save(); g.translate(x, y); g.scale(2 - b, b); tree(g, h, Z, -(wind(x, t) * 0.09 * (0.4 + h.a * 0.6) + near + sh), (v) => (D ? mix(v, "#1a2a5e", D * (1 - 0.55 * h.a)) : v), t + i); g.restore();
-        if (h.a > 0.7) for (let j = 0; j < 5; j++) { const X = x + (j - 2) * 11 * k + 3, Y = y + 5 + (j % 2) * 4, q = clamp((h.a - 0.7) * 4) * 2.3 * k; g.fillStyle = T(j % 2 ? h.l : h.c); for (let e = 0; e < 5; e++) dot(g, X + Math.cos((e / 5) * TAU) * q, Y + Math.sin((e / 5) * TAU) * q, q * 0.75); g.fillStyle = "#fff3c0"; dot(g, X, Y, q * 0.6); }
+        if (h.a > 0.7) for (let j = 1; j < 4; j += 2) { const X = x + (j - 2) * 15 * k + 3, Y = y + 5 + (j % 2) * 4, q = clamp((h.a - 0.7) * 4) * 2.3 * k; g.fillStyle = T(j % 2 ? h.l : h.c); for (let e = 0; e < 5; e++) dot(g, X + Math.cos((e / 5) * TAU) * q, Y + Math.sin((e / 5) * TAU) * q, q * 0.75); g.fillStyle = "#fff3c0"; dot(g, X, Y, q * 0.6); }
         return { x, y: y - Math.max(20, tall * 0.5), r: Math.max(24, tall * 0.42) };
       });
       blooms = blooms.filter((b) => (b.age += dt) < 14).slice(-90);
