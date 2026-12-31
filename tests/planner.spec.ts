@@ -1,0 +1,399 @@
+import { expect, test, type Page } from "@playwright/test";
+import { data, local, post, saved, signUp } from "./helpers";
+
+let errors: string[] = [];
+test.beforeEach(async ({ page }) => {
+  errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+  await signUp(page);
+});
+test.afterEach(() => expect(errors).toEqual([]));
+const today = local();
+const quick = async (page: Page, text: string) => {
+  await page.getByRole("button", { name: "Quick add" }).click();
+  await page.getByLabel(/Type it the way/).fill(text);
+  await page.getByRole("dialog").getByRole("button", { name: "Add", exact: true }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+};
+
+test("water, habits, to-dos and journal survive a reload", async ({ page }) => {
+  await page.getByRole("button", { name: "Add a habit" }).click();
+  await page.getByLabel("Habit", { exact: true }).fill("Call family");
+  await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+  await page.getByRole("checkbox", { name: /Call family/ }).click();
+  await expect(page.getByRole("checkbox", { name: /Call family/ })).toBeChecked();
+  for (let i = 1; i <= 3; i++) await page.getByRole("button", { name: "Pour a glass", exact: true }).click();
+  await page.getByLabel("New to-do").fill("<img src=x onerror=alert(1)>");
+  await page.keyboard.press("Enter");
+  await page.getByLabel("Journal", { exact: true }).fill("A good day");
+  await page.reload(); // straight away, before the pause that normally saves
+  await expect(page.getByLabel("Journal", { exact: true })).toHaveValue("A good day");
+  await expect(page.locator(".wcard")).toContainText("3 of 8");
+  await expect(page.locator(".todo .t").first()).toHaveText("<img src=x onerror=alert(1)>");
+  await saved(page);
+  const d = await data(page);
+  expect(d.days[today].water).toBe(3);
+  expect(d.days[today].journal).toBe("A good day");
+});
+
+test("eight glasses tick the water habit, seven untick it", async ({ page }) => {
+  await post(page, [{ c: "habits", id: "w", kind: "set", data: { name: "Water", link: "water", at: 1 } }]);
+  await page.reload();
+  for (let i = 0; i < 8; i++) await page.getByRole("button", { name: "Pour a glass", exact: true }).click();
+  await expect(page.getByRole("button", { name: /^Water, 8 \/ 8 glasses, done/ })).toBeVisible();
+  await page.getByRole("button", { name: "Take one glass back" }).click();
+  await expect(page.getByRole("button", { name: "Water, 7 / 8 glasses", exact: true })).toBeVisible();
+});
+
+test("each habit is measured in its own way", async ({ page }) => {
+  const add = (id: string, data: object, at: number) => ({ c: "habits", id, kind: "set", data: { ...data, at } });
+  await post(page, [add("steps", { name: "Steps", kind: "count", target: 8000, unit: "steps", by: 4000 }, 1), add("gym", { name: "Gym", target: 45 }, 2), add("med", { name: "Meditation" }, 3), add("sleep", { name: "Sleep", target: 8 }, 4),
+    add("read", { name: "Read", target: 20 }, 5), add("jour", { name: "Journaling" }, 6), { c: "books", id: "b", kind: "set", data: { title: "Book", status: "reading", pages: 300, page: 10, color: "#2f6096", at: 1 } }]);
+  await page.reload();
+  const card = (n: string) => page.locator(".hc").filter({ hasText: n });
+  await card("Steps").getByRole("button", { name: "Add 4,000 to Steps" }).click();
+  await expect(card("Steps")).toContainText("4,000 / 8,000 steps");
+  await expect(card("Steps")).not.toHaveClass(/ on/);
+  await card("Steps").getByRole("button", { name: "Add 4,000 to Steps" }).click();
+  await expect(card("Steps")).toHaveClass(/ on/);
+
+  await quick(page, "gym 20 min");
+  await expect(card("Gym")).toContainText("20m / 45m");
+  await card("Gym").getByRole("button", { name: /^Gym,/ }).click();
+  await page.getByLabel("Minutes today").fill("50");
+  await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+  await expect(card("Gym")).toContainText("50m");
+  await expect(card("Gym")).toHaveClass(/ on/);
+
+  await quick(page, "slept 6 hours");
+  await expect(card("Sleep")).toContainText("6h / 8h");
+  await quick(page, "read 20 pages");
+  await expect(card("Read")).toContainText("20 / 20 pages");
+  await expect(card("Read")).toHaveClass(/ on/);
+  await page.getByLabel("Journal", { exact: true }).fill("Hello");
+  await expect(card("Journaling")).toHaveClass(/ on/);
+});
+
+test("habit timer keeps running through a reload and logs the minutes", async ({ page }) => {
+  await post(page, [{ c: "habits", id: "gym", kind: "set", data: { name: "Gym", at: 1 } }]);
+  await page.reload();
+  await page.getByRole("button", { name: "Time Gym" }).click();
+  await saved(page);
+  await post(page, [{ c: "settings", id: "settings", kind: "merge", data: { timer: { habit: "gym", start: Date.now() - 32 * 60000 } } }]);
+  await page.reload();
+  await expect(page.locator(".hc small")).toContainText("32:");
+  await page.getByRole("button", { name: "Stop timing Gym" }).click();
+  await expect(page.locator(".hc small")).toHaveText("32m");
+  await expect(page.locator(".hc")).toHaveClass(/ on/);
+  // Left on overnight: ask rather than log nine hours
+  await post(page, [{ c: "settings", id: "settings", kind: "merge", data: { timer: { habit: "gym", start: Date.now() - 540 * 60000 } } }]);
+  await page.reload();
+  await page.getByRole("button", { name: "Stop timing Gym" }).click();
+  await expect(page.getByLabel("Minutes today")).toHaveValue("540");
+  await page.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
+  await expect(page.locator(".hc small")).toHaveText("32m");
+});
+
+test("changing how a habit is measured", async ({ page }) => {
+  await page.getByRole("button", { name: "Add a habit" }).click();
+  await page.getByLabel("Habit", { exact: true }).fill("Evening walk");
+  await expect(page.getByLabel("How is it measured?")).toHaveValue("time");
+  await page.getByLabel("How is it measured?").selectOption("check");
+  await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("checkbox", { name: /Evening walk/ })).toBeVisible();
+  await page.getByRole("button", { name: "Edit Evening walk" }).click();
+  await page.getByLabel("How is it measured?").selectOption("count");
+  await page.getByLabel(/Daily target/).fill("5");
+  await page.getByLabel("Of what?").fill("km");
+  await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+  await expect(page.locator(".hc")).toContainText("0 / 5 km");
+});
+
+test("quick add reads plain sentences", async ({ page }) => {
+  await quick(page, "groceries ₹450");
+  await quick(page, "lunch rs 150");
+  await quick(page, "salary 1,20,000 rs");
+  await quick(page, "2 glasses of water");
+  await quick(page, "slept 7.5 hours");
+  await quick(page, "dentist tomorrow 3pm");
+  await quick(page, "renew passport");
+  await saved(page);
+  const d = await data(page), money = Object.values<any>(d.money), t = new Date();
+  t.setDate(t.getDate() + 1);
+  expect(money.find((m) => m.name === "Food").amount).toBe(600);
+  expect(money.find((m) => m.name === "Salary").amount).toBe(120000);
+  expect(d.days[today]).toMatchObject({ water: 2, sleep: 7.5 });
+  expect(Object.values<any>(d.plans)[0]).toMatchObject({ text: "Dentist", time: "15:00", date: local(t) });
+  expect(Object.values<any>(d.todos)[0].text).toBe("Renew passport");
+});
+
+test("goals: milestones, weight from 70 to 75, and to-do sync", async ({ page }) => {
+  await page.goto("/goals");
+  await page.getByRole("button", { name: "Add a goal" }).click();
+  await page.getByLabel("Goal", { exact: true }).fill("Reach 75 kg");
+  await page.getByLabel("How progress is measured").selectOption("count");
+  await page.getByLabel("Starting from").fill("70");
+  await page.getByLabel("Target").fill("75");
+  await page.getByLabel("Of what?").fill("kg");
+  await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+  await expect(page.locator(".gr")).toHaveText("0%");
+  await page.getByRole("button", { name: "More on Reach 75 kg" }).click();
+  await expect(page.locator(".gr")).toHaveText("20%");
+  await page.getByRole("button", { name: "Add a milestone" }).click();
+  await page.getByRole("textbox", { name: "Milestone" }).fill("First 2 kg");
+  await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Do today" }).click();
+  await page.getByRole("link", { name: "Today" }).click();
+  await page.getByRole("checkbox", { name: /First 2 kg/ }).click();
+  await page.getByRole("link", { name: "Goals" }).click();
+  await expect(page.getByRole("checkbox", { name: /First 2 kg/ })).toBeChecked();
+});
+
+test("library: reading pages finishes a book; delete can be undone", async ({ page }) => {
+  await page.goto("/library");
+  await page.getByRole("button", { name: "Add a book" }).click();
+  await page.getByLabel("Title").fill("Short book");
+  await page.getByLabel("Total pages").fill("15");
+  await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: /Read 10 pages/ }).click();
+  await expect(page.locator(".cf")).toHaveCount(45);
+  await page.getByRole("button", { name: /Read 5 pages/ }).click();
+  await expect(page.locator(".frame text")).toHaveText("1");
+  await page.locator(".bk").click();
+  await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
+  await expect(page.locator(".bk")).toHaveCount(0);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(page.locator(".bk")).toHaveCount(1);
+});
+
+test("library: a book waiting on the second shelf can be started", async ({ page }) => {
+  await post(page, [{ c: "books", id: "w", kind: "set", data: { title: "Waiting", status: "want", color: "#2f6096", at: 1 } }]);
+  await page.goto("/library");
+  await expect(page.locator(".rowb").nth(1)).toContainText("Waiting");
+  await page.getByRole("button", { name: /Waiting/ }).click();
+  await page.getByLabel("Shelf").selectOption("reading");
+  await page.getByLabel("Total pages").fill("200");
+  await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+  await expect(page.locator(".rowb").first()).toContainText("Page 0 of 200");
+});
+
+test("money: totals, chart and jar", async ({ page }) => {
+  await page.goto("/money");
+  for (const [i, name, amount] of [[0, "Salary", "1000"], [1, "Food", "400"]] as const) {
+    await page.getByRole("button", { name: "Add", exact: true }).nth(i).click();
+    await page.getByLabel("Category").fill(name);
+    await page.getByLabel(/Total for the month/).fill(amount);
+    await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+  }
+  await expect(page.locator(".flow")).toContainText("you kept 60%");
+  await page.getByRole("button", { name: "Next month" }).click();
+  await page.getByRole("button", { name: "Copy last month’s categories" }).click();
+  await expect(page.locator(".flow")).toContainText("you kept 60%");
+  await page.getByRole("button", { name: "Set a goal" }).click();
+  await page.getByLabel("Goal in ₹").fill("200");
+  await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Put money in" }).click();
+  await page.getByLabel("Amount in ₹").fill("50");
+  await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+  await expect(page.locator(".jar")).toContainText("25% of ₹200");
+});
+
+test("calendar: drag a plan to another day and time, then undo", async ({ page }) => {
+  await post(page, [{ c: "plans", id: "p", kind: "set", data: { text: "Gym", date: today, time: "09:00", dur: 60 } }]);
+  await page.goto("/calendar");
+  await page.getByRole("button", { name: "Week" }).click();
+  const ev = page.locator(".ev"), box = (await ev.boundingBox())!, col = (await page.locator(".col").first().boundingBox())!;
+  const dir = new Date().getDay() === 0 ? -1 : 1;
+  await page.mouse.move(box.x + 20, box.y + 15);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 20 + dir * col.width, box.y + 15 + 88, { steps: 8 });
+  await page.mouse.up();
+  const t = new Date();
+  t.setDate(t.getDate() + dir);
+  await saved(page);
+  expect((await data(page)).plans.p).toMatchObject({ date: local(t), time: "11:00" });
+  await page.getByRole("button", { name: "Undo" }).click();
+  await saved(page);
+  expect((await data(page)).plans.p).toMatchObject({ date: today, time: "09:00" });
+});
+
+test("sleep: dragging the moon", async ({ page }) => {
+  const arc = page.locator("#sleepArc");
+  await arc.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(700);
+  const b = (await arc.boundingBox())!;
+  await page.mouse.move(b.x + (30 * b.width) / 260, b.y + (130 * b.width) / 260);
+  await page.mouse.down();
+  await page.mouse.move(b.x + b.width / 2, b.y + (30 * b.width) / 260, { steps: 10 });
+  await page.mouse.up();
+  await expect(arc).toHaveAttribute("aria-valuenow", "6");
+});
+
+test("vision board: upload, caption, resize, tilt, move, reload, remove", async ({ page }) => {
+  await page.goto("/vision");
+  const png = Buffer.from(await page.evaluate(() => { const c = document.createElement("canvas"); c.width = 400; c.height = 300; c.getContext("2d")!.fillRect(0, 0, 400, 300); return c.toDataURL("image/png").split(",")[1]; }), "base64");
+  await page.locator("input[type=file]").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: png });
+  const ph = page.locator(".ph"), card = async () => Object.values<any>((await data(page)).photos)[0];
+  await expect(ph).toHaveCount(1);
+  await ph.click();
+  await page.getByRole("button", { name: "Add words" }).click();
+  await page.getByLabel("Caption").fill("Dream home");
+  await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+  await saved(page);
+  const pull = async (what: string, dx: number, dy: number) => {
+    await page.waitForTimeout(350);
+    const b = (await page.locator(what).boundingBox())!, x = b.x + b.width / 2, y = b.y + b.height / 2;
+    await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + dx / 2, y + dy / 2); await page.mouse.move(x + dx, y + dy); await page.mouse.up();
+    await saved(page);
+  };
+  const first = await card();
+  await pull(".grip.size", 70, 70);
+  await expect.poll(async () => (await card()).w).toBeGreaterThan(first.w + 3);
+  await pull(".grip.tilt", 12, 60);
+  await expect.poll(async () => (await card()).tilt).toBeGreaterThan(5);
+  await pull(".face-up", first.x > 0.5 ? -200 : 200, 90);
+  const last = await card();
+  expect(Math.abs(last.x - first.x)).toBeGreaterThan(0.15);
+  expect(last.y).toBeGreaterThan(first.y);
+  await page.getByRole("button", { name: "Tilt left" }).click();
+  await expect.poll(async () => (await card()).tilt).toBeLessThan(last.tilt);
+  await page.reload();
+  await expect(ph).toContainText("Dream home");
+  expect(await ph.locator("img").evaluate((i: HTMLImageElement) => i.decode().then(() => i.naturalWidth))).toBe(400);
+  await ph.click();
+  await page.getByRole("button", { name: "Remove", exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Remove", exact: true }).click();
+  await expect(ph).toHaveCount(0);
+});
+
+test("vision board: word cards can be written, edited, removed, undone and restored from a backup", async ({ page }) => {
+  await page.goto("/vision");
+  await page.getByRole("button", { name: "Words", exact: true }).click();
+  await page.getByLabel("Words", { exact: true }).fill("softer\nand stronger");
+  await page.getByRole("button", { name: "Add to board" }).click();
+  await expect(page.locator(".ph")).toHaveCount(1);
+  await page.getByRole("button", { name: "Edit words" }).click();
+  await page.getByRole("dialog").getByRole("textbox").fill("slow mornings");
+  await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+  await saved(page);
+  await page.reload();
+  await expect(page.locator(".ph")).toHaveText("slow mornings");
+  const backup = { app: "planner", collections: await data(page) };
+  await page.locator(".ph").click();
+  await page.getByRole("button", { name: "Remove", exact: true }).click();
+  await expect(page.locator(".ph")).toHaveCount(0);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(page.locator(".ph")).toHaveCount(1);
+  await page.locator(".ph").click();
+  await page.getByRole("button", { name: "Remove", exact: true }).click();
+  await saved(page);
+  await page.request.post("/api/import", { data: backup });
+  await page.reload();
+  await expect(page.locator(".ph")).toHaveText("slow mornings");
+});
+
+test("weekly reset, year dots and breathing", async ({ page }) => {
+  await page.goto("/reset");
+  await page.getByLabel("What went well?").fill("Shipped it");
+  await page.getByRole("button", { name: "Close the week" }).click();
+  await expect(page.getByRole("button", { name: "Reopen this week" })).toBeVisible();
+  await saved(page);
+  expect(Object.values<any>((await data(page)).resets)[0]).toMatchObject({ well: "Shipped it", closed: today });
+  await page.goto("/year");
+  await expect(page.locator(".dots button")).toHaveCount(365);
+  await page.goto("/today");
+  await page.getByRole("button", { name: "Begin" }).click();
+  await expect(page.locator(".br")).toContainText("left");
+  await page.getByRole("button", { name: "Stop" }).click();
+  await expect(page.locator(".br")).toContainText("Ready");
+});
+
+test("works offline, then catches up", async ({ page, context }) => {
+  await context.setOffline(true);
+  await page.getByLabel("New to-do").fill("Written offline");
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#note")).toContainText("offline");
+  await context.setOffline(false);
+  await saved(page);
+  expect(Object.values<any>((await data(page)).todos)[0].text).toBe("Written offline");
+  errors = errors.filter((e) => !/ERR_INTERNET_DISCONNECTED/.test(e));
+});
+
+test("two devices edit the same day without losing either change", async ({ page, context }) => {
+  const other = await context.newPage();
+  await other.goto("/today");
+  await page.getByRole("button", { name: "Pour a glass", exact: true }).click();
+  await other.getByRole("button", { name: "Great" }).click();
+  await saved(page);
+  await saved(other);
+  expect((await data(page)).days[today]).toMatchObject({ water: 1, mood: "great" });
+});
+
+test("backup and import", async ({ page, browser }) => {
+  await quick(page, "renew passport");
+  await saved(page);
+  await page.goto("/settings");
+  const [d] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download a backup" }).click()]);
+  const other = await browser.newPage();
+  await signUp(other);
+  await other.goto("/settings");
+  await other.locator("input[type=file]").setInputFiles(await d.path());
+  await other.getByRole("dialog").getByRole("button", { name: "Import" }).click();
+  await expect(other.locator("#toast")).toContainText("Imported 2 entries");
+  await other.goto("/today");
+  await expect(other.locator(".todo")).toContainText("Renew passport");
+});
+
+test("today's schedule: every plan is readable, and can be ticked off", async ({ page }) => {
+  const plan = (id: string, text: string, time: string, i: number) => ({ c: "plans", id, kind: "set", data: { text, time, date: today, dur: 60, at: i } });
+  await post(page, [["a", "Coffee", "05:15"], ["b", "Design review", "10:00"], ["c", "Stand-up", "10:00"], ["d", "Call bank", "10:15"], ["e", "Lunch", "10:30"], ["f", "Late film", "23:30"], ["g", "Buy milk", ""]].map(([id, text, time], i) => plan(id, text, time, i)));
+  await page.reload();
+  const cards = page.locator(".pc");
+  await expect(cards).toHaveCount(6);
+  await expect(page.locator(".loose")).toContainText("Buy milk");
+  await page.waitForTimeout(1200);
+  const boxes = await cards.evaluateAll((l) => l.map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }));
+  boxes.forEach((a, i) => boxes.slice(i + 1).forEach((b) => expect(a[2] <= b[0] || b[2] <= a[0] || a[3] <= b[1] || b[3] <= a[1]).toBe(true)));
+  await page.getByRole("checkbox", { name: "Done: Design review" }).click();
+  await expect(page.locator(".pc.done")).toHaveCount(1);
+  await page.getByRole("checkbox", { name: "Done: Buy milk" }).click();
+  await saved(page);
+  await page.reload();
+  await expect(page.getByRole("checkbox", { name: "Done: Design review" })).toBeChecked();
+  await expect(page.getByRole("checkbox", { name: "Done: Buy milk" })).toBeChecked();
+  await page.getByRole("button", { name: /^Coffee/ }).click();
+  await page.getByLabel("Plan", { exact: true }).fill("Coffee and notes");
+  await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+  await expect(cards.first()).toContainText("Coffee and notes");
+  await page.goto("/calendar");
+  await expect(page.locator(".p.done, .day .done").first()).toHaveText(/Design review|Buy milk/);
+});
+
+test("the glass pours, fills to the right mark, and its level can be dragged", async ({ page }) => {
+  // Reads down the middle-left of the glass and returns where the water starts, as a share of the canvas
+  const top = () => page.locator("#glass canvas").evaluate((c: HTMLCanvasElement) => {
+    const s = c.width / c.clientWidth, d = c.getContext("2d")!.getImageData(Math.round(c.width / 2 - 49 * s), 0, 1, c.height).data;
+    for (let y = Math.round(104 * s); y < c.height; y++) if (d[y * 4 + 3] > 235 && d[y * 4 + 2] - d[y * 4] > 40) return y / s;
+    return 300;
+  });
+  expect(await top()).toBeGreaterThan(250);
+  const pour = page.getByRole("button", { name: "Pour a glass", exact: true });
+  await pour.click(); await pour.click(); await pour.click(); await pour.click();
+  await page.locator("#glass").scrollIntoViewIfNeeded(); // it rests while it is off the screen
+  await expect.poll(top, { timeout: 8000 }).toBeLessThan(212);
+  const knob = page.getByRole("slider", { name: "Water level" });
+  await expect(knob).toHaveAttribute("aria-valuenow", "4");
+  await page.waitForTimeout(700);
+  const b = (await knob.boundingBox())!;
+  await page.mouse.move(b.x + 22, b.y + 22);
+  await page.mouse.down();
+  await page.mouse.move(b.x + 22, b.y + 22 - 57, { steps: 6 }); // 150 px is eight glasses, so 57 px is three
+  await expect(page.locator(".wcard")).toContainText("7 of 8");
+  await page.mouse.up();
+  await expect(knob).toHaveAttribute("aria-valuenow", "7");
+  await knob.press("ArrowDown");
+  await expect(page.locator(".wcard")).toContainText("6 of 8");
+  await saved(page);
+  expect((await data(page)).days[today].water).toBe(6);
+});

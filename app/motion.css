@@ -1,0 +1,93 @@
+/* Movement for the whole app. Only position, size and opacity move, so it stays smooth on a phone.
+   Things you do many times a day are quick and small, the bigger moments are kept for rare events. */
+:root{--ease-out:cubic-bezier(.23,1,.32,1);--ease-in-out:cubic-bezier(.77,0,.175,1)}
+
+/* selected tabs and menu items: the highlight slides to its new place (lib/motion.ts) */
+nav a,nav .more,.tabs button,.vw button,.seg button,.filters button,.sky button{position:relative;isolation:isolate}
+:is(nav a,nav .more)[aria-current]::before,:is(.tabs,.vw,.seg,.filters,.sky) [aria-pressed=true]::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;transform-origin:0 0}
+.seg button,.filters button{transition:color .2s ease}
+
+/* press and hover */
+.btn,.ico,.chip,.step,nav .add,nav a,.tabs button,.vw button,.seg button,.filters button,.sky button,.moods button,.top3 button,.rinfo button,.theme,.sheet a,.pl,.link{transition:scale .14s var(--ease-out),background-color .16s ease,color .16s ease,border-color .2s ease}
+:is(.btn,.ico,button.chip,.step,nav .add,nav a,.vw button,.tabs button,.seg button,.filters button,.sky button,.moods button,.rinfo button,.sheet a):active{scale:.95}
+:is(.top3 button,.theme,.pl,.hc:has(.hit:active)){--press:.98}:is(.top3 button,.theme,.pl):active,.hc:has(.hit:active){scale:.98}
+.hc{transition:transform .25s var(--ease-out),scale .14s var(--ease-out),background-color .4s ease,border-color .4s ease}
+.theme .on-now{transition:opacity .2s ease,scale .25s var(--ease-out)}
+@media(hover:hover) and (pointer:fine){
+.theme:hover{background:var(--s3)}.peek i{transition:transform .3s var(--ease-out)}.theme:hover .peek i:nth-child(n+2){transform:translateY(-3px)}
+nav a svg,.sheet svg{transition:transform .2s var(--ease-out)}nav a:hover svg{transform:scale(1.12)}
+}
+@media(hover:none){.hc:hover,.face:hover,.frame:hover{transform:none}}
+
+/* arriving on a page: cards rise one after another, those further down settle as you reach them */
+section>.card,section>.head,section>.filters,section>.hero,section>.grid>.card,.three>.card{animation:rise .42s var(--ease-out) backwards}
+@supports(animation-timeline:view()){
+section>.grid>.card:nth-child(n+4):not(.receipt){animation:rise .42s var(--ease-out) backwards,settle linear both;animation-timeline:auto,view();animation-range:normal,entry 0% entry 130px}
+}
+section>:nth-child(2),.grid>:nth-child(2),.three>:nth-child(2){animation-delay:.05s}section>:nth-child(3),.grid>:nth-child(3),.three>:nth-child(3){animation-delay:.1s}.grid>:nth-child(4),section>:nth-child(4){animation-delay:.15s}.grid>:nth-child(n+5),section>:nth-child(n+5){animation-delay:.2s}
+@keyframes rise{from{opacity:0;translate:0 14px}}
+@keyframes settle{from{scale:.95}}
+.hello>*{animation:rise .6s var(--ease-out) .12s backwards}.hello>:nth-child(2){animation-delay:.2s}.hello>:nth-child(3){animation-delay:.28s}
+#note{animation:rise .3s var(--ease-out) backwards}
+/* moving to another month or week slides in from that side */
+.flip{animation:flip .28s var(--ease-out) backwards}@keyframes flip{from{opacity:0;translate:calc(var(--dir,0)*26px) 0}}
+
+/* dialogs and messages open and close, and can be interrupted half way */
+dialog,dialog[open]{animation:none}
+dialog{position:fixed;inset:0;margin:auto;height:fit-content;opacity:0;scale:.96;transition:opacity .16s var(--ease-out),scale .16s var(--ease-out),display .16s allow-discrete,overlay .16s allow-discrete}
+dialog[open]{opacity:1;scale:1;transition-duration:.24s}
+dialog:not([open]){pointer-events:none}
+dialog::backdrop{opacity:0;transition:opacity .2s ease,display .2s allow-discrete,overlay .2s allow-discrete}dialog[open]::backdrop{opacity:1}
+@starting-style{dialog[open]{opacity:0;scale:.96}dialog[open]::backdrop{opacity:0}#toast{opacity:0;translate:0 18px}}
+#toast{transition:opacity .2s var(--ease-out),translate .24s var(--ease-out)}#toast.out{opacity:0;translate:0 18px;pointer-events:none}
+
+/* ticking something off draws the tick */
+.box{transition:background-color .18s ease,border-color .18s ease}
+.box svg{opacity:1;stroke-dasharray:22;stroke-dashoffset:22;transition:stroke-dashoffset .26s var(--ease-out)}[aria-checked=true]>.box svg{stroke-dashoffset:0}
+.todo .t{transition:color .25s ease}
+
+/* numbers, bars and rings fill up */
+.roll{display:inline-block;animation:roll .4s var(--ease-out) backwards}@keyframes roll{from{opacity:0;translate:0 .35em}}
+.bar i{transform-origin:left;animation:fillx .7s var(--ease-out) .15s backwards}@keyframes fillx{from{transform:scaleX(0)}}
+.chart i{transform-origin:bottom;animation:filly .55s var(--ease-out) backwards;animation-delay:calc(var(--i,0)*30ms + .15s)}.caps i::after{transform-origin:bottom;animation:filly .6s var(--ease-out) .2s backwards}@keyframes filly{from{transform:scaleY(0)}}
+.gr circle:nth-child(2),.frame .v{animation:draw .9s var(--ease-out) .2s backwards}@keyframes draw{from{stroke-dasharray:0 200}}
+.bal3 circle:nth-child(2){animation:ring .9s var(--ease-out) .2s backwards}@keyframes ring{from{stroke-dashoffset:100}}
+.hc .ring .v{animation:hring .8s var(--ease-out) .15s backwards}@keyframes hring{from{stroke-dashoffset:116.3}}
+#grid :is(.g1,.g2,.g3,.g4){animation:pop .32s var(--ease-out) backwards;animation-delay:calc(var(--i,0)*10ms + .1s)}@keyframes pop{from{opacity:0;scale:.6}}
+#grid button,.dots i{transition:transform .16s var(--ease-out),box-shadow .16s ease}
+
+/* each place has its own small arrival */
+.rowb>*{animation:place .5s var(--ease-out) backwards}@keyframes place{from{opacity:0;translate:0 -16px}}
+.rowb>:nth-child(2){animation-delay:.04s}.rowb>:nth-child(3){animation-delay:.08s}.rowb>:nth-child(4){animation-delay:.12s}.rowb>:nth-child(5){animation-delay:.16s}.rowb>:nth-child(6){animation-delay:.2s}.rowb>:nth-child(7){animation-delay:.24s}.rowb>:nth-child(n+8){animation-delay:.28s}
+.hang{animation:hang 4s ease-in-out infinite alternate}@keyframes hang{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+#views{opacity:0;scale:.96;transform-origin:100% 0;transition:opacity .2s var(--ease-out),scale .2s var(--ease-out),display .2s allow-discrete,overlay .2s allow-discrete}#views:popover-open{opacity:1;scale:1}@starting-style{#views:popover-open{opacity:0;scale:.96}}
+@media(hover:hover) and (pointer:fine){.vart .view{transition:scale .3s var(--ease-out)}.vtile:hover .view{scale:1.06}}
+.ph{animation:pin .4s var(--ease-out) backwards;animation-delay:calc(var(--i,0)*50ms)}@keyframes pin{from{opacity:0;scale:1.07}}
+.diary .card{animation:rise .42s var(--ease-out) backwards}.diary .card+.card{animation-delay:.07s}.diary .card:nth-child(3){animation-delay:.14s}.flip .card{animation:none}
+.refl .on{animation:pop .32s var(--ease-out) backwards;animation-delay:calc(var(--i,0)*18ms + .1s)}.snap{animation:pin .4s var(--ease-out) backwards;animation-delay:calc(var(--i,0)*50ms)}.rise-sun{animation:sunup .9s var(--ease-out) .1s backwards}@keyframes sunup{from{opacity:0;transform:translateY(46px)}}
+@media(hover:hover) and (pointer:fine){.snap:hover{rotate:0deg!important;scale:1.03}}
+.pc{animation:rise .4s var(--ease-out) backwards;animation-delay:calc(var(--i,0)*60ms + .15s);transition:background-color .25s ease,box-shadow .25s ease}.stem{animation:filly .45s var(--ease-out) backwards;animation-delay:calc(var(--i,0)*60ms + .35s)}.tsun,.tmoon.up{animation:sunup .9s var(--ease-out) .1s backwards}.skyart .tw{animation:twinkle 4s ease-in-out infinite}
+@media(hover:hover) and (pointer:fine){.pc{transition:translate .18s var(--ease-out),background-color .25s ease}.pc:hover{translate:0 -3px}}
+.lvl{transition:transform .55s var(--ease-out)}.lvl.on{transition:none}.lvl svg{transition:scale .16s var(--ease-out)}.lvl.on svg{scale:1.14}
+.months>*{animation:rise .4s var(--ease-out) backwards;animation-delay:calc(var(--i,0)*35ms)}
+.hc.run .ring::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid var(--D);animation:ping 1.8s var(--ease-out) infinite}@keyframes ping{from{opacity:.7}to{opacity:0;scale:1.45}}
+.night-c circle.tw,.stars circle:nth-child(3n){animation:twinkle 4s ease-in-out infinite}.night-c circle.tw:nth-child(odd),.stars circle:nth-child(6n){animation-delay:-2s}@keyframes twinkle{50%{opacity:.15}}
+
+/* lanterns and fireflies after dark. Grass, birds and butterflies are drawn in lib/meadow.ts */
+.lan,.fly{opacity:0;transition:opacity 1.4s ease;pointer-events:none}
+.hero[data-t=night] :is(.lan,.fly){opacity:1}
+.lan i{display:block;width:15px;height:20px;border-radius:5px 5px 3px 3px;background:linear-gradient(#ffd98f,#f49a45);box-shadow:0 0 18px 7px rgba(255,176,84,.42);animation:float 9s ease-in-out infinite;animation-delay:var(--w)}@keyframes float{50%{transform:translate(10px,-18px)}}
+.fly i{display:block;width:5px;height:5px;border-radius:50%;background:#ffe28a;box-shadow:0 0 9px 3px rgba(255,226,138,.6);animation:glow 5s ease-in-out infinite;animation-delay:var(--w)}@keyframes glow{0%,100%{opacity:.1;transform:none}50%{opacity:1;transform:translate(14px,-12px)}}
+
+@media(max-width:560px){.lan{translate:0 95px}}
+
+/* a new theme spreads out from the button you tapped */
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+
+/* the calm version, for anyone who has asked their device for less movement */
+@media(prefers-reduced-motion:reduce){
+*,*::before,*::after,::view-transition-new(root){animation:none!important;transition:none!important}
+dialog,#toast{scale:1!important;translate:none!important;transition:opacity .15s ease,display .15s allow-discrete,overlay .15s allow-discrete!important}
+.lan,.fly{display:none}
+}
+.petal{position:absolute;left:50%;top:50%;width:9px;height:9px;border-radius:50% 0;pointer-events:none;z-index:5}

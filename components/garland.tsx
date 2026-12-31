@@ -1,0 +1,22 @@
+import type { SceneId } from "@/lib/scene-list";
+
+const COLORS = ["#e0525c", "#e3a93c", "#3f9068", "#f08a92", "#5fa3c4", "#9a7bd0"];
+/** What hangs on the string goes with the view you chose. Every shape hangs down from 0,0. */
+const SHAPES: Record<SceneId, (c: string) => string> = {
+  meadow: (c) => `<path d="M-11 0h22L0 24z" fill="${c}"/><path d="M-11 0h22l-2.300 5H-8.700z" fill="#fff" opacity=".35"/>`,
+  reef: (c) => `<path d="M0 0v7" stroke="currentColor" stroke-width="1"/><path d="M0 7c13 0 15 12 9 19H-9c-6-7-4-19 9-19z" fill="${c}"/><path d="M0 9v17M-5 10l-2.500 16M5 10l2.500 16" stroke="#fff" stroke-width="1.200" opacity=".55"/>`,
+  sky: (c) => `<path d="M0 0v7" stroke="currentColor" stroke-width="1"/><path d="M0 6l3.600 7.600 8.200 1-6 5.700 1.500 8.200L0 24.500l-7.300 4 1.500-8.200-6-5.700 8.200-1z" fill="${c}"/>`,
+  koi: (c) => `<path d="M0 0v5" stroke="currentColor" stroke-width="1"/><path d="M-5 5H5v3H-5zM-5 25H5v3H-5z" fill="#6b4630"/><ellipse cy="16.500" rx="11" ry="9.500" fill="${c}"/><path d="M0 7v19M-5.500 8.500q-4 8 0 16M5.500 8.500q4 8 0 16" fill="none" stroke="#fff" opacity=".45"/>`,
+  peaks: (c) => `<path d="M0 0v5" stroke="currentColor" stroke-width="1"/><path d="M0 5l7 9H4l6 8H-10l6-8H-7z" fill="${c}"/><path d="M-1.500 22h3v4h-3z" fill="#7a4f3e"/>`,
+  village: (c) => `<path d="M0 0v5" stroke="currentColor" stroke-width="1"/><path d="M-2.500 5h5v4h-5z" fill="#d9b45c"/><circle cy="17.500" r="9.500" fill="${c}"/><circle cx="-3.200" cy="14" r="2.500" fill="#fff" opacity=".75"/>`,
+};
+const N = 16, W = 1000, y = (x: number) => 8 + Math.sin((x / W) * Math.PI) * 18;
+
+export default function Garland({ scene }: { scene: SceneId }) {
+  return (
+    <svg className="garland" viewBox="0 0 1000 64" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+      <path d={`M0 8${Array.from({ length: 40 }, (_, i) => `L${(i + 1) * 25} ${y((i + 1) * 25).toFixed(1)}`).join("")}`} fill="none" stroke="currentColor" strokeWidth="1.4" />
+      {Array.from({ length: N }, (_, i) => { const x = ((i + 0.5) / N) * W; return <g key={i} transform={`translate(${x} ${y(x).toFixed(1)})`}><g className="hang" style={{ animationDelay: `-${(i * 0.43) % 4}s` }} dangerouslySetInnerHTML={{ __html: SHAPES[scene](COLORS[i % 6]) }} /></g>; })}
+    </svg>
+  );
+}

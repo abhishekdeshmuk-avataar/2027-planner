@@ -1,0 +1,65 @@
+/* One block per theme. Everything else in the app only uses these names.
+   ink/soft: text. plum/on: main buttons and the text on them. p1-p3, b1-b2: the page behind the cards.
+   s1 card, s2 quiet, s3 control, s4 selected. keep: how much of a strong colour stays when it has to show on this theme. */
+:root,[data-theme=lavender],.hero,.tl,.ph{
+--ink:#35264a;--soft:#574569;--plum:#5f4390;--on:#fff;--lav:#cdbdf0;--coral:#ee8a62;--line:rgba(95,67,144,.16);--rim:#9b86bd;--track:rgba(95,67,144,.14);--sh:95 67 144;
+--s1:rgba(255,255,255,.52);--s2:rgba(255,255,255,.5);--s3:rgba(255,255,255,.76);--s4:#fff;--edge:rgba(255,255,255,.85);--tint:#ece4fa;--warn:#fff0e4;--late:#a8341c;--pop:#fdf8fb;--paper:#fffdfb;--bar:rgba(250,243,251,.96);--base:#f6eefb;--tip:#35264a;
+--p1:#d3c5f3;--p2:#ecd3e4;--p3:#ffcfb3;--b1:#ffe3d0;--b2:#bfaeea;
+--wbg:linear-gradient(rgba(233,238,252,.8),rgba(188,212,246,.85));--brbg:linear-gradient(150deg,rgba(205,232,220,.85),rgba(214,204,246,.85));--trbg:linear-gradient(rgba(225,218,250,.8),rgba(214,234,216,.85));
+--keep:100%;--in:#6b4aa8;--out:#c95a2e;--glass:.42;--mixin:#fff;--halo:rgba(255,255,255,.62);--ring-on:#fff}
+:root{color-scheme:light}
+[data-theme=mocha]{
+--ink:#422e20;--soft:#6f5847;--plum:#8a5633;--lav:#ead5bd;--coral:#cf7644;--line:rgba(120,82,48,.17);--rim:#b0917a;--track:rgba(120,82,48,.14);--sh:110 74 44;
+--s1:rgba(255,253,248,.72);--s2:rgba(255,253,248,.6);--s3:rgba(255,255,255,.8);--tint:#f3e5d4;--warn:#fdebd8;--pop:#fffbf5;--paper:#fffdf9;--bar:rgba(255,250,243,.96);--base:#fbf4ea;--tip:#422e20;
+--p1:#f9f1e6;--p2:#f1e5d5;--p3:#e8d3bb;--b1:#fff7ec;--b2:#ecd9c3;
+--wbg:linear-gradient(#f3efe9,#c9dcec);--brbg:linear-gradient(150deg,#e3eadb,#f0e0cd);--trbg:linear-gradient(#f8efe2,#dfe8d3)}
+[data-theme=sage]{
+--ink:#22372a;--soft:#4f6455;--plum:#3d7050;--lav:#cde0cd;--coral:#d9804f;--line:rgba(52,96,66,.17);--rim:#88a48e;--track:rgba(52,96,66,.14);--sh:52 92 66;
+--s1:rgba(253,255,251,.72);--s2:rgba(253,255,251,.6);--s3:rgba(255,255,255,.8);--tint:#dfecdd;--warn:#fcefdc;--pop:#fafdf8;--paper:#fdfefb;--bar:rgba(247,251,245,.96);--base:#f1f6ee;--tip:#22372a;
+--p1:#f2f6ee;--p2:#e6eee2;--p3:#cfdfca;--b1:#f8fbf3;--b2:#d3e3cf;
+--wbg:linear-gradient(#e9f1f0,#bcd8ea);--brbg:linear-gradient(150deg,#d3e8d8,#e4e6d0);--trbg:linear-gradient(#eef4e6,#cfe3ce)}
+[data-theme=blush]{
+--ink:#4c2230;--soft:#7a505d;--plum:#ab3c5e;--lav:#f5ccd6;--coral:#e67a66;--line:rgba(160,64,92,.16);--rim:#c795a3;--track:rgba(160,64,92,.13);--sh:150 70 95;
+--s1:rgba(255,252,252,.7);--s2:rgba(255,252,252,.6);--s3:rgba(255,255,255,.8);--tint:#fae0e5;--warn:#fff0e1;--pop:#fffafa;--paper:#fffdfd;--bar:rgba(255,248,248,.96);--base:#fdf3f3;--tip:#4c2230;
+--p1:#fdf1ef;--p2:#f9e2e4;--p3:#f4c9d2;--b1:#fff5ef;--b2:#f3d3dc;
+--wbg:linear-gradient(#f3eef4,#c5d8ee);--brbg:linear-gradient(150deg,#e2eadf,#f8dbe2);--trbg:linear-gradient(#fbeaec,#dde9d8)}
+[data-theme=plum],[data-theme=midnight]{
+--late:#ffa38c;--keep:52%;--in:#9d7fe0;--out:#d9743f;--glass:.13;--sh:0 0 0;--edge:rgba(255,255,255,.12);--line:rgba(255,255,255,.14);--track:rgba(255,255,255,.13)}
+[data-theme=plum]{
+--ink:#f7f0fc;--soft:#c3b4d2;--plum:#c79bff;--on:#25103a;--lav:#533a6e;--coral:#f0936c;--rim:#8d78a3;
+--s1:rgba(58,42,70,.72);--s2:rgba(255,255,255,.07);--s3:rgba(255,255,255,.11);--s4:rgba(255,255,255,.2);--tint:#45325a;--warn:#513036;--pop:#2f2139;--paper:#33253d;--bar:rgba(38,25,49,.97);--base:#2b1e35;--tip:#574170;
+--p1:#3a1c4f;--p2:#1d1127;--p3:#431c33;--b1:#4d2240;--b2:#33194a;
+--wbg:linear-gradient(#352c4a,#33507c);--brbg:linear-gradient(150deg,#28443f,#46356a);--trbg:linear-gradient(#3a2c51,#2f4643);--mixin:#2b1e35;--halo:rgba(255,240,255,.2);--ring-on:#2b1e35}
+[data-theme=midnight]{
+--ink:#eef1f9;--soft:#adb4c6;--plum:#93a8ff;--on:#0f1633;--lav:#303b63;--coral:#f0936c;--rim:#737c92;
+--s1:rgba(34,37,46,.82);--s2:rgba(255,255,255,.06);--s3:rgba(255,255,255,.1);--s4:rgba(255,255,255,.18);--tint:#2a3045;--warn:#45302a;--pop:#1f222b;--paper:#23262f;--bar:rgba(22,24,31,.97);--base:#1c1f27;--tip:#3b4259;
+--p1:#171b29;--p2:#0f1116;--p3:#15161c;--b1:#1c1d28;--b2:#141a2c;
+--wbg:linear-gradient(#232c3b,#2b4a70);--brbg:linear-gradient(150deg,#21403a,#303457);--trbg:linear-gradient(#262b3c,#263d38);--mixin:#1c1f27;--halo:rgba(235,240,255,.16);--ring-on:#1c1f27}
+:root[data-theme=plum],:root[data-theme=midnight]{color-scheme:dark}
+.ph,.hero{color:var(--ink)}
+/* habit colours: pastel on light themes, deep on dark ones */
+.hc{--B:var(--b);--F:var(--f);--D:var(--d)}
+:is([data-theme=plum],[data-theme=midnight]) .hc{--B:color-mix(in srgb,var(--f) 13%,var(--base));--F:color-mix(in srgb,var(--f) 30%,var(--base));--D:color-mix(in srgb,var(--f) 82%,#fff)}
+/* the landscape keeps its own light, whatever the theme */
+.hero:is([data-t=evening],[data-t=night]){--ink:#fff;--s2:rgba(38,28,80,.5);--s3:rgba(38,28,80,.56);--edge:rgba(255,255,255,.22)}
+:root:not([data-theme=lavender]) .hero:not([data-t=evening],[data-t=night]){--ink:#1f3047}
+:root:not([data-theme=lavender]) .sk.day-s{background:linear-gradient(#6fafdf,#b4d9ee 52%,#eaf3ee)}
+:root:not([data-theme=lavender]) .sk.morning{background:linear-gradient(#a9cbec,#f6dccb 58%,#fff0dc)}
+:root:not([data-theme=lavender]) .hero:is([data-t=morning],[data-t=day]) .l1{fill:#a6cbb1}
+:root:not([data-theme=lavender]) .hero:is([data-t=morning],[data-t=day]) .l2{fill:#d5e9f2}
+:root:not([data-theme=lavender]) .hero:is([data-t=morning],[data-t=day]) .l3{fill:#86b58d}
+:root:not([data-theme=lavender]) .hero:is([data-t=morning],[data-t=day]) .l4{fill:#53895c}
+:root:not([data-theme=lavender]) .hero:is([data-t=morning],[data-t=day]) .tr{fill:#76a881}
+/* theme picker */
+.themes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}@media(min-width:1280px){.themes{grid-template-columns:repeat(6,minmax(0,1fr))}}@media(max-width:560px){.themes{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.theme{position:relative;display:grid;align-content:start;gap:10px;text-align:left;padding:10px 10px 12px;border-radius:20px;background:var(--s2);border:2px solid transparent}
+.theme[aria-pressed=true]{border-color:var(--plum);background:var(--s3)}
+.theme b,.theme small{display:block;padding:0 4px}.theme small{color:var(--soft);font-weight:600;font-size:13px}
+.peek{position:relative;display:block;height:92px;border-radius:13px;overflow:hidden;background:linear-gradient(140deg,var(--p1),var(--p2) 50%,var(--p3));box-shadow:inset 0 0 0 1px var(--line)}
+.peek i{position:absolute;border-radius:7px;background:var(--base);box-shadow:0 2px 6px rgb(var(--sh)/.2)}
+.peek i:nth-child(1){left:10px;top:10px;bottom:10px;width:13px}.peek i:nth-child(2){left:31px;right:10px;top:10px;height:32px;background:linear-gradient(100deg,var(--lav),var(--coral))}
+.peek i:nth-child(3){left:31px;top:50px;bottom:10px;width:38%}.peek i:nth-child(4){right:10px;top:50px;bottom:10px;left:calc(31px + 38% + 8px);background:var(--plum)}
+.theme .on-now{position:absolute;right:16px;top:16px;width:26px;height:26px;border-radius:50%;background:var(--plum);display:grid;place-items:center;opacity:0;scale:.6}
+.theme .on-now svg{width:15px;height:15px;fill:none;stroke:var(--on);stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}
+.theme[aria-pressed=true] .on-now{opacity:1;scale:1}
+@media(max-width:560px){:is([data-theme=plum],[data-theme=midnight]) .day .p:not(.dl){background:color-mix(in srgb,var(--plum) 70%,var(--lav))}}

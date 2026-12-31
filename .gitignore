@@ -1,0 +1,12 @@
+node_modules
+.next
+next-env.d.ts
+*.tsbuildinfo
+.env
+.env.local
+planner-import.json
+test-results
+playwright-report
+.DS_Store
+.next-test
+.scene-redraw-backup
