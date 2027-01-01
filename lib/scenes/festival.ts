@@ -1,3 +1,4 @@
+import { wind } from "../weather";
 import { rnd } from "../art";
 import { at, boing, clamp, dot, down, fade, glow, H, lerp, mix, moonAt, oval, TAU, type Ctx, type G, type Item, type Part, type Scene } from "./kit";
 import { fit, spot, starfield, tint, type M } from "./parts";
@@ -26,7 +27,7 @@ function hall(g: G, x: number, y: number, w: number, h: number, wall: string, da
   for (const [f, s] of [[0.08, 0.36], [0.57, 0.33]]) for (let i = 0, n = Math.max(2, Math.floor(w / 11)); i < n; i++) { const X = x + ((i + 0.5) * w) / n, Y = y - h * f, hh = h * s, on = lit * ((i * 7 + Math.round(x)) % 4 ? 1 : 0.25); if (on > 0.3) glow(g, X, Y - hh / 2, 10, "#ffb347", on * 0.7); g.fillStyle = mix(m("#6a4050"), "#ffd27a", on); g.beginPath(); g.moveTo(X - 2.8, Y); g.lineTo(X - 2.8, Y - hh * 0.7); g.quadraticCurveTo(X, Y - hh * 1.15, X + 2.8, Y - hh * 0.7); g.lineTo(X + 2.8, Y); g.fill(); }
 }
 /** A clay lamp on a leaf with flowers, afloat. */
-function diya(g: G, i: number, h: Item, t: number, m: M, night: boolean) {
+function diya(g: G, i: number, h: Item, t: number, m: M, night: boolean, blow: number) {
   const a = h.a, f = 0.86 + 0.1 * Math.sin(t * 9 + i * 2) + 0.06 * Math.sin(t * 23 + i);
   if (a > 0.02) { glow(g, 0, -24, 74, h.l, a * (night ? 0.62 : 0.36)); glow(g, 0, -26, 44, "#ffbe55", a * f); g.fillStyle = fade("#ffd98a", 0.32 * a); oval(g, 0, 18, 8, 13); oval(g, 0, 26, 5, 9); }
   g.fillStyle = m("#2d6b50"); oval(g, 0, 4, 38, 9); g.fillStyle = m("#4f9a64"); oval(g, 0, 2, 37, 8); g.strokeStyle = fade(m("#a5d88a"), 0.7); g.lineWidth = 1; g.beginPath(); g.moveTo(-35, 2); g.lineTo(35, 2); g.stroke();
@@ -34,8 +35,19 @@ function diya(g: G, i: number, h: Item, t: number, m: M, night: boolean) {
   ring(false); const v = g.createLinearGradient(-22, 0, 22, 0); v.addColorStop(0, m(h.l)); v.addColorStop(0.45, m(h.c)); v.addColorStop(1, m(h.d)); g.fillStyle = v;
   g.beginPath(); g.moveTo(-23, -14); g.quadraticCurveTo(-20, 5, 0, 5); g.quadraticCurveTo(20, 5, 23, -14); g.quadraticCurveTo(0, -5, -23, -14); g.fill(); g.fillStyle = m(h.d); oval(g, 0, -13, 23, 5.4); g.fillStyle = mix(m("#7a4a2e"), "#ffb648", a * 0.8); oval(g, 0, -12.6, 19.500, 4); g.fillStyle = fade("#fff6da", 0.9); for (let j = -3; j < 4; j++) dot(g, j * 5.6, -3.4 - Math.abs(j) ** 1.6 * 0.75, 1.3);
   g.strokeStyle = m("#f7efe0"); g.lineWidth = 2; g.lineCap = "round"; g.beginPath(); g.moveTo(-3, -12); g.quadraticCurveTo(0, -12, 0, -17); g.stroke();
-  if (a > 0.02) { const s = a * f, lean = Math.sin(t * 3.1 + i) * 1.6; for (const [w, hh, c] of [[6.4, 25, "#ff8f2e"], [4.5, 18.5, "#ffcf4d"], [2.4, 11, "#fffbe0"]] as [number, number, string][]) { g.fillStyle = c; g.beginPath(); g.moveTo(0, -14); g.bezierCurveTo(-w * 1.3 * s, -16 - hh * 0.2 * s, -w * 0.7 * s, -16 - hh * 0.6 * s, lean * s, -15 - hh * s); g.bezierCurveTo(w * 0.8 * s, -16 - hh * 0.6 * s, w * 1.3 * s, -16 - hh * 0.2 * s, 0, -14); g.fill(); } } else { g.fillStyle = m("#4a3a40"); dot(g, 0, -17.500, 1.3); }
+  if (a > 0.02) { const s = a * f, lean = Math.sin(t * 3.1 + i) * 1.6 + blow * 10; for (const [w, hh, c] of [[6.4, 25, "#ff8f2e"], [4.5, 18.5, "#ffcf4d"], [2.4, 11, "#fffbe0"]] as [number, number, string][]) { g.fillStyle = c; g.beginPath(); g.moveTo(0, -14); g.bezierCurveTo(-w * 1.3 * s, -16 - hh * 0.2 * s, -w * 0.7 * s, -16 - hh * 0.6 * s, lean * s, -15 - hh * s); g.bezierCurveTo(w * 0.8 * s, -16 - hh * 0.6 * s, w * 1.3 * s, -16 - hh * 0.2 * s, 0, -14); g.fill(); } } else { g.fillStyle = m("#4a3a40"); dot(g, 0, -17.500, 1.3); }
   ring(true);
+}
+
+/** A paper kite on a string from the steps. A gust lifts it and lays it over, and its tail streams out. */
+function paperKite(c: Ctx, u: number, v: number, a: string, b: string, m: M) {
+  const { g, t } = c, hx = at(c, u) - (c.wide ? 62 : 40), hy = 246, x0 = at(c, u), w = wind(x0, t), x = x0 + w * 20 + Math.sin(t * 0.5 + u * 9) * 9, y = (c.wide ? c.T + 24 : c.low + 4) + v * 190 - w * 15 + Math.sin(t * 0.8 + u * 20) * 5, k = c.wide ? 1 : 0.78;
+  g.strokeStyle = fade(m("#6a4a5a"), 0.5); g.lineWidth = 0.6; g.beginPath(); g.moveTo(hx, hy); g.quadraticCurveTo(lerp(hx, x, 0.35) + w * 10, lerp(hy, y, 0.28) + 14, x, y); g.stroke();
+  g.save(); g.translate(x, y); g.scale(k, k); g.rotate(0.3 + w * 0.5 + Math.sin(t * 1.9 + u * 7) * 0.06);
+  g.strokeStyle = m(b); g.lineWidth = 1.5; g.lineCap = "round"; for (const e of [-1, 1]) { g.beginPath(); g.moveTo(0, 14); for (let j = 1; j <= 8; j++) g.lineTo(e * 1.6 - j * j * w * 0.16 + Math.sin(t * 5 + j * 0.9 + e) * j * 0.28, 14 + j * 2.6); g.stroke(); }
+  g.fillStyle = m(a); g.beginPath(); g.moveTo(0, -14); g.quadraticCurveTo(9, -9, 14, -1); g.lineTo(0, 15); g.lineTo(-14, -1); g.quadraticCurveTo(-9, -9, 0, -14); g.fill();
+  g.fillStyle = m(b); g.beginPath(); g.moveTo(0, -14); g.quadraticCurveTo(9, -9, 14, -1); g.lineTo(0, -1); g.fill(); g.beginPath(); g.moveTo(-14, -1); g.lineTo(0, -1); g.lineTo(0, 15); g.fill();
+  g.strokeStyle = fade("#5a3a3a", 0.55); g.lineWidth = 0.7; g.beginPath(); g.moveTo(0, -14); g.lineTo(0, 15); g.moveTo(-14, -1); g.quadraticCurveTo(0, -8, 14, -1); g.stroke(); g.restore();
 }
 
 export function festival(): Scene {
@@ -69,8 +81,9 @@ export function festival(): Scene {
       const { g, t, dt, part: p } = c, m = tint(p, "#191550", "#6a2450", 0.46), night = p === "night", lit = night ? 1 : p === "evening" ? 0.85 : 0.12;
       stars(c, night ? 0.9 : p === "evening" ? 0.35 : 0, 170);
       // marigold strings and bulbs over the steps
-      const gap = c.wide ? 74 : 56, Y = 224; for (let x0 = c.L - 20; x0 < c.R + gap; x0 += gap) { g.strokeStyle = m("#7a4a3a"); g.lineWidth = 1.4; g.beginPath(); g.moveTo(x0, Y - 4); g.lineTo(x0, 246); g.stroke(); for (let j = 0; j <= 10; j++) { const f = j / 10, x = x0 + gap * f, y = Y + 40 * f * (1 - f) + Math.sin(t * 1.2 + x * 0.03) * 0.7; if (j % 2) { const k = (0.55 + 0.45 * Math.sin(t * 2.2 + j * 1.9 + x0)) * lit, col = FIRE[(j + Math.round(x0 / gap) * 3 + 70) % 7]; if (k > 0.1) glow(g, x, y + 2, 9, col, k); g.fillStyle = mix(m("#c9a58c"), col, lit); dot(g, x, y + 2, 1.5); } else { g.fillStyle = m(j % 4 ? "#ff9a2e" : "#ffc23a"); dot(g, x, y, 2.3); } } }
+      const gap = c.wide ? 74 : 56, Y = 224; for (let x0 = c.L - 20; x0 < c.R + gap; x0 += gap) { g.strokeStyle = m("#7a4a3a"); g.lineWidth = 1.4; g.beginPath(); g.moveTo(x0, Y - 4); g.lineTo(x0, 246); g.stroke(); for (let j = 0; j <= 10; j++) { const f = j / 10, x = x0 + gap * f + wind(x0, t) * 22 * f * (1 - f), y = Y + 40 * f * (1 - f) + Math.sin(t * 1.2 + x * 0.03) * 0.7; if (j % 2) { const k = (0.55 + 0.45 * Math.sin(t * 2.2 + j * 1.9 + x0)) * lit, col = FIRE[(j + Math.round(x0 / gap) * 3 + 70) % 7]; if (k > 0.1) glow(g, x, y + 2, 9, col, k); g.fillStyle = mix(m("#c9a58c"), col, lit); dot(g, x, y + 2, 1.5); } else { g.fillStyle = m(j % 4 ? "#ff9a2e" : "#ffc23a"); dot(g, x, y, 2.3); } } }
       life.steps(c, m, send); tale.tell(c, "steps", night ? (x) => mix(x, "#2a2266", 0.2) : m);
+      if (!night) for (const [u, v, a, b] of c.wide ? [[0.585, 0.13, "#e8484e", "#ffd166"], [0.93, 0.2, "#7a4fc0", "#ff9ac0"]] : [[0.84, 0.16, "#e8484e", "#ffd166"]]) paperKite(c, u as number, v as number, a as string, b as string, m);
       // fireworks, seen twice: in the sky and on the river
       if (!c.still && (night || p === "evening")) { next -= dt; if (next < 0) { send(c, at(c, (c.wide ? 0.42 : 0.12) + Math.random() * (c.wide ? 0.54 : 0.76)), open(c) + 30 + Math.random() * 70); next = 2.4 + Math.random() * 3.4; } }
       const sky = 1;
@@ -88,7 +101,7 @@ export function festival(): Scene {
       const k = c.wide ? 1 : 0.68, bx = c.L - 90 + ((t * 11 + 330) % (c.w + 200)), by = 306 + Math.sin(t * 0.8) * 1.3; g.save(); g.translate(bx, by); g.scale(k, k); g.rotate(Math.sin(t * 0.7) * 0.02); g.fillStyle = fade("#1c1440", 0.25); oval(g, 0, 9, 54, 4); for (const [x, col, hh] of [[-19, "#f07ab0", 17], [-6, "#ffb02e", 18], [8, "#4fa86a", 16], [27, "#fff0da", 21]] as [number, string, number][]) { g.fillStyle = m(col); g.beginPath(); g.moveTo(x - 5, 0); g.quadraticCurveTo(x - 4, -hh + 4, x, -hh + 4); g.quadraticCurveTo(x + 4, -hh + 4, x + 5, 0); g.fill(); g.fillStyle = m("#8a5640"); dot(g, x, -hh + 1, 3.3); g.fillStyle = m("#2e1f2a"); dot(g, x, -hh - 0.6, 2.9); } const o = Math.sin(t * 1.5) * 9; g.strokeStyle = m("#6a4030"); g.lineWidth = 1.6; g.beginPath(); g.moveTo(29, -12); g.lineTo(45 + o * 0.4, 11); g.stroke(); g.fillStyle = m("#8c4a34"); g.beginPath(); g.moveTo(-52, -7); g.quadraticCurveTo(-36, 9, 0, 9); g.quadraticCurveTo(36, 9, 53, -8); g.quadraticCurveTo(30, -1, 0, -1); g.quadraticCurveTo(-30, -1, -52, -7); g.fill(); g.strokeStyle = m("#ffc24a"); g.lineWidth = 1.6; g.beginPath(); g.moveTo(-46, -2); g.quadraticCurveTo(0, 7, 47, -3); g.stroke(); if (lit > 0.3) glow(g, 50, -12, 18, "#ffc35a", lit); g.fillStyle = mix(m("#c9a070"), "#ffe49a", lit); g.fillRect(48, -15, 4, 6); g.restore();
       // your habits
       const n = c.items.length, z = fit(c, n, 84, 1.02);
-      c.spots = c.items.map((h, i) => { const x = spot(c, i, n) + Math.sin(t * 0.35 + i) * 2, y = [352, 340, 360][i % 3] + Math.sin(t * 1.1 + i * 1.7) * 1.5, q = z * (1 + (i % 4) * 0.03); g.strokeStyle = fade("#ffffff", 0.16); g.lineWidth = 1; for (const e of [1.25, 1.55]) { g.beginPath(); g.ellipse(x, y + 5 * q, 38 * q * e, 9 * q * e, 0, 0, TAU); g.stroke(); } g.save(); g.translate(x, y); g.scale(q, q); g.rotate(Math.sin(t * 0.9 + i) * 0.025); const b = boing(c, i); g.scale(b, b); diya(g, i, h, c.still ? 0 : t, night ? (v) => mix(v, "#191550", 0.4 * (1 - h.a * 0.75)) : m, night); g.restore(); return { x, y: y - 10 * q, r: Math.max(20, 34 * q) }; });
+      c.spots = c.items.map((h, i) => { const x = spot(c, i, n) + Math.sin(t * 0.35 + i) * 2, y = [352, 340, 360][i % 3] + Math.sin(t * 1.1 + i * 1.7) * 1.5, q = z * (1 + (i % 4) * 0.03); g.strokeStyle = fade("#ffffff", 0.16); g.lineWidth = 1; for (const e of [1.25, 1.55]) { g.beginPath(); g.ellipse(x, y + 5 * q, 38 * q * e, 9 * q * e, 0, 0, TAU); g.stroke(); } g.save(); g.translate(x, y); g.scale(q, q); g.rotate(Math.sin(t * 0.9 + i) * 0.025); const b = boing(c, i); g.scale(b, b); diya(g, i, h, c.still ? 0 : t, night ? (v) => mix(v, "#191550", 0.4 * (1 - h.a * 0.75)) : m, night, c.still ? 0 : wind(x, t)); g.restore(); return { x, y: y - 10 * q, r: Math.max(20, 34 * q) }; });
       life.front(c);
     },
   };

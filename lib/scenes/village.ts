@@ -1,3 +1,5 @@
+import { moonlight, phased } from "./air";
+import { gust, wind } from "../weather";
 import { rnd } from "../art";
 import { at, clamp, dot, down, fade, glow, H, mix, oval, pine, ridge, TAU, type Ctx, type G, type Scene } from "./kit";
 import { carrot } from "./cast";
@@ -58,7 +60,7 @@ export function village(): Scene {
       g.fillStyle = down(g, c.T, 300, SKY[p]); g.fillRect(c.L, 0, c.w, H);
       if (dark || p === "evening") for (let i = 0; i < 120; i++) { g.fillStyle = `rgba(255,255,255,${(dark ? 0.75 : 0.4) * (0.3 + q() * 0.7)})`; dot(g, at(c, q()), c.T + q() * (230 - c.T), 0.4 + q() * 0.8); }
       const ox = at(c, c.wide ? 0.6 : 0.56), oy = c.wide ? c.T + (H - c.T) * 0.24 : Math.max(c.low + 26, c.T + 70);
-      if (dark) { glow(g, ox, oy, 110, "#dfeeff", 0.4); g.fillStyle = "#fdf6e0"; dot(g, ox, oy, 19); g.fillStyle = "rgba(190,180,170,.3)"; [[-6, -4, 4], [6, 5, 5], [5, -8, 2.6]].forEach(([x, y, k]) => dot(g, ox + x, oy + y, k)); }
+      if (dark) { glow(g, ox, oy, 110, "#dfeeff", 0.4 * moonlight()); phased(g, ox, oy, 19, () => { g.fillStyle = "#fdf6e0"; dot(g, ox, oy, 19); g.fillStyle = "rgba(190,180,170,.3)"; [[-6, -4, 4], [6, 5, 5], [5, -8, 2.6]].forEach(([x, y, k]) => dot(g, ox + x, oy + y, k)); }); }
       else { const y = p === "day" ? oy : 236; glow(g, ox, y, 150, p === "evening" ? "#ffc58a" : "#fff3cf", 0.7); g.fillStyle = p === "evening" ? "#ffdba4" : "#fffbe9"; dot(g, ox, y, 19); }
       const hill = (k: number) => mix(mix(snow, SKY[p][1], k), "#24386a", dim);
       // a frosted forest, paler the further away it is
@@ -120,10 +122,10 @@ export function village(): Scene {
         const own = lamp[i], want = own ?? 0.35 + dark * 0.65; shown[i] = c.still ? want : (shown[i] ?? want) + (want - (shown[i] ?? want)) * (1 - Math.exp(-dt * 7)); const b = shown[i] * (0.93 + 0.07 * Math.sin(t * 3 + i * 2)); glow(g, h.x, h.y - 18 * h.s, 62 * h.s, "#ffb860", own === undefined ? dark * 0.45 : shown[i] * (0.4 + dark * 0.25));
         for (const [x, y] of [[-20, -22], [11, -22]]) { g.fillStyle = mix("#7f96b5", "#ffd98a", b); g.fillRect(h.x + x * h.s, h.y + y * h.s, 9 * h.s, 10 * h.s); g.strokeStyle = "rgba(255,255,255,.85)"; g.lineWidth = 1.1 * h.s; g.strokeRect(h.x + x * h.s, h.y + y * h.s, 9 * h.s, 10 * h.s); g.beginPath(); g.moveTo(h.x + (x + 4.500) * h.s, h.y + y * h.s); g.lineTo(h.x + (x + 4.500) * h.s, h.y + (y + 10) * h.s); g.moveTo(h.x + x * h.s, h.y + (y + 5) * h.s); g.lineTo(h.x + (x + 9) * h.s, h.y + (y + 5) * h.s); g.stroke(); }
         g.fillStyle = mix("#7f96b5", "#ffd98a", b); dot(g, h.x, h.y - 38 * h.s, 4 * h.s);
-        for (let j = 0; j < 6; j++) { const a = (t * 0.13 + j / 6 + i * 0.21) % 1; g.fillStyle = `rgba(255,255,255,${0.42 * Math.min(1, a * 6) * (1 - a)})`; dot(g, h.x + 16.500 * h.s + a * 16 + Math.sin(t * 0.8 + j * 2 + i) * 4 * a, h.y - 68 * h.s - a * 44, 2 + a * 7); }
+        for (let j = 0; j < 6; j++) { const a = (t * 0.13 + j / 6 + i * 0.21) % 1; g.fillStyle = `rgba(255,255,255,${0.42 * Math.min(1, a * 6) * (1 - a)})`; dot(g, h.x + 16.500 * h.s + a * 16 + Math.sin(t * 0.8 + j * 2 + i) * 4 * a + wind(h.x, t - a) * 40 * a, h.y - 68 * h.s - a * 44, 2 + a * 7); }
       });
       puffs = puffs.filter((q) => (q.age += dt) < 3.4);
-      for (const q of puffs) if (q.age > 0) { const a = q.age / 3.4; g.fillStyle = `rgba(255,255,255,${0.6 * Math.min(1, a * 9) * (1 - a)})`; dot(g, q.x + a * 24 + Math.sin(q.age * 2.2 + q.p) * 7 * a, q.y - a * 74, (2.4 + a * 10) * q.s); }
+      for (const q of puffs) if (q.age > 0) { const a = q.age / 3.4; g.fillStyle = `rgba(255,255,255,${0.6 * Math.min(1, a * 9) * (1 - a)})`; dot(g, q.x + a * 24 + wind(q.x, t - a) * 40 * a + Math.sin(q.age * 2.2 + q.p) * 7 * a, q.y - a * 74, (2.4 + a * 10) * q.s); }
       // two skaters going round
       const o = pond(c);
       [["#d8475a", 0], ["#3f7fb8", 2.9]].forEach(([col, ph]) => { const a = t * 0.55 + (ph as number), x = o.x + Math.cos(a) * o.a * 0.7, y = o.y + Math.sin(a) * o.b * 0.55, e = -Math.sign(Math.sin(a)) || 1, k = Math.sin(t * 2.4 + (ph as number)) * 2.4; g.fillStyle = "rgba(40,60,110,.2)"; oval(g, x, y + 1, 6, 1.6); g.strokeStyle = "#2b2f4e"; g.lineCap = "round"; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y - 9); g.lineTo(x - k, y); g.moveTo(x, y - 9); g.lineTo(x + k - e * 2, y - Math.abs(k) * 0.5); g.stroke(); g.strokeStyle = col as string; g.lineWidth = 4.6; g.beginPath(); g.moveTo(x, y - 10); g.lineTo(x + e * 1.3, y - 15.500); g.stroke(); g.lineWidth = 1.7; g.beginPath(); g.moveTo(x + e, y - 15); g.lineTo(x + e * 6, y - 12 + k * 0.5); g.moveTo(x + e, y - 15); g.lineTo(x - e * 5, y - 12 - k * 0.5); g.stroke(); g.fillStyle = "#f3cdb4"; dot(g, x + e * 1.6, y - 20, 2.6); g.fillStyle = col as string; g.beginPath(); g.arc(x + e * 1.6, y - 20.600, 2.8, Math.PI, 0); g.fill(); g.fillStyle = "#fff"; dot(g, x + e * 1.6, y - 23.800, 1.1); });
@@ -139,7 +141,7 @@ export function village(): Scene {
         g.strokeStyle = dark > 0.7 ? "rgba(255,240,220,.6)" : "rgba(70,60,110,.55)"; g.lineWidth = 1.4; g.beginPath(); for (let u = 0; u <= 1.001; u += 0.02) g.lineTo(X(u), Y(u)); g.stroke();
         for (let i = 0; i < 30; i++) { const u = (i + 0.5) / 30, a = 0.4 + 0.6 * Math.sin(t * 1.6 + i * 2.2) ** 2; glow(g, X(u), Y(u) + 2, 6, BULBS[i % 5], a * (0.4 + dark * 0.6)); g.fillStyle = mix(BULBS[i % 5], "#ffffff", 0.45); dot(g, X(u), Y(u) + 2, 1.2); }
         c.items.forEach((h, i) => {
-          const u = (i + 0.75) / (n + 0.5), x = X(u), y = Y(u), R = Math.min(11.5, (c.w * 0.62) / n / 2.3) * (0.92 + (i % 3) * 0.06), drop = 5 + (i % 3) * 5, sw = Math.sin(t * 1.3 + i * 1.7) * 0.09 + clamp((x - c.mouse.x) / 60, -1, 1) * (Math.abs(x - c.mouse.x) < 40 && Math.abs(y + 20 - c.mouse.y) < 40 ? 0.35 * c.mouse.push : 0);
+          const u = (i + 0.75) / (n + 0.5), x = X(u), y = Y(u), R = Math.min(11.5, (c.w * 0.62) / n / 2.3) * (0.92 + (i % 3) * 0.06), drop = 5 + (i % 3) * 5, sw = Math.sin(t * 1.3 + i * 1.7) * 0.07 - gust(x, t) * 0.42 + clamp((x - c.mouse.x) / 60, -1, 1) * (Math.abs(x - c.mouse.x) < 40 && Math.abs(y + 20 - c.mouse.y) < 40 ? 0.35 * c.mouse.push : 0);
           c.spots.push({ x, y: y + drop + R, r: Math.max(14, R * 1.35) });
           g.save(); g.translate(x, y); g.rotate(sw); g.strokeStyle = "rgba(255,255,255,.7)"; g.lineWidth = 0.9; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, drop); g.stroke(); g.translate(0, drop + R);
           if (h.a > 0.03) glow(g, 0, 0, R * 3.1, h.c, h.a * (0.35 + dark * 0.5));
@@ -151,10 +153,10 @@ export function village(): Scene {
       { const dim = c.part === "night" ? 0.34 : c.part === "evening" ? 0.14 : 0, m = (v: string) => mix(v, "#1a2750", dim * 0.7), h = homes(c)[1]; town.roof = () => ({ x: h.x, y: h.y, s: h.s, color: h.roof }); town.snow = mix(mix(snow, "#ffffff", 0.3), "#1a2750", 0); town.man = c.wide ? { x: at(c, 0.487), y: 350 } : null;
         if (c.wide && !(tale.now(2)?.mem.nose)) { g.save(); g.translate(at(c, 0.487), 350 - 35.5); carrot(g, m); g.restore(); } tale.tell(c, "among", m); }
       // snow, near and far
-      const gust = Math.sin(t * 0.23) * 9 + Math.sin(t * 0.61) * 5; g.fillStyle = "#fff";
+      const drift = Math.sin(t * 0.23) * 9 + Math.sin(t * 0.61) * 5; g.fillStyle = "#fff";
       for (const s of flakes) {
-        const y = c.T + ((s.y + t * 17 * s.z) % (H - c.T + 8)) - 4, base = at(c, 0) + ((((s.u * c.w + t * (6 + gust * 0.12) * s.z) % c.w) + c.w) % c.w) + Math.sin(t * 0.9 * s.z + s.p) * 7;
-        const dx = base + s.x - c.mouse.x, dy = y - c.mouse.y, near = Math.hypot(dx, dy); if (near < 50 && c.mouse.push > 0.2) s.x += (dx / (near || 1)) * 95 * dt * c.mouse.push; s.x *= Math.exp(-dt * 0.8);
+        const y = c.T + ((s.y + t * 17 * s.z) % (H - c.T + 8)) - 4, base = at(c, 0) + ((((s.u * c.w + t * (6 + drift * 0.12) * s.z) % c.w) + c.w) % c.w) + Math.sin(t * 0.9 * s.z + s.p) * 7;
+        s.x += Math.max(0, wind(base, t)) * 55 * s.z * dt; const dx = base + s.x - c.mouse.x, dy = y - c.mouse.y, near = Math.hypot(dx, dy); if (near < 50 && c.mouse.push > 0.2) s.x += (dx / (near || 1)) * 95 * dt * c.mouse.push; s.x *= Math.exp(-dt * 0.8);
         g.globalAlpha = s.z > 1.2 ? 0.75 : 0.9 * Math.min(1, s.z + 0.15); if (s.z > 1.2) glow(g, base + s.x, y, s.z * 2.4, "#ffffff", 0.9); else dot(g, base + s.x, y, s.z * 1.5);
       }
       g.globalAlpha = 1; life.front(c);

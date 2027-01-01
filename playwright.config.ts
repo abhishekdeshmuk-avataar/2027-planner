@@ -2,7 +2,7 @@ import { defineConfig } from "@playwright/test";
 
 // Tests use their own database and port, so they never touch your real planner.
 const DATABASE_URL = process.env.TEST_DATABASE_URL ?? "postgres://localhost:5432/planner_test";
-const env = { DATABASE_URL, ALLOW_SIGNUPS: "true", SIGNUPS_PER_HOUR: "100000", NEXT_DIST: ".next-test", PUSH_TEST_HOST: "localhost:3197", MAIL_HOST: "localhost", MAIL_PORT: "3196", MAIL_USER: "planner@example.test", MAIL_PASSWORD: "not-a-real-one" };
+const env = { DATABASE_URL, ALLOW_SIGNUPS: "true", SIGNUPS_PER_HOUR: "100000", NEXT_DIST: ".next-test", PUSH_TEST_HOST: "localhost:3197", WEATHER_TEST_HOST: "localhost:3195", MAIL_HOST: "localhost", MAIL_PORT: "3196", MAIL_USER: "planner@example.test", MAIL_PASSWORD: "not-a-real-one" };
 
 export default defineConfig({
   testDir: "tests",

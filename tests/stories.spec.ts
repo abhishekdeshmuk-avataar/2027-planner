@@ -1,4 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { air as airOf } from "../lib/scenes/air";
+import { dimples, gloom, rain } from "../lib/scenes/visits";
+import { wind, world } from "../lib/weather";
 import { desert } from "../lib/scenes/desert";
 import { festival } from "../lib/scenes/festival";
 import { fuji } from "../lib/scenes/fuji";
@@ -58,4 +61,21 @@ for (const [name, make] of Object.entries(ALL)) test(`${name}: no stories in cal
   stage.story = -99; const { g, log } = paper(), scene = make(), c = ctx(g, 1000, "day", true); scene.back?.(c);
   for (let n = 0; n < 1200; n++) { c.t += c.dt; scene.live(c); }
   expect(stage.story).toBe(-99); expect(log.bad.slice(0, 3)).toEqual([]);
+});
+
+const MONTHS = { spring: 3, rains: 6, autumn: 9, winter: 0 };
+for (const [name, make] of Object.entries(ALL)) test(`${name}: every season and every weather is drawn well, and calm mode keeps the weather away`, () => {
+  const real = Date, at = (m: number) => { const now = new real(2027, m, 12, 12).getTime(); globalThis.Date = class extends real { constructor(...a: [] | [number]) { super(...((a.length ? a : [now]) as [number])); } static now() { return now; } } as DateConstructor; };
+  try {
+    for (const m of Object.values(MONTHS)) for (const now of [null, { rain: 1, snow: 0, wind: 60 }, { rain: 0, snow: 1, wind: 5 }]) for (const w of [1000, 340]) for (const part of ["day", "night"]) for (const still of [false, true]) {
+      at(m); world.now = now; stage.story = stage.visit = -99;
+      const { g, log } = paper(), scene = make(), c = ctx(g, w, part, still), air = airOf(name, rain, gloom, dimples, wind); let over = 0;
+      scene.back?.(c);
+      for (let n = 0; n < (still ? 1 : 200); n++) { c.t += c.dt; air.step(c); scene.live(c); const before = log.drawn; air.front(c); over += log.drawn - before; }
+      const which = `month ${m + 1}, ${JSON.stringify(now)}, ${part}, ${w} wide${still ? ", calm" : ""}`;
+      expect(log.bad.slice(0, 3), which).toEqual([]); expect(log.open, which).toBe(0);
+      if (still) expect(over, which).toBe(0);
+      else if (now?.rain && !["meadow", "koi", "jungle", "sky", "village"].includes(name)) expect(over, which).toBeGreaterThan(0);
+    }
+  } finally { globalThis.Date = real; world.now = null; }
 });

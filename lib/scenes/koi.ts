@@ -1,3 +1,5 @@
+import { leaf, phased } from "./air";
+import { season, wind } from "../weather";
 import { rnd } from "../art";
 import { at, caustics, clamp, dot, down, fade, glow, H, lamp, mix, oval, TAU, type Ctx, type G, type Item, type Scene } from "./kit";
 import { koiTales, type Pond } from "./tales-a";
@@ -150,13 +152,13 @@ export function koi(): Scene {
       const { g, t, dt } = c, d = dim(c), night = c.part === "night", tint = (x: string) => mix(x, "#12305a", d);
       if (fish.length !== (c.wide ? 6 : 4) || Math.abs(c.w - lastX) > 60) { born(c); lastX = c.w; if (c.still) for (let i = 0; i < 90; i++) { c.dt = 0.04; c.t += 0.04; fish.forEach((f) => swim(c, f)); } }
       caustics(c, c.T, H, night ? 0.12 : c.part === "evening" ? 0.24 : 0.5);
-      if (night) { const x = at(c, c.wide ? 0.68 : 0.8), y = Math.max(c.T + 60, c.wide ? 0 : c.low + 44); glow(g, x, y, 90, "#dfe8ff", 0.45); g.fillStyle = "rgba(255,250,232,.82)"; g.beginPath(); for (let i = 0; i <= 64; i++) { const q = (i / 64) * TAU; g.lineTo(x + Math.cos(q) * 16 + Math.sin(t * 1.4 + Math.sin(q) * 6) * 1.7, y + Math.sin(q) * 16); } g.fill(); }
+      if (night) { const x = at(c, c.wide ? 0.68 : 0.8), y = Math.max(c.T + 60, c.wide ? 0 : c.low + 44); glow(g, x, y, 90, "#dfe8ff", 0.45); const blob = new Path2D(); for (let i = 0; i <= 64; i++) { const q = (i / 64) * TAU; blob.lineTo(x + Math.cos(q) * 16 + Math.sin(t * 1.4 + Math.sin(q) * 6) * 1.7, y + Math.sin(q) * 16); } phased(g, x, y, 16, () => { g.fillStyle = "rgba(255,250,232,.82)"; g.fill(blob); }, "#2b4a78"); }
       for (const f of fish) { if (!c.still) swim(c, f); if (f.rise < 0.25) dress(c, f); }
       food = food.filter((f) => (f.age += dt) < 14);
       // the skin of the water lies over the fish
       g.save(); g.globalAlpha = 0.16; g.fillStyle = POOL[c.part][1]; g.fillRect(c.L, c.T, c.w, H - c.T); g.restore();
       for (const f of fish) if (f.rise >= 0.25) dress(c, f); // but not over the ones that come up to eat
-      for (const [u, y, k] of c.wide ? [[0.17, 262, 1.5], [0.79, 246, 1.35]] : [[0.17, c.low + 58, 1.3], [0.68, c.low + 92, 1.2]]) lamp(g, at(c, u) + Math.sin(t * 0.17 + u * 9) * 5, y + Math.sin(t * 1.1 + u * 9) * 1.1, k, night ? 1 : c.part === "evening" ? 0.85 : 0.3, 0.9 + 0.1 * Math.sin(t * 6 + u * 20), tint); // two lamps afloat
+      for (const [u, y, k] of c.wide ? [[0.17, 262, 1.5], [0.79, 246, 1.35]] : [[0.17, c.low + 58, 1.3], [0.68, c.low + 92, 1.2]]) { const X = at(c, u) + Math.sin(t * 0.17 + u * 9) * 5, Y = y + Math.sin(t * 1.1 + u * 9) * 1.1, w = wind(X, t); g.save(); g.translate(X + w * 5, Y); g.rotate(w * 0.2); lamp(g, 0, 0, k, night ? 1 : c.part === "evening" ? 0.85 : 0.3, 0.9 + 0.1 * Math.sin(t * 6 + u * 20), tint); g.restore(); } // two lamps afloat, which lean in the wind
       if (t > drip) { drip = t + 1.6 + r() * 2.6; rings.push({ x: at(c, r()), y: Math.max(c.low, 180) + r() * 170, age: 0, k: 0.8 }); }
       if (c.mouse.push > 0.97 && (!rings.length || Math.hypot(rings[rings.length - 1].x - c.mouse.x, rings[rings.length - 1].y - c.mouse.y) > 32)) rings.push({ x: c.mouse.x, y: c.mouse.y, age: 0, k: 1.1 });
       rings = rings.filter((o) => (o.age += dt) < 2.6).slice(-26);
@@ -175,7 +177,7 @@ export function koi(): Scene {
       });
       seats = seen; blooms = n; leapfrog(c); tale.tell(c, "front", tint);
       for (const f of food) { if (f.age < 0) continue; const fall = clamp(1 - f.age / 0.35), y = f.y - fall * fall * 60, x = f.x + Math.sin(t * 1.5 + f.y) * 1.2; g.fillStyle = "rgba(8,50,70,.28)"; oval(g, x + 2 + fall * 12, f.y + 3, 3.2, 2.2); g.fillStyle = tint("#b9682a"); dot(g, x, y, 3.2); g.fillStyle = tint("#ffc266"); dot(g, x - 0.7, y - 0.8, 2.1); }
-      for (const q of petals) { const x = at(c, (q.u + t * 0.006 + Math.sin(t * 0.2 + q.p) * 0.01) % 1), y = Math.max(c.T, 150) + ((q.v * 230 + t * 1.8) % 230); g.save(); g.translate(x, y); g.rotate(q.p + t * 0.12); g.fillStyle = tint("#ffc9d8"); g.beginPath(); g.moveTo(0, -q.s); g.bezierCurveTo(q.s, -q.s * 0.8, q.s * 0.8, q.s * 0.8, 0, q.s); g.bezierCurveTo(-q.s * 0.8, q.s * 0.8, -q.s, -q.s * 0.8, 0, -q.s); g.fill(); g.restore(); }
+      for (const q of petals) { const x = at(c, (q.u + t * 0.006 + Math.sin(t * 0.2 + q.p) * 0.01) % 1), y = Math.max(c.T, 150) + ((q.v * 230 + t * 1.8) % 230); g.save(); g.translate(x, y); g.rotate(q.p + t * 0.12 + wind(x, t) * 0.5); if (season() === "autumn") { leaf(g, q.s * 0.3, tint(["#d9562f", "#e8953a", "#c23d33"][Math.floor(q.p * 3) % 3])); g.restore(); continue; } g.fillStyle = tint("#ffc9d8"); g.beginPath(); g.moveTo(0, -q.s); g.bezierCurveTo(q.s, -q.s * 0.8, q.s * 0.8, q.s * 0.8, 0, q.s); g.bezierCurveTo(-q.s * 0.8, q.s * 0.8, -q.s, -q.s * 0.8, 0, -q.s); g.fill(); g.restore(); }
       if (night || c.part === "evening") for (let i = 0; i < 12; i++) { const x = at(c, ((i * 0.37) % 1)) + Math.sin(t * 0.4 + i * 2) * 26, y = 200 + ((i * 53) % 150) + Math.cos(t * 0.5 + i) * 14; glow(g, x, y, 9, "#f4ff9a", Math.max(0, Math.sin(t * 1.3 + i * 1.7)) * 0.95); }
       else { // a dragonfly that darts, then hangs still
         if (t > fly.until) { fly.until = t + 1.6 + r() * 3; fly.tx = at(c, c.wide ? 0.5 + r() * 0.45 : 0.1 + r() * 0.8); fly.ty = Math.max(c.low + 14, 185) + r() * 110; }

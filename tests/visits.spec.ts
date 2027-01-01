@@ -33,7 +33,7 @@ const ALL: Record<string, () => Play> = {
   savanna: () => { const l = visits.inSavanna(flat); return (c) => { l.far(c, same); l.mid(c); l.front(c); }; },
   jungle: () => { const l = visits.inJungle(flat); return (c) => { l.back(c, same, { x: 600, w: 60 }); l.mid(c); l.front(c); }; },
 };
-test.beforeAll(() => { (globalThis as Record<string, unknown>).Path2D ??= class {}; (globalThis as Record<string, unknown>).document = { createElement: () => ({ width: 0, height: 0, getContext: () => paper().g }) }; });
+test.beforeAll(() => { (globalThis as Record<string, unknown>).Path2D ??= class { constructor() { return new Proxy(this, { get: () => () => {} }); } }; (globalThis as Record<string, unknown>).document = { createElement: () => ({ width: 0, height: 0, getContext: () => paper().g }) }; });
 
 for (const [name, make] of Object.entries(ALL)) for (const part of ["day", "night"] as const) for (const w of [1000, 340]) test(`${name}: something happens now and then, ${part}, ${w} wide`, () => {
   const run = (still: boolean) => {

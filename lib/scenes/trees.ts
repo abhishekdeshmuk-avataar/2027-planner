@@ -1,3 +1,5 @@
+import { foliage } from "./air";
+import { wind } from "../weather";
 import { rnd } from "../art";
 import { at, boing, clamp, dot, down, fade, glow, H, lerp, mix, moonAt, oval, TAU, turf, type Ctx, type G, type Item, type Part, type Scene } from "./kit";
 import { darkness, fit, flock, land, puff, specks, spot, starfield, tint, type M } from "./parts";
@@ -10,9 +12,9 @@ const TALL = [88, 64, 104];
 type Nook = { x: number; y: number; q: number; deck: number };
 
 /** A house in a tree, feet of the tree on 0,0. Its windows light up when the habit is done. */
-function home(g: G, i: number, h: Item, t: number, m: M, night: boolean) {
-  const r = rnd(i * 5 + 2), D = -TALL[i % 3], a = h.a, bark = m("#7a5340"), lit = m("#a3765a"), deep = m("#54372f"), leaf = m(mix("#7f9a63", "#5fae58", a)), dark = m(mix("#4d6a4d", "#2f7a4c", a)); g.lineCap = "round"; g.lineJoin = "round";
-  const sway = Math.sin(t * 0.7 + i) * 0.8;
+function home(g: G, i: number, h: Item, t: number, m: M, night: boolean, blow: number) {
+  const r = rnd(i * 5 + 2), D = -TALL[i % 3], a = h.a, bark = m("#7a5340"), lit = m("#a3765a"), deep = m("#54372f"), leaf = m(foliage(mix("#7f9a63", "#5fae58", a), i)), dark = m(foliage(mix("#4d6a4d", "#2f7a4c", a), i, 0.85, true)); g.lineCap = "round"; g.lineJoin = "round";
+  const sway = Math.sin(t * 0.7 + i) * 0.8 + blow * 3.4;
   // the crown behind, the trunk, and the branches that hold the floor
   puff(g, sway, D - 48, 47, 30, leaf, dark, r, 9);
   const v = g.createLinearGradient(-9, 0, 9, 0); v.addColorStop(0, lit); v.addColorStop(0.5, bark); v.addColorStop(1, deep); g.fillStyle = v; g.beginPath(); g.moveTo(-15, 3); g.quadraticCurveTo(-7, -6, -7, D * 0.5); g.lineTo(-6, D - 40); g.lineTo(6, D - 40); g.lineTo(7, D * 0.5); g.quadraticCurveTo(8, -6, 17, 3); g.fill();
@@ -28,8 +30,8 @@ function home(g: G, i: number, h: Item, t: number, m: M, night: boolean) {
   for (const e of [-1, 1]) { g.fillStyle = m("#8b5a3c"); g.fillRect(e * 25 - 4, D - 3, 8, 3.4); for (let j = 0; j < 3; j++) { g.fillStyle = leaf; oval(g, e * 25 - 3 + j * 3, D - 4, 2, 1.6); if (a > 0.1) { g.fillStyle = m(j % 2 ? h.l : h.c); dot(g, e * 25 - 3 + j * 3, D - 5.5, 1.7 * a); } } }
   const lx = -27, ly = D + 12 + Math.abs(sway) * 0.2; g.strokeStyle = deep; g.lineWidth = 0.7; g.beginPath(); g.moveTo(lx, D + 5); g.lineTo(lx + sway * 0.6, ly); g.stroke(); if (a > 0.03) glow(g, lx + sway * 0.6, ly + 3, 15, h.l, a * 0.9); g.fillStyle = mix(m("#8d8480"), h.l, a); g.beginPath(); g.ellipse(lx + sway * 0.6, ly + 3.5, 3.3, 4, 0, 0, TAU); g.fill();
   // leaves that hang over the roof
-  g.fillStyle = leaf; for (let j = 0; j < 10; j++) { const x = (r() - 0.5) * 76, y = D - 66 + Math.abs(x) * 0.42 + r() * 7; oval(g, x + sway, y, 8 + r() * 4, 5 + r() * 2, (r() - 0.5) * 0.5); } g.fillStyle = m(mix("#a9bd80", "#a5dc78", a)); for (let j = 0; j < 9; j++) oval(g, (r() - 0.55) * 62 + sway, D - 70 + r() * 10, 5 + r() * 3, 3 + r() * 1.5);
-  if (a > 0.3) for (let j = 0; j < 3; j++) { const f = (t * 0.22 + j / 3) % 1; g.fillStyle = fade(night ? "#cfd8ea" : "#ffffff", 0.4 * a * (1 - f)); dot(g, 9 + Math.sin(f * 5 + i) * 5, D - 45 - f * 26, 2 + f * 5); }
+  g.fillStyle = leaf; for (let j = 0; j < 10; j++) { const x = (r() - 0.5) * 76, y = D - 66 + Math.abs(x) * 0.42 + r() * 7; oval(g, x + sway, y, 8 + r() * 4, 5 + r() * 2, (r() - 0.5) * 0.5); } g.fillStyle = m(foliage(mix("#a9bd80", "#a5dc78", a), i, 0.9)); for (let j = 0; j < 9; j++) oval(g, (r() - 0.55) * 62 + sway, D - 70 + r() * 10, 5 + r() * 3, 3 + r() * 1.5);
+  if (a > 0.3) for (let j = 0; j < 3; j++) { const f = (t * 0.22 + j / 3) % 1; g.fillStyle = fade(night ? "#cfd8ea" : "#ffffff", 0.4 * a * (1 - f)); dot(g, 9 + Math.sin(f * 5 + i) * 5 + blow * 24 * f, D - 45 - f * 26, 2 + f * 5); }
 }
 function deer(g: G, x: number, y: number, s: number, dir: number, dip: number, t: number, m: M) {
   const fur = m("#c98d5b"), deep = m("#a06a42"); g.save(); g.translate(x, y); g.scale(dir * s, s); g.lineCap = "round";
@@ -54,9 +56,9 @@ export function trees(): Scene {
       g.fillStyle = down(g, c.T, 300, sky); g.fillRect(c.L, 0, c.w, H);
       if (night) moonAt(g, at(c, c.wide ? 0.63 : 0.5), c.wide ? Math.max(58, c.T + 58) : c.low + 12, c.wide ? 21 : 13); else glow(g, at(c, 0.6), c.wide ? 120 : c.low + 20, 230, p === "evening" ? "#ffc98a" : "#fffbe0", 0.8);
       // the forest behind, each row nearer and greener
-      const far = (k: number) => mix(mix("#5d9a6c", sky[2], k), "#0e2a44", night ? 0.35 : 0);
+      const far = (k: number, base = "#5d9a6c") => mix(mix(base, sky[2], k), "#0e2a44", night ? 0.35 : 0);
       for (const [k, base, hh, step, w] of [[0.78, 262, 112, 30, 5], [0.58, 282, 104, 42, 7], [0.36, 304, 88, 62, 9]]) {
-        for (let x = c.L - 20 + q() * 20; x < c.R + 30; x += step * (0.7 + q() * 0.7)) { const top = Math.max(T + 14, base - hh * (0.75 + q() * 0.5)), col = far(k); g.fillStyle = mix(col, "#4a3a44", 0.28); g.fillRect(x - w / 2, top + 10, w, base - top + 40); puff(g, x, top + 20, step * 0.72, 26 + q() * 12, mix(col, "#ffffff", 0.14), col, q, 7); }
+        for (let x = c.L - 20 + q() * 20; x < c.R + 30; x += step * (0.7 + q() * 0.7)) { const top = Math.max(T + 14, base - hh * (0.75 + q() * 0.5)), col = far(k, foliage("#5d9a6c", Math.floor(Math.abs(x) * 7))); g.fillStyle = mix(col, "#4a3a44", 0.28); g.fillRect(x - w / 2, top + 10, w, base - top + 40); puff(g, x, top + 20, step * 0.72, 26 + q() * 12, mix(col, "#ffffff", 0.14), col, q, 7); }
         g.fillStyle = down(g, base - 46, base + 30, [fade(sky[3], 0), fade(sky[3], 0.72)]); g.fillRect(c.L, base - 46, c.w, 90);
       }
       // a few houses far away
@@ -76,9 +78,9 @@ export function trees(): Scene {
       for (let i = 0; i + 1 < n; i++) {
         const [x0, y0, x1, y1, sag] = rope(i); if (x1 - x0 < 5) continue; const line = (up: number, k: number) => { g.beginPath(); g.moveTo(x0, y0 - up); g.quadraticCurveTo((x0 + x1) / 2, (y0 + y1) / 2 - up + sag * k * 2, x1, y1 - up); g.stroke(); };
         g.lineCap = "round"; g.strokeStyle = m("#7d5a40"); g.lineWidth = 1; line(10, 1.05); const num = Math.max(3, Math.round((x1 - x0) / 7)); for (let j = 0; j <= num; j++) { const [x, y] = along(i, j / num); g.strokeStyle = fade(m("#7d5a40"), 0.8); g.lineWidth = 0.7; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - 10); g.stroke(); g.fillStyle = m(j % 2 ? "#c2915f" : "#a87a4e"); g.fillRect(x - 2.800, y - 0.5, 5.600, 2.8); }
-        g.strokeStyle = fade(m("#4d3a3a"), 0.7); g.lineWidth = 0.7; const ya = y0 - 24 * nooks[i].q, yb = y1 - 24 * nooks[i + 1].q; g.beginPath(); g.moveTo(x0, ya); g.quadraticCurveTo((x0 + x1) / 2, (ya + yb) / 2 + 12, x1, yb); g.stroke(); const lit = Math.max(c.items[i].a, c.items[i + 1].a) * 0.7 + 0.3 * dark; for (let j = 1; j < 6; j++) { const f = j / 6, x = lerp(x0, x1, f), y = lerp(ya, yb, f) + 24 * f * (1 - f), col = ["#ffd66b", "#ff9a7a", "#9be0c0"][j % 3]; if (lit > 0.1) glow(g, x, y + 1.5, 7, col, lit); g.fillStyle = mix(m("#a79b90"), col, lit); dot(g, x, y + 1.5, 1.4); }
+        g.strokeStyle = fade(m("#4d3a3a"), 0.7); g.lineWidth = 0.7; const ya = y0 - 24 * nooks[i].q, yb = y1 - 24 * nooks[i + 1].q; g.beginPath(); const w = wind((x0 + x1) / 2, t); g.moveTo(x0, ya); g.quadraticCurveTo((x0 + x1) / 2 + w * 10, (ya + yb) / 2 + 12, x1, yb); g.stroke(); const lit = Math.max(c.items[i].a, c.items[i + 1].a) * 0.7 + 0.3 * dark; for (let j = 1; j < 6; j++) { const f = j / 6, x = lerp(x0, x1, f) + w * 20 * f * (1 - f), y = lerp(ya, yb, f) + 24 * f * (1 - f), col = ["#ffd66b", "#ff9a7a", "#9be0c0"][j % 3]; if (lit > 0.1) glow(g, x, y + 1.5, 7, col, lit); g.fillStyle = mix(m("#a79b90"), col, lit); dot(g, x, y + 1.5, 1.4); }
       }
-      c.spots = c.items.map((h, i) => { const { x, y, q, deck } = nooks[i]; g.fillStyle = "rgba(20,40,40,.22)"; oval(g, x + 3, y + 2, 26 * q, 4 * q); if (h.a > 0.04) glow(g, x, deck - 24 * q, 70 * q, h.l, h.a * (night ? 0.42 : 0.26)); g.save(); g.translate(x, y); g.scale(q, q); const b = boing(c, i); g.scale(b, b); home(g, i, h, c.still ? 0 : t, night ? (v) => mix(v, "#0d2340", 0.42 * (1 - h.a * 0.5)) : m, night); g.restore(); return { x, y: deck - 18 * q, r: Math.max(20, 38 * q) }; });
+      c.spots = c.items.map((h, i) => { const { x, y, q, deck } = nooks[i]; g.fillStyle = "rgba(20,40,40,.22)"; oval(g, x + 3, y + 2, 26 * q, 4 * q); if (h.a > 0.04) glow(g, x, deck - 24 * q, 70 * q, h.l, h.a * (night ? 0.42 : 0.26)); g.save(); g.translate(x, y); g.scale(q, q); const b = boing(c, i); g.scale(b, b); home(g, i, h, c.still ? 0 : t, night ? (v) => mix(v, "#0d2340", 0.42 * (1 - h.a * 0.5)) : m, night, c.still ? 0 : wind(x, t)); g.restore(); return { x, y: deck - 18 * q, r: Math.max(20, 38 * q) }; });
       life.mid(c, (r) => (n < 2 ? [at(c, 0.72), 318] : along(Math.min(n - 2, Math.floor(r * (n - 1))), 0.5)));
       tale.tell(c, "mid", night ? (v) => mix(v, "#0d2340", 0.28) : m);
       // a squirrel that lives here

@@ -1,3 +1,4 @@
+import { gust } from "../weather";
 import { rnd } from "../art";
 import { at, boing, clamp, cloud, dot, down, fade, glow, H, lerp, mix, moonAt, orb, oval, peak, pine, rays, ridge, shade, TAU, turf, wind, type Ctx, type G, type Item, type Part, type Scene } from "./kit";
 import { peakTales } from "./tales-a";
@@ -99,7 +100,7 @@ export function peaks(): Scene {
       // the trail, and how far up you are today
       if (climb < 0 || c.still) climb = c.still ? share : 0; const step0 = clamp(share - climb, -1, 1), going = Math.abs(step0) > 0.004, speed = Math.sign(step0) * Math.min(Math.abs(step0), dt * 0.16); climb = clamp(climb + speed);
       for (let i = 0; i <= 46; i++) { const f = i / 46, q = onTrail(c, f), been = f <= climb; if (been) glow(g, q.x, q.y, 7, "#ffd34d", 0.8); g.fillStyle = "rgba(60,50,120,.35)"; dot(g, q.x + 0.5, q.y + 0.9, been ? 2.5 : 1.9); g.fillStyle = been ? "#ffd34d" : "#ffffff"; dot(g, q.x, q.y, been ? 2.4 : 1.8); }
-      const flag = (x: number, y: number, k: number, z: number) => { g.strokeStyle = T("#fff6ea"); g.lineWidth = 1.8 * z; g.lineCap = "round"; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - 22 * z); g.stroke(); const w = Math.sin(t * 4) * 1.6; g.fillStyle = T(k === 1 ? "#ff6f61" : "#ffb53c"); g.beginPath(); g.moveTo(x, y - 22 * z); g.quadraticCurveTo(x + 7 * z, y - 24 * z + w, x + 15 * z, (y - 17 * z) + w); g.quadraticCurveTo(x + 7 * z, y - 15 * z - w, x, y - 12 * z); g.fill(); }, z = c.wide ? 1 : 0.7;
+      const flag = (x: number, y: number, k: number, z: number) => { g.strokeStyle = T("#fff6ea"); g.lineWidth = 1.8 * z; g.lineCap = "round"; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - 22 * z); g.stroke(); const q = gust(x, t), w = Math.sin(t * (4 + k)) * (1.3 + q * 1.8) - q * 2.5; g.fillStyle = T(k === 1 ? "#ff6f61" : "#ffb53c"); g.beginPath(); g.moveTo(x, y - 22 * z); g.quadraticCurveTo(x + 7 * z, y - 24 * z + w, x + 15 * z, (y - 17 * z) + w); g.quadraticCurveTo(x + 7 * z, y - 15 * z - w, x, y - 12 * z); g.fill(); }, z = c.wide ? 1 : 0.7;
       { const a = onTrail(c, 0.17); flag(a.x - 3, a.y, 1, z); } if (climb > 0.985 && n) flag(M.x + 7 * z, M.y + 2, 2, z * 1.25);
       if (climb > 0.985 && share === 1 && !top) { top = 1; if (!c.still) for (let i = 0; i < 4; i++) c.burst(M.x + (i - 1.5) * 26, M.y - 8 - (i % 2) * 14, ["#ffd34d", "#ff8fa8", "#8fd8ff", "#c6a4ff"], 22, "spark", 130); } if (share < 1) top = 0;
       { // the climber

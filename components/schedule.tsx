@@ -3,14 +3,15 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { rnd } from "@/lib/art";
 import { clock, mins, plural, say } from "@/lib/dates";
-import { hash, plansOn, type Item } from "@/lib/logic";
+import { placeOf, sunTimes } from "@/lib/almanac";
+import { cfg, hash, plansOn, type Item } from "@/lib/logic";
 import { now, save } from "@/lib/store";
 import { petals } from "@/lib/ui";
 import { editPlan } from "./dialogs";
 import { Check, Icon } from "./ui";
 
 const EDGE = ["#7fb2e6", "#f09a74", "#86ba8c", "#b394e0", "#eebb55"];
-const CARD = 184, PITCH = 64, TOP = 46, LAND = 96, PEAK = 14, NARROW = 780, DUSK = 18.5 * 60;
+const CARD = 184, PITCH = 64, TOP = 46, LAND = 96, PEAK = 14, NARROW = 780;
 
 const away = (m: number) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}`);
 const Tick = ({ p }: { p: Item }) => (
@@ -38,7 +39,7 @@ export default function Schedule() {
   const height = TOP + Math.max(2, rows.length) * PITCH + LAND, ground = height - 50;
   const arc = (m: number) => { const t = (x(m) / width - 0.5) * 2; return PEAK + t * t * (ground - PEAK - 26); };
   const path = Array.from({ length: 41 }, (_, i) => { const w = (i / 40) * width, t = (i / 40 - 0.5) * 2; return `${i ? "L" : "M"}${w.toFixed(1)} ${(PEAK + t * t * (ground - PEAK - 26)).toFixed(1)}`; }).join("");
-  const night = at >= DUSK || at < 5.5 * 60, moon = night ? at : 21 * 60;
+  const sun = placeOf(cfg().city) && sunTimes(d.getTime(), placeOf(cfg().city)!), night = !sun ? at >= 18.5 * 60 || at < 5.5 * 60 : sun.rise === null ? !sun.up : d.getTime() > sun.set || d.getTime() < sun.rise, moon = night ? at : 21 * 60;
 
   useEffect(() => {
     const o = new ResizeObserver(([e]) => setWidth(Math.max(NARROW, e.contentRect.width)));

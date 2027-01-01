@@ -135,7 +135,7 @@ test("the menu hides, stays hidden, and comes back; the scene button shows its w
 });
 
 test("every kind of fish visits the reef, a few at a time, and leaves again", () => {
-  (globalThis as any).Path2D ??= class {};
+  (globalThis as any).Path2D ??= class { constructor() { return new Proxy(this, { get: () => () => {} }); } };
   const g = new Proxy({}, { get: (_, k) => (k === "createLinearGradient" ? () => ({ addColorStop() {} }) : () => {}), set: () => true });
   const c: any = { g, t: 0, dt: 0.05, still: false, L: 0, R: 1000, w: 1000, T: 0, low: 150, wide: true }, v = guests(), met = new Set<string>();
   let most = 0, fewest = 9;

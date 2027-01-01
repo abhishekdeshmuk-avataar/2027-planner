@@ -9,8 +9,6 @@ import { pickScene } from "@/lib/theme";
 import Meadow from "./meadow";
 import { Art, Icon } from "./ui";
 
-export const partOf = (h: number) => (h < 5 || h >= 20 ? "night" : h < 11 ? "morning" : h < 17 ? "day" : "evening");
-
 function Painted({ id, habits }: { id: SceneId; habits: Habit[] }) {
   const ref = useRef<HTMLCanvasElement>(null), run = useRef<ReturnType<typeof startScene>>(null), key = JSON.stringify(habits);
   useEffect(() => { run.current = startScene(ref.current!, ref.current!.closest<HTMLElement>(".hero")!, id); return () => run.current?.stop(); }, [id]);

@@ -5,7 +5,8 @@ import { fmt, plural } from "@/lib/dates";
 import { cfg, did, hues, list, overall, visible, xp } from "@/lib/logic";
 import { now } from "@/lib/store";
 import { useFull, useIdle } from "@/lib/view";
-import Scene, { partOf, SceneButton } from "./scene";
+import { useSky } from "@/lib/sky";
+import Scene, { SceneButton } from "./scene";
 import { sceneOf } from "@/lib/scene-list";
 import { SoundButton } from "./sound";
 import { Icon } from "./ui";
@@ -17,7 +18,7 @@ export default function Hero() {
   const idle = useIdle(), [full, flip] = useFull();
   const [width, setWidth] = useState(1000);
   const [picked, setPicked] = useState<string | null>(null);
-  const h = new Date().getHours(), sky = picked ?? partOf(h), c = cfg(), habits = list("habits"), tone = hues(habits), x = xp(), days = overall().n;
+  const h = new Date().getHours(), real = useSky(), sky = picked ?? real, c = cfg(), habits = list("habits"), tone = hues(habits), x = xp(), days = overall().n;
   const todos = visible("daily"), all = habits.length + todos.length;
   const done = habits.filter((v) => did(v.id, now)).length + todos.filter((t) => t.done).length;
   useLayoutEffect(() => {
@@ -55,7 +56,7 @@ export default function Hero() {
           <SoundButton scene={scene} part={sky} />
         </div>
         <div className="sky" role="group" aria-label="See the view at another time of day">
-          {SKIES.map(([id, label, icon]) => <button key={id} aria-pressed={id === sky} aria-label={label} title={label} onClick={() => setPicked(id === partOf(h) ? null : id)}><Icon name={icon} /></button>)}
+          {SKIES.map(([id, label, icon]) => <button key={id} aria-pressed={id === sky} aria-label={label} title={label} onClick={() => setPicked(id === real ? null : id)}><Icon name={icon} /></button>)}
         </div>
         <div className="looks"><SceneButton /><button type="button" className="chip big" onClick={flip} aria-label={full ? "Leave full screen" : "Full screen"} data-tip={full ? "Leave full screen" : "Full screen"}><Icon name={full ? "small" : "large"} /></button></div>
       </div>

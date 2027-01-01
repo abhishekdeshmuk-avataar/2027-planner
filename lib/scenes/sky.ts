@@ -1,6 +1,7 @@
 import { rnd } from "../art";
-import { at, clamp, dot, down, fade, glow, H, lerp, mix, oval, TAU, wind, type Ctx, type G, type Scene } from "./kit";
-import { wet as weather } from "../weather";
+import { at, clamp, dot, down, fade, glow, H, lerp, mix, oval, TAU, type Ctx, type G, type Scene } from "./kit";
+import { wet as weather, wind, world } from "../weather";
+import { moonlight, phased } from "./air";
 import { onShore, starfish } from "./shore";
 import { shoreTales } from "./tales-a";
 
@@ -80,7 +81,7 @@ export function sky(): Scene {
   /** A shower that passes over: it gathers, falls for a while and clears. */
   const shower = (c: Ctx) => {
     const { g, t, dt } = c; if (c.still) return; if (t > rainAt) { rainTo = t + 18 + Math.random() * 14; rainAt = rainTo + 50 + Math.random() * 90; }
-    wet = clamp(wet + (t < rainTo ? 1 : -1) * dt / 4); if (wet < 0.01) return; weather.at = performance.now();
+    wet = clamp(wet + ((world.now ? 0 : t < rainTo) ? 1 : -1) * dt / 4); wet = Math.max(wet, c.rain ?? 0); if (wet < 0.01) return; weather.at = performance.now();
     g.strokeStyle = `rgba(232,242,255,${0.5 * wet})`; g.lineWidth = 0.8; for (let i = 0; i < 20; i++) { const s = t * 1.1 + i * 0.37, f = s % 1, j = Math.floor(s), q = Math.abs(Math.sin(i * 91.7 + j * 47.3) * 437.6) % 1, x = at(c, Math.abs(Math.sin(i * 12.9 + j * 78.2) * 437.5) % 1), y = EDGE + 6 + q * 54, k = (y - EDGE) / 60; g.globalAlpha = 1 - f; g.beginPath(); g.ellipse(x, y, (2 + f * 9) * (0.4 + k), (0.6 + f * 2.2) * (0.4 + k), 0, 0, TAU); g.stroke(); } g.globalAlpha = 1;
     g.strokeStyle = `rgba(214,228,250,${0.5 * wet})`; g.lineWidth = 0.9; g.lineCap = "round"; g.beginPath(); for (const [u, v, k] of drops) { const y = c.T - 20 + ((v * 400 + t * 360 * k) % (H - c.T + 40)), x = at(c, u) - (y - 190) * 0.13; g.moveTo(x, y); g.lineTo(x - 2 * k, y + 14 * k); } g.stroke();
   };
@@ -104,10 +105,10 @@ export function sky(): Scene {
       g.restore();
       for (let i = 0; i < 150; i++) { g.fillStyle = `rgba(255,255,255,${0.25 + q() * 0.55})`; dot(g, at(c, q()), c.T + (EDGE - 8 - c.T) * q(), 0.35 + q() * 0.6); }
       const [mx, my] = moon(c), R = 19;
-      glow(g, mx, my, 120, "#cfdcff", 0.4); glow(g, mx, my, 52, "#fff6de", 0.7);
+      const shine = moonlight(); glow(g, mx, my, 120, "#cfdcff", 0.4 * shine); glow(g, mx, my, 52, "#fff6de", 0.7 * shine);
       const v = g.createRadialGradient(mx - 6, my - 7, 2, mx, my, R * 1.15); v.addColorStop(0, "#fffdf3"); v.addColorStop(0.7, "#f3ead2"); v.addColorStop(1, "#cfc6bd");
-      g.fillStyle = v; dot(g, mx, my, R);
-      g.fillStyle = "rgba(170,160,160,.28)"; [[-6, -3, 4], [5, 5, 5], [6, -8, 2.6], [-3, 9, 2.4]].forEach(([x, y, k]) => dot(g, mx + x, my + y, k));
+      phased(g, mx, my, R, () => { g.fillStyle = v; dot(g, mx, my, R);
+      g.fillStyle = "rgba(170,160,160,.28)"; [[-6, -3, 4], [5, 5, 5], [6, -8, 2.6], [-3, 9, 2.4]].forEach(([x, y, k]) => dot(g, mx + x, my + y, k)); });
       // the open sea, a little brighter where it meets the sky
       g.fillStyle = down(g, EDGE, 345, W); g.fillRect(c.L, EDGE, c.w, H - EDGE);
       g.save(); g.beginPath(); g.rect(c.L, EDGE, c.w, H); g.clip(); glow(g, mx, EDGE + 14, 150, "#dfe6ff", 0.2); g.restore(); g.fillStyle = "rgba(225,238,255,.22)"; g.fillRect(c.L, EDGE - 0.4, c.w, 0.9);
@@ -187,8 +188,8 @@ export function sky(): Scene {
       g.fillStyle = "#7a3422"; g.beginPath(); g.moveTo(x - 1, y - 20); g.lineTo(x + 7, y + 2); g.lineTo(x - 8, y + 2); g.fill();
       const fx = x - 48; glow(g, fx, y - 2, 40 * f, "#ff9440", 0.75);
       g.strokeStyle = "#5a3a2e"; g.lineWidth = 2.6; g.beginPath(); g.moveTo(fx - 7, y + 3); g.lineTo(fx + 7, y); g.moveTo(fx + 7, y + 3); g.lineTo(fx - 7, y); g.stroke();
-      for (const [w, h, col, o] of [[6, 17, "#ff7a35", 0], [4, 12, "#ffb347", 1], [2.2, 7, "#fff0b0", 2]] as [number, number, string, number][]) { const b = Math.sin(t * 9 + o * 2) * 1.6; g.fillStyle = col; g.beginPath(); g.moveTo(fx - w, y); g.quadraticCurveTo(fx - w * 0.9, y - h * 0.5, fx + b, y - h * f * 1.1); g.quadraticCurveTo(fx + w * 0.9, y - h * 0.5, fx + w, y); g.fill(); }
-      for (let i = 0; i < 6; i++) { const a = (t * 0.45 + i / 6) % 1; g.fillStyle = `rgba(255,190,110,${1 - a})`; dot(g, fx + Math.sin(t * 2 + i * 3) * 6 * a, y - 14 - a * 46, 0.9); }
+      for (const [w, h, col, o] of [[6, 17, "#ff7a35", 0], [4, 12, "#ffb347", 1], [2.2, 7, "#fff0b0", 2]] as [number, number, string, number][]) { const b = Math.sin(t * 9 + o * 2) * 1.6 + wind(fx, t) * h * 0.55; g.fillStyle = col; g.beginPath(); g.moveTo(fx - w, y); g.quadraticCurveTo(fx - w * 0.9, y - h * 0.5, fx + b, y - h * f * 1.1); g.quadraticCurveTo(fx + w * 0.9, y - h * 0.5, fx + w, y); g.fill(); }
+      for (let i = 0; i < 6; i++) { const a = (t * 0.45 + i / 6) % 1; g.fillStyle = `rgba(255,190,110,${1 - a})`; dot(g, fx + Math.sin(t * 2 + i * 3) * 6 * a + wind(fx, t) * 34 * a, y - 14 - a * 46, 0.9); }
       shore(c, tale.now(0) ? "hermit" : tale.now(1) ? "crab" : ""); const dusk = c.part === "night" ? 0.3 : c.part === "evening" ? 0.22 : 0.14; tale.tell(c, "front", (v) => mix(v, "#27346b", dusk));
       shower(c);
     },

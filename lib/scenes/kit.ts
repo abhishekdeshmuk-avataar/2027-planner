@@ -1,4 +1,7 @@
 import { rnd } from "../art";
+import { wind } from "../weather";
+import { moonlight, phased } from "./air";
+export { wind };
 
 /** Shared by the painted scenes. Everything is drawn in the landscape's own units: 380 tall, standing on the bottom edge. */
 export const TAU = Math.PI * 2, H = 380;
@@ -12,6 +15,7 @@ export type Ctx = {
   low: number; wide: boolean; // where your name ends, and whether there is room beside it
   mouse: { x: number; y: number; push: number };
   spots: { x: number; y: number; r: number }[]; // where each habit stands, for hovering and tapping
+  rain?: number; snow?: number; // what is falling, 0 to 1
   pop: number[]; hover: number; // 1 just after a habit is tapped, falling to 0; and the one under the pointer
   burst: (x: number, y: number, colors: string[], n: number, kind: Bit["kind"], speed?: number) => void;
 };
@@ -128,7 +132,7 @@ export function rays(g: G, x: number, y: number, r: number, len: number, color: 
   g.fill();
 }
 export function orb(g: G, x: number, y: number, r: number, light: string, color: string) { const v = g.createRadialGradient(x - r * 0.3, y - r * 0.35, r * 0.1, x, y, r); v.addColorStop(0, light); v.addColorStop(1, color); g.fillStyle = v; dot(g, x, y, r); }
-export function moonAt(g: G, x: number, y: number, r: number) { glow(g, x, y, r * 5.4, "#cfdcff", 0.42); glow(g, x, y, r * 2.3, "#fff6de", 0.75); orb(g, x, y, r, "#fffef6", "#ead9b8"); g.fillStyle = "rgba(170,150,140,.24)"; for (const [a, b, k] of [[-0.32, -0.2, 0.22], [0.3, 0.28, 0.27], [0.32, -0.42, 0.14], [-0.16, 0.5, 0.13], [-0.55, 0.22, 0.1]]) dot(g, x + a * r, y + b * r, k * r); }
+export function moonAt(g: G, x: number, y: number, r: number) { const shine = moonlight(); glow(g, x, y, r * 5.4, "#cfdcff", 0.42 * shine); glow(g, x, y, r * 2.3, "#fff6de", 0.75 * shine); phased(g, x, y, r, () => { orb(g, x, y, r, "#fffef6", "#ead9b8"); g.fillStyle = "rgba(170,150,140,.24)"; for (const [a, b, k] of [[-0.32, -0.2, 0.22], [0.3, 0.28, 0.27], [0.32, -0.42, 0.14], [-0.16, 0.5, 0.13], [-0.55, 0.22, 0.1]]) dot(g, x + a * r, y + b * r, k * r); }); }
 const PUFF = typeof Path2D === "undefined" ? null : new Path2D("M22 72a21 21 0 0 1-2-42 24 24 0 0 1 35-12 38 38 0 0 1 68-1 25 25 0 0 1 34 17 19.500 19.500 0 0 1 8 38z");
 export function cloud(g: G, x: number, y: number, s: number, top: string, base: string, a = 1) { g.save(); g.globalAlpha = a; g.translate(x, y); g.scale(s, s); g.fillStyle = down(g, 4, 72, [top, base]); g.fill(PUFF!); g.restore(); }
 /** A mountain with a sunny side, a shaded side and snow that runs down the gullies. */
@@ -142,7 +146,6 @@ export function peak(g: G, x: number, base: number, w: number, h: number, seed: 
   edge(1, snowDark); edge(-1, snow);
   g.restore();
 }
-export const wind = (x: number, t: number) => 0.26 * Math.sin(t * 1.1 - x * 0.009) + 0.13 * Math.sin(t * 2.7 - x * 0.031 + 1.3) + 0.6 * Math.max(0, Math.sin(t * 0.42 - x * 0.0032)) ** 4;
 type Row = { y: (x: number) => number; gap: number; h: [number, number]; n: number; thick?: (x: number) => number; tips?: string[]; bloom?: number }; // bloom: the share of tufts that flower
 /** Rows of living blades: grass, sea grass or reeds. They lean in the current and bend away from the pointer. */
 export function turf(seed: number, rows: Row[]) {

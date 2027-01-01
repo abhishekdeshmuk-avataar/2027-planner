@@ -1,3 +1,4 @@
+import { gust, wind } from "../weather";
 import { rnd } from "../art";
 import { at, boing, clamp, cloud, dot, down, fade, glow, H, mix, moonAt, oval, rays, TAU, type Ctx, type G, type Item, type Part, type Scene } from "./kit";
 import { desertTales, type Sands } from "./tales-b";
@@ -32,7 +33,7 @@ function palm(g: G, x: number, y: number, s: number, lean: number, t: number, m:
   const X = x + lean * s * 0.34, Y = y - s; g.lineCap = "round";
   for (let i = 0; i < 9; i++) { const f = i / 9, e = (i + 1) / 9, q = (v: number) => [x + lean * s * 0.34 * v * v, y - s * v]; const [a, b] = q(f), [c, d] = q(e); g.strokeStyle = m(i % 2 ? "#8c6141" : "#a3744d"); g.lineWidth = s * (0.085 - f * 0.038); g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.stroke(); }
   for (let i = 0; i < 9; i++) {
-    const a = -2.95 + (i / 8) * 2.75, sway = Math.sin(t * 1.1 + i * 0.8) * 0.045, l = s * (0.5 + (i % 3) * 0.05), ex = X + Math.cos(a + sway) * l, ey = Y + Math.sin(a + sway) * l * 0.62 + l * 0.3, mx = X + Math.cos(a) * l * 0.55, my = Y + Math.sin(a) * l * 0.85 - l * 0.08;
+    const a = -2.95 + (i / 8) * 2.75, sway = Math.sin(t * 1.1 + i * 0.8) * 0.045 + wind(x, t) * 0.13, l = s * (0.5 + (i % 3) * 0.05), ex = X + Math.cos(a + sway) * l, ey = Y + Math.sin(a + sway) * l * 0.62 + l * 0.3, mx = X + Math.cos(a) * l * 0.55, my = Y + Math.sin(a) * l * 0.85 - l * 0.08;
     g.fillStyle = m(["#3f8f5a", "#57a765", "#2f7a50"][i % 3]); g.beginPath(); g.moveTo(X, Y); g.quadraticCurveTo(mx, my - l * 0.09, ex, ey);
     for (let j = 4; j > 0; j--) { const f = j / 5, bx = (1 - f) ** 2 * X + 2 * f * (1 - f) * mx + f * f * ex, by = (1 - f) ** 2 * Y + 2 * f * (1 - f) * my + f * f * ey; g.lineTo(bx, by + l * 0.17 * (1 - Math.abs(f - 0.5))); g.lineTo(bx - (ex - X) * 0.04, by + l * 0.02); } g.fill();
   }
@@ -171,7 +172,7 @@ export function desert(): Scene {
       const o = pond(c); g.save(); g.beginPath(); g.ellipse(o.x, o.y + 1, o.w * 0.94, 7.5, 0, 0, TAU); g.clip(); g.strokeStyle = fade("#ffffff", night ? 0.3 : 0.55); g.lineWidth = 0.9; for (let i = 0; i < 9; i++) { const x = o.x - o.w + ((i * 47 + t * 5) % (o.w * 2)), y = o.y - 4 + (i % 5) * 2.400, w = 6 + 4 * Math.sin(t * 1.3 + i); g.beginPath(); g.moveTo(x - w, y); g.lineTo(x + w, y); g.stroke(); } g.restore();
       palm(g, o.x - o.w * 0.72, o.y - 3, c.wide ? 66 : 52, -0.5, t, m); palm(g, o.x + o.w * 0.66, o.y - 2, c.wide ? 84 : 62, 0.45, t + 2, m); palm(g, o.x + o.w * 0.9, o.y + 2, c.wide ? 54 : 42, 0.8, t + 4, m);
       // sand on the wind
-      for (const d of dust) { const x = c.L - 40 + ((d.u + t * d.v) % 1) * (c.w + 80), y = d.y + Math.sin(t * 0.8 + d.p) * 4, a = 0.34 * Math.sin(t * 0.7 + d.p) ** 2, v = g.createLinearGradient(x - d.l, 0, x + d.l, 0); v.addColorStop(0, fade("#fff3da", 0)); v.addColorStop(0.6, fade("#fff3da", a * (night ? 0.4 : 1))); v.addColorStop(1, fade("#fff3da", 0)); g.strokeStyle = v; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x - d.l, y + 1); g.quadraticCurveTo(x, y - 2, x + d.l, y); g.stroke(); }
+      for (const d of dust) { const x = c.L - 40 + ((d.u + t * d.v) % 1) * (c.w + 80), y = d.y + Math.sin(t * 0.8 + d.p) * 4, a = 0.34 * Math.sin(t * 0.7 + d.p) ** 2 + gust(x, t) * 0.3, v = g.createLinearGradient(x - d.l, 0, x + d.l, 0); v.addColorStop(0, fade("#fff3da", 0)); v.addColorStop(0.6, fade("#fff3da", a * (night ? 0.4 : 1))); v.addColorStop(1, fade("#fff3da", 0)); g.strokeStyle = v; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x - d.l, y + 1); g.quadraticCurveTo(x, y - 2, x + d.l, y); g.stroke(); }
       life.mid(c);
       // your habits
       const n = c.items.length, room = (c.w * 0.95) / Math.max(1, n), z = Math.min(1.02, room / 62);

@@ -1,7 +1,9 @@
 import { rnd } from "./art";
 import { covered, mix as blend, nameTag, type Ctx, type Part } from "./scenes/kit";
 import { meadowTales } from "./scenes/tales-a";
-import { inMeadow } from "./scenes/visits";
+import { air as airOf } from "./scenes/air";
+import { dimples, gloom, inMeadow, rain } from "./scenes/visits";
+import { season, wind } from "./weather";
 import { calm } from "./ui";
 
 /** Everything in the landscape that lives: grass in the wind, birds, butterflies, chimney smoke, light on the water.
@@ -15,8 +17,6 @@ function hill(x: number) {
   for (let i = 0; i < 14; i++) { const m = (lo + hi) / 2; bez(xs[0], xs[1], xs[2], xs[3], m) < x ? (lo = m) : (hi = m); }
   return bez(ys[0], ys[1], ys[2], ys[3], lo);
 }
-/** Steady breeze, a ripple, and now and then a gust that rolls from left to right. */
-const wind = (x: number, t: number) => 0.26 * Math.sin(t * 1.1 - x * 0.009) + 0.13 * Math.sin(t * 2.7 - x * 0.031 + 1.3) + 0.75 * Math.max(0, Math.sin(t * 0.42 - x * 0.0032)) ** 4;
 const mix = (c: number[], to: number, k: number) => `rgb(${c.map((v) => Math.round(v + (to - v) * k)).join(",")})`;
 
 type Blade = { x: number; y: number; h: number; w: number; lean: number; soft: number; bud: string | null };
@@ -42,8 +42,8 @@ export function startMeadow(canvas: HTMLCanvasElement, hero: HTMLElement) {
   let k = 1, ox = 0, oy = 0, left = 0, right = W, raf = 0, last = 0, t = 40, seen = true, tint: string[] = [], frame = 0, low = 165;
   const mouse = { x: -999, y: -999, push: 0 };
   // ---- visitors and weather: the deer and the rainbow are painted behind the flowers, on a canvas of their own
-  const far = hero.querySelector<HTMLCanvasElement>("canvas.behind"), life = inMeadow(hill), tale = meadowTales(hill); let used = false;
-  const seenBy = (on: CanvasRenderingContext2D, dt: number): Ctx => ({ g: on, t, dt, still, part: (part() ?? "day") as Part, items: [], L: left, R: right, T: Math.max(0, -oy / k), w: right - left, low: low - 16, wide: right - left > 600, mouse, spots: [], pop: [], hover: -1, burst() {} });
+  const far = hero.querySelector<HTMLCanvasElement>("canvas.behind"), life = inMeadow(hill), skies = airOf("meadow", rain, gloom, dimples, wind), fall = { rain: 0, snow: 0 }, tale = meadowTales(hill); let used = false;
+  const seenBy = (on: CanvasRenderingContext2D, dt: number): Ctx => ({ g: on, t, dt, still, part: (part() ?? "day") as Part, items: [], L: left, R: right, T: Math.max(0, -oy / k), w: right - left, low: low - 16, wide: right - left > 600, mouse, spots: [], pop: [], hover: -1, rain: fall.rain, snow: fall.snow, burst() {} });
   const behind = (dt: number) => {
     const q = far?.getContext("2d"); if (!q) return;
     if (used) { q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, far!.width, far!.height); }
@@ -82,6 +82,7 @@ export function startMeadow(canvas: HTMLCanvasElement, hero: HTMLElement) {
   };
   const paint = () => {
     const c = (getComputedStyle(hero.querySelector(".l4")!).fill.match(/[\d.]+/g) ?? ["90", "140", "100"]).slice(0, 3).map(Number);
+    if (season() === "autumn") { const gold = part() === "night" ? [92, 80, 98] : part() === "evening" ? [170, 104, 78] : [214, 168, 78]; c.forEach((v, i) => (c[i] = v + (gold[i] - v) * 0.5)); } // dry grass
     tint = [mix(c, 0, 0.03), mix(c, 255, 0.2), mix(c, 0, 0.18), mix(c, 0, 0.3)];
   };
   const part = () => hero.dataset.t;
@@ -221,11 +222,12 @@ export function startMeadow(canvas: HTMLCanvasElement, hero: HTMLElement) {
     g.fillStyle = part() === "evening" ? "#ffe6b8" : "#fff";
     for (const l of glints) { g.globalAlpha = 0.1 + 0.5 * Math.max(0, Math.sin(t * 1.4 + l.p)); g.beginPath(); g.ellipse(l.x + Math.sin(t * 0.5 + l.p) * 5, l.y, (l.w / 2) * (0.7 + 0.3 * Math.sin(t * 0.9 + l.p)), 0.8, 0, 0, TAU); g.fill(); }
     g.fillStyle = part() === "night" ? "#b9b0dd" : "#fff";
-    for (let i = 0; i < 6; i++) { const a = ((t * 0.16 + i / 6) % 1), e = wind(760, t - a * 2); g.globalAlpha = 0.5 * Math.min(1, a * 7) * (1 - a); g.beginPath(); g.arc(757 + a * 20 + e * a * 26 + Math.sin(t + i * 2) * 2 * a, 202 - a * 52, 2.4 + a * 7, 0, TAU); g.fill(); }
+    for (let i = 0; i < 6; i++) { const a = ((t * 0.16 + i / 6) % 1), e = wind(757, t - a * 1.2) * 2.4; g.globalAlpha = 0.5 * Math.min(1, a * 7) * (1 - a); g.beginPath(); g.arc(757 + a * 20 + e * a * 26 + Math.sin(t + i * 2) * 2 * a, 202 - a * 52, 2.4 + a * 7, 0, TAU); g.fill(); }
     if (part() !== "night") for (const s of seeds) { const x = left + ((s.x + t * (9 + s.s * 6)) % (right - left)), y = s.y + Math.sin(t * 0.8 + s.p) * 12; g.globalAlpha = 0.65; g.beginPath(); g.arc(x, y, s.s, 0, TAU); g.fill(); }
     g.globalAlpha = 1;
   };
 
+  const lean = () => { if (frame % 2) return; for (const e of hero.querySelectorAll<SVGGElement>(".sway")) { const x = +(e.parentElement?.getAttribute("transform")?.match(/-?[\d.]+/)?.[0] ?? 500), a = (wind(x, t) + gust(x)) * 9; e.style.rotate = `${a.toFixed(1)}deg`; } hero.querySelectorAll<HTMLElement>(".lan").forEach((e, i) => { e.style.rotate = `${(wind(300 + i * 130, t) * 11).toFixed(1)}deg`; }); }; // your flowers and the sky lanterns lean with the grass
   const draw = (dt: number) => {
     if (frame++ % 10 === 0 || still) paint(); // the hill changes colour with the hour and the theme
     g.setTransform(1, 0, 0, 1, 0, 0);
@@ -234,9 +236,9 @@ export function startMeadow(canvas: HTMLCanvasElement, hero: HTMLElement) {
     mouse.push *= Math.exp(-dt * 1.2);
     birds();
     air();
-    if (!still) behind(dt);
+    if (!still) { const c = seenBy(g, dt); skies.step(c); fall.rain = c.rain ?? 0; fall.snow = c.snow ?? 0; behind(dt); lean(); }
     layers.forEach((l, i) => { if (i === 2 && !still) { const c = seenBy(g, dt); life.among(c); tale.tell(c, "among", (v) => (c.part === "night" ? blend(v, "#1f2a5a", 0.5) : c.part === "evening" ? blend(v, "#7a3f6a", 0.22) : v)); } grass(l, tint[i]); });
-    if (!still) { seedlings(dt); butterflies(dt); life.front(seenBy(g, dt)); }
+    if (!still) { seedlings(dt); butterflies(dt); const c = seenBy(g, dt); life.front(c); skies.front(c); }
     label(dt);
   };
   const loop = (now: number) => {

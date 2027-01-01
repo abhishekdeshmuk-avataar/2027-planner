@@ -6,7 +6,8 @@ import { openDialog, toast } from "@/lib/ui";
 import { erase, photoUrl, upload } from "@/lib/photos";
 import { sceneOf } from "@/lib/scene-list";
 import Garland from "./garland";
-import Scene, { partOf, SceneButton } from "./scene";
+import { useSky } from "@/lib/sky";
+import Scene, { SceneButton } from "./scene";
 import { Field, FormDialog, Icon } from "./ui";
 
 const clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
@@ -31,6 +32,7 @@ function gap(board: HTMLElement, w: number, tall: number) {
 
 type Hold = { id: string; how: "move" | "size" | "tilt"; x: number; y: number; cx: number; cy: number; from: Item; on: boolean; now: { x?: number; y?: number; w?: number; tilt?: number } };
 export default function Vision() {
+  const light = useSky();
   useStore();
   const board = useRef<HTMLDivElement>(null), file = useRef<HTMLInputElement>(null);
   const [picked, setPicked] = useState<string | null>(null), [hold, setHold] = useState<Hold | null>(null);
@@ -97,7 +99,7 @@ export default function Vision() {
 
   return (
     <>
-      <div className="hero banner" data-t={partOf(new Date().getHours())} data-scene={scene}>
+      <div className="hero banner" data-t={light} data-scene={scene}>
         <Scene id={scene} />
         <div className="hello"><p>Vision board</p><h1>The life you’re building</h1>
           <div className="row"><button className="btn alt" onClick={() => write()}><Icon name="words" />Words</button><button className="btn" onClick={() => file.current!.click()}><Icon name="vision" />Photos</button></div>

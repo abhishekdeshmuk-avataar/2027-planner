@@ -10,6 +10,9 @@ import { savanna } from "./scenes/savanna";
 import { trees } from "./scenes/trees";
 import { jungle } from "./scenes/jungle";
 import { festival } from "./scenes/festival";
+import { air } from "./scenes/air";
+import { dimples, gloom, rain } from "./scenes/visits";
+import { wind } from "./weather";
 import { calm } from "./ui";
 
 const MAKE: Record<string, () => Scene> = { reef, sky, koi, village, peaks, fuji, desert, savanna, trees, jungle, festival };
@@ -20,6 +23,7 @@ export type Habit = { name: string; c: string; d: string; l: string; on: boolean
 export function startScene(canvas: HTMLCanvasElement, hero: HTMLElement, id: string) {
   const g = canvas.getContext("2d")!, still = calm(), scene = MAKE[id](), bg = document.createElement("canvas"), old = document.createElement("canvas");
   const c: Ctx = { g, t: 60, dt: 0, still, part: "day", items: [], L: 0, R: W, T: 0, w: W, low: 150, wide: true, mouse: { x: -999, y: -999, push: 0 }, spots: [], pop: [], hover: -1, burst: () => {} };
+  const sky = air(id, rain, gloom, dimples, wind);
   let bits: Bit[] = [], tag = { i: -1, a: 0, until: 0 };
   c.burst = (x, y, colors, n, kind, speed = 70) => {
     for (let i = 0; i < n && bits.length < 420; i++) { const a = Math.random() * TAU, v = speed * (0.35 + Math.random() * 0.75); bits.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - (kind === "snow" ? speed * 0.5 : 0), age: 0, life: (kind === "bubble" ? 2.4 : kind === "petal" ? 2.6 : 1.1) * (0.6 + Math.random() * 0.6), r: 1 + Math.random() * (kind === "bubble" ? 3.4 : 1.8), color: colors[i % colors.length], kind, p: Math.random() * TAU }); }
@@ -71,7 +75,7 @@ export function startScene(canvas: HTMLCanvasElement, hero: HTMLElement, id: str
     g.drawImage(bg, 0, 0);
     if (swap > 0) { g.globalAlpha = swap; g.drawImage(old, 0, 0); g.globalAlpha = 1; swap -= c.dt / 1.1; }
     g.setTransform(k, 0, 0, k, ox, oy);
-    scene.live(c);
+    sky.step(c); scene.live(c); sky.front(c);
     flecks(); label();
   };
   const size = () => {

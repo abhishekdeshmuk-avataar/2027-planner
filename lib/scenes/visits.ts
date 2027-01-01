@@ -2,7 +2,7 @@ import { balloon, bear, cat, deer, duck, eagle, finery, fox, gift, goat, heron, 
 import { at, clamp, cloud, dot, down, fade, glow, H, lerp, mix, oval, TAU, type Ctx, type G, type Part } from "./kit";
 import type { M } from "./parts";
 import { near as close, stage } from "./story";
-import { wet as weather } from "../weather";
+import { wet as weather, world } from "../weather";
 
 /** What happens by itself in a scene: something small often, something big now and then, and a change in the weather.
     Times are in seconds. Nothing here runs in calm mode. */
@@ -32,6 +32,18 @@ function spell(len: Range, after: Range = [0, 0], when: (c: Ctx) => boolean = ()
   };
 }
 
+/** A shower. With a city set, only real rain counts, and a rainbow may follow when it stops. Without one they come by chance. */
+function shower(len: Range, after?: Range) {
+  const own = spell(len, after); let was = 0, bow = -1;
+  return (c: Ctx): [number, number] => {
+    if (c.still) return NONE;
+    const real = Math.max(c.rain ?? 0, 0), [a, b] = world.now ? NONE : own(c);
+    if (after && was > 0.02 && real <= 0.02) bow = 0; was = real;
+    if (bow >= 0 && (bow += c.dt) > 18) bow = -1;
+    return [Math.max(a, real), Math.max(b, bow < 0 ? 0 : ease(clamp(bow / 5) * clamp((18 - bow) / 5)))];
+  };
+}
+
 /** A walk from one side to the other with a stop on the way. `hold` seconds of standing, `at` how far along. The legs turn with the ground it covers. */
 type Walk = { speed: number; hold: number; out: number; step: number };
 const walkTime = (w: Walk) => (c: Ctx) => (c.w + w.out * 2) / (w.speed * (c.wide ? 1 : 0.75)) + w.hold;
@@ -46,11 +58,11 @@ export const gapAt = (c: Ctx, r: number) => { const s = c.spots; if (s.length < 
 const soft = (c: Ctx, x: number, y: number, w: number, h: number, color: string, a: number) => { const g = c.g; g.save(); g.translate(x, y); g.scale(w / h, 1); glow(g, 0, 0, h, color, a); g.restore(); };
 const frac = (x: number) => x - Math.floor(x), noise = (i: number, k = 1) => frac(Math.sin(i * 12.9898 * k + k * 4.1) * 43758.5453);
 
-function rain(c: Ctx, a: number, color: string, n = 120, lean = 0.13, from = c.T) { if (a < 0.01) return; weather.at = performance.now(); const { g, t } = c; g.strokeStyle = color; g.globalAlpha = a; g.lineWidth = 0.9; g.lineCap = "round"; g.beginPath(); for (let i = 0; i < n; i++) { const k = 0.7 + noise(i) * 0.6, y = from - 20 + ((noise(i, 2) * 400 + t * 360 * k) % (H - from + 40)), x = at(c, noise(i, 3) * 1.1) - (y - 190) * lean; g.moveTo(x, y); g.lineTo(x - lean * 15 * k, y + 14 * k); } g.stroke(); g.globalAlpha = 1; }
-function dimples(c: Ctx, a: number, y0: number, y1: number, n: number, color: string, flat = 0.3, x0 = c.L, w = c.w) { if (a < 0.01) return; const { g, t } = c; g.strokeStyle = color; g.lineWidth = 0.9; for (let i = 0; i < n; i++) { const s = t * 1.2 + i * 0.37, f = s % 1, j = Math.floor(s), k = 2 + f * 9; g.globalAlpha = a * (1 - f); g.beginPath(); g.ellipse(x0 + noise(i * 31 + j, 1) * w, y0 + noise(i * 17 + j, 2) * (y1 - y0), k, k * flat, 0, 0, TAU); g.stroke(); } g.globalAlpha = 1; }
+export function rain(c: Ctx, a: number, color: string, n = 120, lean = 0.13, from = c.T) { if (a < 0.01) return; weather.at = performance.now(); const { g, t } = c; g.strokeStyle = color; g.globalAlpha = a; g.lineWidth = 0.9; g.lineCap = "round"; g.beginPath(); for (let i = 0; i < n; i++) { const k = 0.7 + noise(i) * 0.6, y = from - 20 + ((noise(i, 2) * 400 + t * 360 * k) % (H - from + 40)), x = at(c, noise(i, 3) * 1.1) - (y - 190) * lean; g.moveTo(x, y); g.lineTo(x - lean * 15 * k, y + 14 * k); } g.stroke(); g.globalAlpha = 1; }
+export function dimples(c: Ctx, a: number, y0: number, y1: number, n: number, color: string, flat = 0.3, x0 = c.L, w = c.w) { if (a < 0.01) return; const { g, t } = c; g.strokeStyle = color; g.lineWidth = 0.9; for (let i = 0; i < n; i++) { const s = t * 1.2 + i * 0.37, f = s % 1, j = Math.floor(s), k = 2 + f * 9; g.globalAlpha = a * (1 - f); g.beginPath(); g.ellipse(x0 + noise(i * 31 + j, 1) * w, y0 + noise(i * 17 + j, 2) * (y1 - y0), k, k * flat, 0, 0, TAU); g.stroke(); } g.globalAlpha = 1; }
 const BOW = ["#ff7a7a", "#ffb35c", "#ffe873", "#86e29a", "#78b8ff", "#b794f6"];
 function rainbow(c: Ctx, a: number, x: number, y: number, r: number, w: number) { if (a < 0.01) return; const { g } = c; g.save(); g.lineWidth = w + 0.6; BOW.forEach((k, i) => { const v = g.createLinearGradient(0, y - r, 0, y); v.addColorStop(0, fade(k, a)); v.addColorStop(0.6, fade(k, a * 0.7)); v.addColorStop(1, fade(k, 0)); g.strokeStyle = v; g.beginPath(); g.arc(x, y, r - i * w, Math.PI, 0); g.stroke(); }); g.restore(); }
-const gloom = (c: Ctx, a: number, color: string, to: number) => { if (a < 0.01) return; const { g, t } = c; g.fillStyle = down(g, c.T, to, [fade(color, 0.5 * a), fade(color, 0.22 * a), fade(color, 0)]); g.fillRect(c.L, c.T, c.w, to - c.T); for (let i = 0; i < 8; i++) soft(c, at(c, ((i * 0.618 + t * 0.005) % 1.3) - 0.15), c.T + 8 + ((i * 29) % 44), 170, 34, "#c3cde0", 0.5 * a); };
+export const gloom = (c: Ctx, a: number, color: string, to: number) => { if (a < 0.01) return; const { g, t } = c; g.fillStyle = down(g, c.T, to, [fade(color, 0.5 * a), fade(color, 0.22 * a), fade(color, 0)]); g.fillRect(c.L, c.T, c.w, to - c.T); for (let i = 0; i < 8; i++) soft(c, at(c, ((i * 0.618 + t * 0.005) % 1.3) - 0.15), c.T + 8 + ((i * 29) % 44), 170, 34, "#c3cde0", 0.5 * a); };
 
 /** Meadow. `hill` is the line of the front hill; everything but the rabbit goes behind the flowers. */
 export function inMeadow(hill: (x: number) => number) {
@@ -61,7 +73,7 @@ export function inMeadow(hill: (x: number) => number) {
     const far = c.w + 80, a = 0.3 + v.r * 0.3, hold = 5 / v.life, p = v.f < a ? v.f : v.f < a + hold ? a : v.f - hold, d = (p / (1 - hold)) * far, n = d / 34, h = frac(n), busy = v.f < a || v.f > a + hold, up = busy ? Math.sin(clamp(h / 0.75) * Math.PI) : 0, x = v.dir > 0 ? c.L - 40 + (Math.floor(n) + clamp(h / 0.75)) * 34 : c.R + 40 - (Math.floor(n) + clamp(h / 0.75)) * 34, y = cap(x) + 30;
     const k = c.wide ? 0.92 : 0.76; c.g.fillStyle = "rgba(20,50,40,.2)"; oval(c.g, x, y + 0.5, 12 * k, 2); stand(c, x, y - up * 13 * k, k, v.dir, (g) => rabbit(g, up, c.t, look(c.part)), 0);
   });
-  const sky = spell([16, 24], [14, 20]); let wet: [number, number] = NONE;
+  const sky = shower([16, 24], [14, 20]); let wet: [number, number] = NONE;
   return {
     behind(c: Ctx) { wet = sky(c); gloom(c, wet[0] * (c.part === "night" ? 0.5 : 1), c.part === "night" ? "#141a40" : "#5f6f92", 250); if (c.part !== "night") { c.g.save(); c.g.beginPath(); c.g.moveTo(c.L, 0); for (let x = c.L; x <= c.R + 8; x += 8) c.g.lineTo(x, cap(x)); c.g.lineTo(c.R, 0); c.g.clip(); rainbow(c, wet[1] * 0.62, at(c, c.wide ? 0.6 : 0.55), 268, c.wide ? 190 : 118, c.wide ? 6 : 4); c.g.restore(); } return big(c) || wet[0] > 0.001 || wet[1] > 0.001; },
     among: small,
@@ -91,7 +103,7 @@ export function inKoi() {
     if (air < 0.25) { const q = 1 - air * 4; g.strokeStyle = `rgba(255,255,255,${0.5 * q})`; g.lineWidth = 1; for (let i = 0; i < 2; i++) { const f = frac(t * 0.4 + i / 2); g.globalAlpha = q * (1 - f); g.beginPath(); g.ellipse(x, y0, 6 + f * 24, 2 + f * 8, 0, 0, TAU); g.stroke(); } g.globalAlpha = 1; g.fillStyle = `rgba(8,50,70,${0.24 * q})`; oval(g, x + 6, y0 + 4, 20 * k, 5 * k); } else { g.fillStyle = "rgba(8,50,70,.14)"; oval(g, x + 14, y + 74, 26 * k, 6 * k); }
     g.translate(x, y); g.scale(v.dir * k, k); heron(g, t, clamp(air * 5), dip, water(c));
   });
-  const sky = spell([18, 28]); let wet = 0;
+  const sky = shower([18, 28]); let wet = 0;
   return { back(c: Ctx) { wet = sky(c)[0]; if (wet > 0.01) { c.g.fillStyle = fade("#1f4a68", 0.2 * wet); c.g.fillRect(c.L, c.T, c.w, H - c.T); } dimples(c, wet * 0.8, Math.max(c.T, 20), H - 8, c.wide ? 46 : 22, "#ffffff", 0.62); big(c); }, mid: small, front(c: Ctx) { rain(c, wet * 0.5, "#f2fbff", c.wide ? 100 : 46, 0.1); } };
 }
 
@@ -107,7 +119,7 @@ export function inVillage() {
   return { far: () => 1 - near, back(c: Ctx) { storm = sky(c); near = clamp(near + (santa ? 1 : -1) * c.dt * 1.2); const a = storm[1] * (c.part === "night" ? 1 : c.part === "evening" ? 0.55 : 0); if (a > 0.01) { const { g, t } = c, base = 196; g.save(); g.beginPath(); g.rect(c.L, c.T, c.w, base - c.T + 20); g.clip(); g.globalCompositeOperation = "lighter"; const tall = base - c.T, px = g.getTransform().a, step = Math.max(1, Math.round(4 * px)) / px; // whole pixels, so the columns meet without a seam
        for (let b = 0; b < 2; b++) { const v = g.createLinearGradient(0, base, 0, base - tall); [["#59f2b0", 0], ["#4de0b4", 0.5], ["#5c9cff", 0.24], [b ? "#c77bff" : "#8a7bff", 0]].forEach(([k, o], i) => v.addColorStop([0, 0.16, 0.6, 1][i], fade(k as string, o as number))); g.fillStyle = v; for (let x = c.L; x < c.R; x += step) { const u = (x - c.L) / 1000, y = Math.sin(u * 5 + t * 0.17 + b * 2) * 20 + Math.sin(u * 12 - t * 0.24 + b) * 8 - b * 16, s = 0.5 + 0.5 * Math.sin(u * 6 - t * 0.22 + b * 2.4); g.globalAlpha = a * (0.25 + 0.6 * s) * (0.8 + 0.2 * Math.sin(u * 60 + t)); g.save(); g.translate(0, y); g.fillRect(x, c.T - 30, step, tall + 30); g.restore(); } } g.restore(); } },
     sky(c: Ctx) { santa = big(c); }, among: small,
-    front(c: Ctx) { const a = storm[0]; if (a < 0.01) return; const { g, t } = c; g.fillStyle = fade(c.part === "night" ? "#9fb6d8" : "#ffffff", 0.17 * a); g.fillRect(c.L, c.T, c.w, H - c.T); g.fillStyle = "#fff"; for (let i = 0; i < (c.wide ? 190 : 90); i++) { const k = 0.6 + noise(i) * 1.3, y = c.T - 8 + ((noise(i, 2) * 400 + t * 74 * k) % (H - c.T + 16)), x = c.L + ((((noise(i, 3) * c.w - t * 46 * k + Math.sin(t + i) * 9) % c.w) + c.w) % c.w); g.globalAlpha = a * (0.5 + 0.45 * noise(i, 4)); dot(g, x, y, k * 1.45); } g.globalAlpha = 1; } };
+    front(c: Ctx) { const a = Math.max(storm[0], c.rain ?? 0, c.snow ?? 0); if (a < 0.01) return; const { g, t } = c; g.fillStyle = fade(c.part === "night" ? "#9fb6d8" : "#ffffff", 0.17 * a); g.fillRect(c.L, c.T, c.w, H - c.T); g.fillStyle = "#fff"; for (let i = 0; i < (c.wide ? 190 : 90); i++) { const k = 0.6 + noise(i) * 1.3, y = c.T - 8 + ((noise(i, 2) * 400 + t * 74 * k) % (H - c.T + 16)), x = c.L + ((((noise(i, 3) * c.w - t * 46 * k + Math.sin(t + i) * 9) % c.w) + c.w) % c.w); g.globalAlpha = a * (0.5 + 0.45 * noise(i, 4)); dot(g, x, y, k * 1.45); } g.globalAlpha = 1; } };
 }
 
 const LEDGE = [[-0.64, 0.87], [-0.56, 0.72], [-0.5, 0.62], [-0.42, 0.565], [-0.36, 0.52], [-0.29, 0.43], [-0.22, 0.34]];
@@ -174,6 +186,6 @@ export function inSavanna(near: (x: number) => number) {
 export function inJungle(bank: (x: number) => number) {
   let tone: M = (x) => x, pool = { x: 500, w: 62 }; const small = comes("small", (c) => (c.w + 160) / 84, (c, v) => { const { g, t } = c, k = c.wide ? 0.86 : 0.66; for (let i = 0; i < 2; i++) { const d = v.f * (c.w + 160) - i * 62 * k, x = v.dir > 0 ? c.L - 40 + d : c.R + 40 - d, y = (c.wide ? 222 : c.low + 74) + v.r * 20 + Math.sin(d * 0.016 + i * 0.5) * 13 + i * 12; g.save(); g.translate(x, y); g.scale(v.dir * k * (i ? 0.88 : 1), k * (i ? 0.88 : 1)); toucan(g, t + i * 0.8, tone); g.restore(); } });
   const W: Walk = { speed: 32, hold: 8, out: 80, step: 9 }; const big = comes("big", walkTime(W), (c, v) => { const k = c.wide ? 0.84 : 0.6, stop = clamp((v.dir > 0 ? pool.x - 46 - c.L + W.out : c.R + W.out - pool.x - 46) / (c.w + W.out * 2), 0.15, 0.85), w = walk(c, v, W, stop), y = bank(w.x) + 7, dip = ease(clamp(w.rest * 1.4 - 0.2)); stand(c, w.x, y, k, v.dir, (g) => cat(g, w.gait, w.go, dip, c.t, tone, "jaguar"), 34, "rgba(6,40,36,.34)"); });
-  const sky = spell([17, 25], [16, 22]); let wet: [number, number] = NONE;
+  const sky = shower([17, 25], [16, 22]); let wet: [number, number] = NONE;
   return { back(c: Ctx, m: M, p: { x: number; w: number }) { tone = m; pool = p; wet = sky(c); gloom(c, wet[0] * 0.9, c.part === "night" ? "#061826" : "#2f5a5c", 300); if (c.part !== "night") rainbow(c, wet[1] * 0.7, p.x + (c.wide ? 14 : 6), 306, c.wide ? 168 : 104, c.wide ? 6 : 4); dimples(c, wet[0], 300, 318, 16, "#e8fbff", 0.3, p.x - (c.wide ? 150 : 90), c.wide ? 300 : 180); small(c); }, mid: big, front(c: Ctx) { rain(c, wet[0] * 0.62, c.part === "night" ? "#a9d4e6" : "#eafff8", c.wide ? 170 : 80, 0.05); } };
 }

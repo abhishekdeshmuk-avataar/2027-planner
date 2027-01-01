@@ -11,6 +11,7 @@ import { PETS, petOf } from "@/lib/pets";
 import { plural, short } from "@/lib/dates";
 import { PetArt } from "./pet-art";
 import { THINGS } from "./pet-props";
+import { CitySettings } from "./city";
 import { PushCard } from "./push";
 import { Scenes } from "./scene";
 import { SoundSettings } from "./sound";
@@ -79,7 +80,7 @@ export default function Settings() {
             ))}
           </div>
         </div>
-        <div className="card c12"><h2 id="scenes">Your view</h2><p className="soft">The scene at the top of Today and Vision. It works with any theme.</p><Scenes labelledby="scenes" /><SoundSettings /></div>
+        <div className="card c12"><h2 id="scenes">Your view</h2><p className="soft">The scene at the top of Today and Vision. It works with any theme.</p><Scenes labelledby="scenes" /><SoundSettings /><CitySettings /></div>
         <div className="card c12"><h2 id="pets">Your pet</h2><p className="soft">It walks along the bottom of the page and tells you what is due.</p>
           <div className="pets" role="group" aria-labelledby="pets">{PETS.map(([id, name]) => <button key={id} type="button" className="petpick" aria-pressed={petOf(c.pet) === id} onClick={() => save("settings", "settings", { pet: id })}><PetArt pet={id} /><b>{name}</b></button>)}</div>
           <form className="petform" onSubmit={keep} key={`${c.petName}${c.birthday}${c.petQuiet}`}><Field label="What is it called?" name="petName" value={c.petName} maxLength={16} autoComplete="off" /><Field label="Your birthday" name="birthday" type="date" value={c.birthday} max={now} /><Pick label="Whispers at night" name="petQuiet" value={c.petQuiet || ""} options={[["", "Never"], ["20", "From 8 pm"], ["21", "From 9 pm"], ["22", "From 10 pm"], ["23", "From 11 pm"]]} /><div><button className="btn">Save pet</button></div></form>
