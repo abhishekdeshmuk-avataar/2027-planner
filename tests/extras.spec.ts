@@ -9,9 +9,9 @@ const dog = (page: Page) => page.locator("#dog"), hello = (page: Page) => page.l
 
 test("the dog: petting it, the ball it brings back, and no accidental popup", async ({ page }) => {
   await signUp(page);
-  const b = (await page.locator(".dogart").boundingBox())!;
+  const b = (await page.locator("#dog .dogart").boundingBox())!;
   await page.mouse.move(b.x + 10, b.y + 25);
-  for (let i = 0; i < 6; i++) { const q = (await page.locator(".dogart").boundingBox())!; await page.mouse.move(q.x + 8, q.y + 25, { steps: 4 }); await page.mouse.move(q.x + q.width - 8, q.y + 25, { steps: 4 }); }
+  for (let i = 0; i < 6; i++) { const q = (await page.locator("#dog .dogart").boundingBox())!; await page.mouse.move(q.x + 8, q.y + 25, { steps: 4 }); await page.mouse.move(q.x + q.width - 8, q.y + 25, { steps: 4 }); }
   await expect(dog(page)).toHaveClass(/pleased/);
   expect(await page.locator(".heart").count()).toBeGreaterThan(0);
   await page.mouse.move(5, 5);
@@ -30,7 +30,7 @@ test("the dog: petting it, the ball it brings back, and no accidental popup", as
 test("on a phone, holding the dog pets it and does not open the popup", async ({ browser }) => {
   const c = await browser.newContext({ baseURL: "http://localhost:3199", viewport: { width: 390, height: 800 }, hasTouch: true, isMobile: true }), page = await c.newPage();
   await signUp(page);
-  const cdp = await c.newCDPSession(page), b = (await page.locator(".dogart").boundingBox())!, at = [{ x: b.x + b.width / 2, y: b.y + b.height / 2 }];
+  const cdp = await c.newCDPSession(page), b = (await page.locator("#dog .dogart").boundingBox())!, at = [{ x: b.x + b.width / 2, y: b.y + b.height / 2 }];
   await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: at }); await page.waitForTimeout(700); await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
   await expect(dog(page)).toHaveClass(/pleased/);
   await page.waitForTimeout(400);

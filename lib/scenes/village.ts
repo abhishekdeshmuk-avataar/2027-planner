@@ -1,5 +1,6 @@
 import { rnd } from "../art";
 import { at, clamp, dot, down, fade, glow, H, mix, oval, pine, ridge, TAU, type Ctx, type G, type Scene } from "./kit";
+import { inVillage } from "./visits";
 
 const SKY = { morning: ["#a9c3ea", "#dcc8e4", "#ffd9cf", "#fff0e2"], day: ["#8fbfe8", "#b9d9f2", "#dcecf7", "#f3f8fc"], evening: ["#2f2a5e", "#64437f", "#b3688f", "#f0a58c"], night: ["#0c2240", "#133a55", "#1d5268", "#3b7480"] };
 const SNOW = { morning: "#fff4f1", day: "#ffffff", evening: "#e6d3ea", night: "#b9d2e6" };
@@ -37,6 +38,7 @@ function chapel(g: G, x: number, y: number, snow: string, dim: number, lit: bool
 }
 
 export function village(): Scene {
+  const life = inVillage();
   const r = rnd(88), flakes = Array.from({ length: 170 }, (_, i) => ({ u: r(), y: r() * H, z: i < 90 ? 0.35 + r() * 0.3 : i < 150 ? 0.7 + r() * 0.35 : 1.3 + r() * 0.8, p: r() * TAU, x: 0 }));
   const pond = (c: Ctx) => ({ x: at(c, c.wide ? 0.385 : 0.32), y: 346, a: c.wide ? 74 : 50, b: 12 });
   let lamp: number[] = [], shown: number[] = [], puffs: { x: number; y: number; age: number; p: number; s: number }[] = []; // lamp: 1 on, 0 off, empty follows the hour
@@ -82,10 +84,11 @@ export function village(): Scene {
     },
     live(c) {
       const { g, t, dt } = c, dark = c.part === "night" ? 1 : c.part === "evening" ? 0.8 : c.part === "morning" ? 0.4 : 0.22, snow = SNOW[c.part];
+      life.back(c);
       // Santa crosses the sky after sunset
       if (dark > 0.7) {
         const trip = c.w + 520, x = c.R + 90 - ((t * 38 + 40) % trip), y = Math.max(c.wide ? c.T + 92 : c.low + 34, 118) + Math.sin(t * 0.7) * 9, ink = c.part === "night" ? "#0a1a33" : "#2a1f49";
-        g.save(); g.globalAlpha = c.wide ? clamp((x - at(c, 0.5)) / (c.w * 0.1)) : 1; // gone before he reaches your name
+        g.save(); g.globalAlpha = (c.wide ? clamp((x - at(c, 0.5)) / (c.w * 0.1)) : 1) * life.far(); // gone before he reaches your name
         for (let i = 0; i < 18; i++) { const a = (t * 0.7 + i / 18) % 1; glow(g, x + 30 + a * 74, y + 5 + Math.sin(i * 9) * 6 + a * 9, 4.5, "#ffe7a8", (1 - a) * 0.9); }
         g.fillStyle = g.strokeStyle = ink; g.lineCap = "round"; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x + 6, y); g.quadraticCurveTo(x - 24, y - 7, x - 64, y - 5); g.stroke();
         for (let i = 0; i < 4; i++) { const X = x - 14 - i * 17, Y = y - 3 + Math.sin(t * 6 + i) * 1.8, k = Math.sin(t * 9 + i * 1.6) * 3; oval(g, X, Y, 6, 2.7); g.lineWidth = 1.1; g.beginPath(); g.moveTo(X - 4, Y + 1); g.lineTo(X - 7 - k, Y + 8); g.moveTo(X + 4, Y + 1); g.lineTo(X + 7 + k, Y + 8); g.moveTo(X - 5, Y - 1); g.lineTo(X - 9, Y - 6); g.moveTo(X - 9, Y - 6); g.lineTo(X - 7, Y - 12); g.moveTo(X - 8.500, Y - 8); g.lineTo(X - 12, Y - 12); g.stroke(); oval(g, X - 10, Y - 6, 2.7, 1.6, 0.4); }
@@ -142,6 +145,7 @@ export function village(): Scene {
           g.globalAlpha = 0.35 + h.a * 0.5; g.strokeStyle = "#fff"; g.lineWidth = R * 0.12; g.beginPath(); g.ellipse(0, 0, R * 0.93, R * 0.24, 0, 0.15, Math.PI - 0.15); g.stroke(); g.globalAlpha = 1; g.fillStyle = "#f2cf79"; g.fillRect(-R * 0.24, -R * 1.17, R * 0.48, R * 0.26); g.fillStyle = "rgba(255,255,255,.8)"; oval(g, -R * 0.38, -R * 0.42, R * 0.2, R * 0.12, -0.7); g.restore();
         });
       }
+      life.sky(c); life.among(c);
       // snow, near and far
       const gust = Math.sin(t * 0.23) * 9 + Math.sin(t * 0.61) * 5; g.fillStyle = "#fff";
       for (const s of flakes) {
@@ -149,7 +153,7 @@ export function village(): Scene {
         const dx = base + s.x - c.mouse.x, dy = y - c.mouse.y, near = Math.hypot(dx, dy); if (near < 50 && c.mouse.push > 0.2) s.x += (dx / (near || 1)) * 95 * dt * c.mouse.push; s.x *= Math.exp(-dt * 0.8);
         g.globalAlpha = s.z > 1.2 ? 0.75 : 0.9 * Math.min(1, s.z + 0.15); if (s.z > 1.2) glow(g, base + s.x, y, s.z * 2.4, "#ffffff", 0.9); else dot(g, base + s.x, y, s.z * 1.5);
       }
-      g.globalAlpha = 1;
+      g.globalAlpha = 1; life.front(c);
     },
   };
 }

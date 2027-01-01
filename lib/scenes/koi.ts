@@ -1,5 +1,6 @@
 import { rnd } from "../art";
 import { at, caustics, clamp, dot, down, fade, glow, H, lamp, mix, oval, TAU, type Ctx, type G, type Item, type Scene } from "./kit";
+import { inKoi } from "./visits";
 
 const POOL = { morning: ["#a5dcd6", "#79c9c8", "#4bacb4"], day: ["#86dad6", "#55c3c6", "#2d9fac"], evening: ["#5f5a8c", "#4d6a92", "#2c5c78"], night: ["#14305a", "#143d5e", "#0d2b48"] };
 const KOI = [{ base: "#fffaf2", a: "#f0562b", b: "#f0562b" }, { base: "#fff6ea", a: "#e8472a", b: "#2a2636" }, { base: "#ff9d3c", a: "#ff7a1f", b: "#ffc070" }, { base: "#fffdf8", a: "#ef6a3a", b: "#2a2636" }, { base: "#ffd76a", a: "#f7b32e", b: "#fff1b5" }, { base: "#f7f3f0", a: "#2f2b3e", b: "#2f2b3e" }];
@@ -46,6 +47,7 @@ function toad(g: G, air: number, breath: number, m: (c: string) => string) {
 }
 
 export function koi(): Scene {
+  const life = inKoi();
   const r = Math.random, s = rnd(6);
   let fish: Fish[] = [], rings: { x: number; y: number; age: number; k: number }[] = [], food: { x: number; y: number; age: number }[] = [], drip = 61, lastX = 0;
   const pads = [[0.06, 344, 30], [0.12, 366, 21], [0.955, 335, 33], [0.9, 364, 24], [0.985, 290, 18], [0.86, 176, 15], [0.9, 190, 11], [0.42, 372, 14]], petals = Array.from({ length: 13 }, () => ({ u: s(), v: s(), p: s() * TAU, s: 2.4 + s() * 1.8 })), fly = { x: 700, y: 220, tx: 700, ty: 220, until: 0, a: 0 };
@@ -157,9 +159,11 @@ export function koi(): Scene {
       if (c.mouse.push > 0.97 && (!rings.length || Math.hypot(rings[rings.length - 1].x - c.mouse.x, rings[rings.length - 1].y - c.mouse.y) > 32)) rings.push({ x: c.mouse.x, y: c.mouse.y, age: 0, k: 1.1 });
       rings = rings.filter((o) => (o.age += dt) < 2.6).slice(-26);
       for (const o of rings) for (let j = 0; j < 3; j++) { const a = o.age - j * 0.26; if (a > 0) { g.strokeStyle = `rgba(255,255,255,${0.5 * clamp(1 - a / 2.2)})`; g.lineWidth = 1.1; g.beginPath(); g.ellipse(o.x, o.y, a * 21 * o.k, a * 16 * o.k, 0, 0, TAU); g.stroke(); } }
+      life.back(c);
       const seen: Seat[] = [];
       const float = (x: number, y: number, k: number, i: number, size: number) => { const X = x + Math.sin(t * 0.35 + i * 2) * 2.5, Y = y + Math.cos(t * 0.42 + i) * 2; g.fillStyle = "rgba(8,50,70,.22)"; oval(g, X + 4, Y + 7, size * k, size * k * 0.86); g.save(); g.translate(X, Y); g.scale(1, 0.86); pad(g, size * k, i * 1.9 + Math.sin(t * 0.2 + i) * 0.09, tint, i); g.restore(); seen.push({ x: X, y: Y, r: size * k }); return [X, Y]; };
       pads.forEach(([u, y, size], i) => y > c.T + 40 && (c.wide || y > c.low + 20) && float(at(c, u), y, 1, i, size));
+      life.mid(c);
       const n = c.items.length, k = n > 9 ? 0.72 : 1;
       c.spots = c.items.map((h, i) => {
         const [x, y] = float(at(c, (i + 0.7) / (n + 0.4)), [338, 318, 350][i % 3], k * (1 + (i % 4) * 0.05), i + 3, 26);
@@ -179,6 +183,7 @@ export function koi(): Scene {
         for (const w of [-1, 1]) for (const b of [0.25, -0.35]) { g.save(); g.rotate(w * (1.45 + b + Math.sin(t * 46) * 0.16)); g.fillStyle = "rgba(255,255,255,.62)"; oval(g, 10, 0, 10, 2.5); g.restore(); }
         g.strokeStyle = "#1f6fa8"; g.lineWidth = 2.1; g.lineCap = "round"; g.beginPath(); g.moveTo(3, 0); g.lineTo(-15, 0); g.stroke(); g.fillStyle = "#164f82"; dot(g, 5, 0, 2.7); g.restore();
       }
+      life.front(c);
     },
   };
 }

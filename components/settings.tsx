@@ -1,26 +1,35 @@
 "use client";
 import { useRef, useState } from "react";
-import { cfg } from "@/lib/logic";
+import { cfg, overall } from "@/lib/logic";
 import { now, reload, save, unsent, useStore } from "@/lib/store";
 import { openDialog, toast } from "@/lib/ui";
 import { pickTheme } from "@/lib/theme";
 import { THEMES, themeOf } from "@/lib/theme-list";
 import { pushOff } from "@/lib/push-client";
+import { gifts } from "@/lib/pet-mind";
 import { PETS, petOf } from "@/lib/pets";
+import { plural, short } from "@/lib/dates";
 import { PetArt } from "./pet-art";
+import { THINGS } from "./pet-props";
 import { PushCard } from "./push";
 import { Scenes } from "./scene";
 import { SoundSettings } from "./sound";
-import { Field, FormDialog, Icon } from "./ui";
+import { Field, FormDialog, Icon, Pick } from "./ui";
 
 const post = (url: string, body?: unknown) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined }).catch(() => null);
 
 export default function Settings() {
-  const { status } = useStore(), file = useRef<HTMLInputElement>(null), [busy, setBusy] = useState(false), c = cfg();
+  const { status } = useStore(), file = useRef<HTMLInputElement>(null), [busy, setBusy] = useState(false), c = cfg(), found = gifts();
   const profile = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const v = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
     save("settings", "settings", { name: v.name.trim(), word: v.word.trim() });
+    toast("Saved");
+  };
+  const keep = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const v = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
+    save("settings", "settings", { petName: v.petName.trim(), birthday: v.birthday || "", petQuiet: v.petQuiet || "" });
     toast("Saved");
   };
   const password = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -73,6 +82,9 @@ export default function Settings() {
         <div className="card c12"><h2 id="scenes">Your view</h2><p className="soft">The scene at the top of Today and Vision. It works with any theme.</p><Scenes labelledby="scenes" /><SoundSettings /></div>
         <div className="card c12"><h2 id="pets">Your pet</h2><p className="soft">It walks along the bottom of the page and tells you what is due.</p>
           <div className="pets" role="group" aria-labelledby="pets">{PETS.map(([id, name]) => <button key={id} type="button" className="petpick" aria-pressed={petOf(c.pet) === id} onClick={() => save("settings", "settings", { pet: id })}><PetArt pet={id} /><b>{name}</b></button>)}</div>
+          <form className="petform" onSubmit={keep} key={`${c.petName}${c.birthday}${c.petQuiet}`}><Field label="What is it called?" name="petName" value={c.petName} maxLength={16} autoComplete="off" /><Field label="Your birthday" name="birthday" type="date" value={c.birthday} max={now} /><Pick label="Whispers at night" name="petQuiet" value={c.petQuiet || ""} options={[["", "Never"], ["20", "From 8 pm"], ["21", "From 9 pm"], ["22", "From 10 pm"], ["23", "From 11 pm"]]} /><div><button className="btn">Save pet</button></div></form>
+          <p className="soft petnote">Keep a streak to dress it up: a gold star at 7 days, a cape at 30 and a crown at 100. You are at {plural(overall().n, "day")}.</p>
+          {!!found.length && <><h3>Gifts it found for you</h3><ul className="shelfgifts">{found.map(([d, g]) => <li key={d} title={`${g}, ${short(d)}`}><svg viewBox="-5 -8 24 26" role="img" aria-label={`${g}, ${short(d)}`}>{THINGS[g]}</svg></li>)}</ul></>}
         </div>
         <form className="card c6 stack" onSubmit={profile} key={`${c.name}${c.word}`}><h2>You</h2><Field label="Name" name="name" value={c.name} maxLength={60} /><Field label="Word for 2027" name="word" value={c.word} maxLength={60} /><div><button className="btn">Save</button></div></form>
         <form className="card c6 stack" onSubmit={password}><h2>Password</h2><Field label="Current password" name="current" type="password" autoComplete="current-password" required /><Field label="New password" name="next" type="password" autoComplete="new-password" minLength={10} maxLength={200} required /><div><button className="btn">Change password</button></div></form>

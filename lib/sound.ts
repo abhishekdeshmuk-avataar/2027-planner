@@ -86,12 +86,6 @@ const chimes = (v: number): Layer => (c, out) => often(() => rnd(4, 10), (t) => 
   [[1, 1], [2.76, 0.35], [5.4, 0.12]].forEach(([k, a]) => tone(c, out, t, 2.8 / Math.sqrt(k), 0.028 * v * a, [f * k, f * k], pan));
 });
 
-/** Rain on glass: a soft hiss, and drops that tap. */
-const rain = (v: number): Layer => (c, out) => {
-  const a = bed(c, out, "highpass", 2400, 0.3, 0.035 * v); bed(c, out, "bandpass", 700, 0.4, 0.09 * v);
-  const gusts = often(() => rnd(3, 7), (t) => a.g.setTargetAtTime(rnd(0.022, 0.06) * v, t, 1.5)), drops = often(() => rnd(0.04, 0.3), (t) => { const f = rnd(900, 2600); tone(c, out, t, rnd(0.015, 0.04), rnd(0.006, 0.03) * v, [f, f * 0.6], rnd(-0.8, 0.8)); });
-  return (x, y) => { gusts(x, y); drops(x, y); };
-};
 const cascade = (v: number): Layer => (c, out) => {
   const a = bed(c, out, "lowpass", 620, 0.3, 0.3 * v); bed(c, out, "bandpass", 2100, 0.3, 0.05 * v);
   return often(() => rnd(2, 5), (t) => a.g.setTargetAtTime(rnd(0.24, 0.36) * v, t, 1.4));
@@ -111,12 +105,10 @@ const BY: Record<string, (dark: boolean, part: Part) => Layer[]> = {
   village: () => [wind(0.8, 330), chimes(1), fire(0.35)],
   peaks: (dark) => [wind(1.1, 380), dark ? crickets(0.6) : birds(0.7, 6)],
   desert: (dark) => [wind(1.25, 300), chimes(0.4), ...(dark ? [crickets(0.45)] : [])],
-  cafe: () => [rain(1), fire(0.12)],
   festival: (dark) => [stream(0.7), chimes(1.1), ...(dark ? [booms(0.6)] : [birds(0.5, 7)])],
   trees: (dark) => [wind(0.6), ...(dark ? [crickets(0.9)] : [birds(1, 3.5)])],
   savanna: (dark) => [wind(0.8, 340), dark ? crickets(1) : birds(0.6, 6)],
   jungle: (dark) => [cascade(0.8), dark ? crickets(0.7) : birds(1.1, 2.6)],
-  lavender: (dark) => [wind(0.6, 480), dark ? crickets(0.9) : birds(0.8, 5)],
   fuji: (dark) => [waves(0.38, 6), wind(0.35), dark ? crickets(0.7) : birds(0.7, 5)],
 };
 export function layers(c: BaseAudioContext, out: AudioNode, scene: string, part: string): Fill {

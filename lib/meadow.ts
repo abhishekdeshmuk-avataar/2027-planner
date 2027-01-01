@@ -1,5 +1,6 @@
 import { rnd } from "./art";
-import { covered, nameTag } from "./scenes/kit";
+import { covered, nameTag, type Ctx, type Part } from "./scenes/kit";
+import { inMeadow } from "./scenes/visits";
 import { calm } from "./ui";
 
 /** Everything in the landscape that lives: grass in the wind, birds, butterflies, chimney smoke, light on the water.
@@ -39,6 +40,14 @@ export function startMeadow(canvas: HTMLCanvasElement, hero: HTMLElement) {
   const g = canvas.getContext("2d")!, layers = plant(), still = calm(), r = Math.random;
   let k = 1, ox = 0, oy = 0, left = 0, right = W, raf = 0, last = 0, t = 40, seen = true, tint: string[] = [], frame = 0, low = 165;
   const mouse = { x: -999, y: -999, push: 0 };
+  // ---- visitors and weather: the deer and the rainbow are painted behind the flowers, on a canvas of their own
+  const far = hero.querySelector<HTMLCanvasElement>("canvas.behind"), life = inMeadow(hill); let used = false;
+  const seenBy = (on: CanvasRenderingContext2D, dt: number): Ctx => ({ g: on, t, dt, still, part: (part() ?? "day") as Part, items: [], L: left, R: right, T: Math.max(0, -oy / k), w: right - left, low: low - 16, wide: right - left > 600, mouse, spots: [], pop: [], hover: -1, burst() {} });
+  const behind = (dt: number) => {
+    const q = far?.getContext("2d"); if (!q) return;
+    if (used) { q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, far!.width, far!.height); }
+    q.setTransform(k, 0, 0, k, ox, oy); used = life.behind(seenBy(q, dt));
+  };
 
   // ---- a click sends a gust over the grass, and dandelion seeds go with it
   let gusts: { x: number; age: number }[] = [], fluff: { x: number; y: number; vx: number; vy: number; age: number; life: number; s: number; p: number }[] = [];
@@ -62,6 +71,7 @@ export function startMeadow(canvas: HTMLCanvasElement, hero: HTMLElement) {
     const w = hero.clientWidth, h = hero.clientHeight, d = Math.min(2, devicePixelRatio || 1);
     canvas.width = w * d;
     canvas.height = h * d;
+    if (far) { far.width = canvas.width; far.height = canvas.height; }
     const s = Math.max(w / W, h / H);
     k = s * d; ox = (w / 2 - 500 * s) * d; oy = (h - H * s) * d;
     left = -ox / k; right = left + (w * d) / k;
@@ -223,8 +233,9 @@ export function startMeadow(canvas: HTMLCanvasElement, hero: HTMLElement) {
     mouse.push *= Math.exp(-dt * 1.2);
     birds();
     air();
-    layers.forEach((l, i) => grass(l, tint[i]));
-    if (!still) { seedlings(dt); butterflies(dt); }
+    if (!still) behind(dt);
+    layers.forEach((l, i) => { if (i === 2 && !still) life.among(seenBy(g, dt)); grass(l, tint[i]); });
+    if (!still) { seedlings(dt); butterflies(dt); life.front(seenBy(g, dt)); }
     label(dt);
   };
   const loop = (now: number) => {

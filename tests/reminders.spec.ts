@@ -49,7 +49,7 @@ test("the dog says what is due; an hour more, or done, quiets it; repeats move o
   await post(page, [reminder("Pay rent", { repeat: "daily" }), reminder("Next week", { date: plus(7) })]);
   await page.reload();
   await expect(dog(page)).toContainText("Pay rent");
-  await expect(dog(page)).toHaveClass("due");
+  await expect(dog(page)).toHaveClass(/\bdue\b/);
   await open(page);
   await page.getByRole("button", { name: "Ask again in an hour: Pay rent" }).click();
   await expect(dog(page)).toContainText("Nothing right now");
@@ -65,13 +65,14 @@ test("a reminder comes due while the page is open", async ({ page }) => {
   await signUp(page);
   await post(page, [reminder("Stretch", { time: "10:00" })]);
   await page.reload();
-  await expect(dog(page)).toContainText("10 am: Stretch");
-  await expect(dog(page)).not.toHaveClass("due");
+  await expect(dog(page)).toContainText("In 2 min: Stretch");
+  await expect(dog(page)).not.toHaveClass(/\bdue\b/);
   await page.clock.runFor(150_000);
-  await expect(dog(page)).toHaveClass("due");
+  await expect(dog(page)).toHaveClass(/\bdue\b/);
 });
 
 for (const width of [1360, 390]) test(`the dog walks, stays on screen and above the bar, and walks on after a click, ${width} wide`, async ({ page }) => {
+  await page.clock.setSystemTime(new Date(`${local()}T12:00:00`)); // at night it would sleep
   await page.setViewportSize({ width, height: 800 });
   await signUp(page);
   const look = async (n: number) => {

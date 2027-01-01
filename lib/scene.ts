@@ -7,14 +7,12 @@ import { peaks } from "./scenes/peaks";
 import { fuji } from "./scenes/fuji";
 import { desert } from "./scenes/desert";
 import { savanna } from "./scenes/savanna";
-import { lavender } from "./scenes/lavender";
 import { trees } from "./scenes/trees";
 import { jungle } from "./scenes/jungle";
 import { festival } from "./scenes/festival";
-import { cafe } from "./scenes/cafe";
 import { calm } from "./ui";
 
-const MAKE: Record<string, () => Scene> = { reef, sky, koi, village, peaks, fuji, desert, savanna, lavender, trees, jungle, festival, cafe };
+const MAKE: Record<string, () => Scene> = { reef, sky, koi, village, peaks, fuji, desert, savanna, trees, jungle, festival };
 const W = 1000, H = 380;
 export type Habit = { name: string; c: string; d: string; l: string; on: boolean };
 

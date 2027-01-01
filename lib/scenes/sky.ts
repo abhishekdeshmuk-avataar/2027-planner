@@ -1,5 +1,7 @@
 import { rnd } from "../art";
 import { at, clamp, dot, down, fade, glow, H, lerp, mix, oval, TAU, wind, type Ctx, type G, type Scene } from "./kit";
+import { wet as weather } from "../weather";
+import { onShore, starfish } from "./shore";
 
 const SKY = { morning: ["#1b2a5c", "#40508f", "#8a76a8", "#e2a59a"], day: ["#0d1a45", "#1c3470", "#2f5890", "#5f8fae"], evening: ["#1c1748", "#3e2d72", "#7d4a86", "#d0776f"], night: ["#070d28", "#101d4c", "#1c3568", "#2b5a78"] };
 const SEA = { morning: ["#a88aa8", "#5a6299", "#39457c"], day: ["#4f83a8", "#2c5a8c", "#1c3f70"], evening: ["#a5637f", "#533f7c", "#2f2c60"], night: ["#2a5a7c", "#173a66", "#0f2850"] };
@@ -52,6 +54,7 @@ type Shot = { x: number; y: number; vx: number; vy: number; age: number; life: n
 
 export function sky(): Scene {
   const r = rnd(41), stars = Array.from({ length: 90 }, () => ({ u: r(), v: r() ** 1.3, r: 0.5 + r() * 1.1, p: r() * TAU, s: 0.6 + r() * 2 })), mist = [0, 1, 2, 3, 4].map((i) => ({ u: r(), y: 262 + i * 5, w: 130 + r() * 150 }));
+  const shore = onShore(beach);
   let ribbon: HTMLCanvasElement | null = null, next = 62, meteor: Shot = { x: 0, y: 0, vx: 0, vy: 0, age: 9, life: 1.1, tail: 0.3 }, shots: Shot[] = [];
   let leaps: Leap[] = [], spray: { x: number; y: number; vx: number; vy: number; age: number; r: number; sea: number }[] = [], rings: { x: number; y: number; age: number; k: number }[] = [], whaleAt = 64 + Math.random() * 8, sealAt = 62 + Math.random() * 6, rainAt = 85 + Math.random() * 60, rainTo = 0, wet = 0;
   const drops = Array.from({ length: 130 }, () => [r(), r(), 0.7 + r() * 0.6]);
@@ -76,7 +79,7 @@ export function sky(): Scene {
   /** A shower that passes over: it gathers, falls for a while and clears. */
   const shower = (c: Ctx) => {
     const { g, t, dt } = c; if (c.still) return; if (t > rainAt) { rainTo = t + 18 + Math.random() * 14; rainAt = rainTo + 50 + Math.random() * 90; }
-    wet = clamp(wet + (t < rainTo ? 1 : -1) * dt / 4); if (wet < 0.01) return;
+    wet = clamp(wet + (t < rainTo ? 1 : -1) * dt / 4); if (wet < 0.01) return; weather.at = performance.now();
     g.strokeStyle = `rgba(232,242,255,${0.5 * wet})`; g.lineWidth = 0.8; for (let i = 0; i < 20; i++) { const s = t * 1.1 + i * 0.37, f = s % 1, j = Math.floor(s), q = Math.abs(Math.sin(i * 91.7 + j * 47.3) * 437.6) % 1, x = at(c, Math.abs(Math.sin(i * 12.9 + j * 78.2) * 437.5) % 1), y = EDGE + 6 + q * 54, k = (y - EDGE) / 60; g.globalAlpha = 1 - f; g.beginPath(); g.ellipse(x, y, (2 + f * 9) * (0.4 + k), (0.6 + f * 2.2) * (0.4 + k), 0, 0, TAU); g.stroke(); } g.globalAlpha = 1;
     g.strokeStyle = `rgba(214,228,250,${0.5 * wet})`; g.lineWidth = 0.9; g.lineCap = "round"; g.beginPath(); for (const [u, v, k] of drops) { const y = c.T - 20 + ((v * 400 + t * 360 * k) % (H - c.T + 40)), x = at(c, u) - (y - 190) * 0.13; g.moveTo(x, y); g.lineTo(x - 2 * k, y + 14 * k); } g.stroke();
   };
@@ -113,6 +116,7 @@ export function sky(): Scene {
       for (let i = 0; i < 44; i++) { g.fillStyle = fade(i % 2 ? mix(S[0], "#ffffff", 0.2) : S[1], 0.28); const x = at(c, q()); oval(g, x, beach(c, x) + 12 + q() * 34, 14 + q() * 34, 0.8 + q() * 1.6); }
       for (let i = 0; i < 420; i++) { const x = at(c, q()); g.fillStyle = i % 2 ? "rgba(255,255,255,.2)" : "rgba(20,20,50,.2)"; dot(g, x, beach(c, x) + 9 + q() * 40, 0.3 + q() * 0.5); }
       for (const [u, y, k] of [[0.3, 366, 1], [0.47, 372, 0.8], [0.62, 365, 0.9]]) { const x = at(c, u); g.fillStyle = "rgba(20,20,50,.25)"; oval(g, x + 1, y + 1.6, 4.4 * k, 1.4 * k); g.fillStyle = mix(S[0], "#fff1e6", 0.55); g.beginPath(); g.moveTo(x, y + 2 * k); for (let i = 0; i <= 6; i++) { const a = Math.PI * (1.08 + 0.84 * (i / 6)); g.lineTo(x + Math.cos(a) * 4.6 * k, y + 1 + Math.sin(a) * 4.2 * k); } g.fill(); g.strokeStyle = fade(S[1], 0.6); g.lineWidth = 0.4; g.beginPath(); for (const a of [-0.5, -0.17, 0.17, 0.5]) { g.moveTo(x, y + 2 * k); g.lineTo(x + Math.sin(a * 1.5) * 4 * k, y - 2.4 * k); } g.stroke(); } // shells
+      for (const [u, y, k, a, x] of [[0.483, 367, 0.95, 0.3, "#ee8a5f"], [0.125, 371, 0.85, 1.1, "#e27a8c"]] as [number, number, number, number, string][]) starfish(g, at(c, u), y, k, a, mix(x, S[1], 0.2), "rgba(255,240,225,.75)");
     },
     live(c) {
       const { g, t, dt } = c, night = c.part === "night" ? 1 : c.part === "evening" ? 0.65 : 0.42;
@@ -184,6 +188,7 @@ export function sky(): Scene {
       g.strokeStyle = "#5a3a2e"; g.lineWidth = 2.6; g.beginPath(); g.moveTo(fx - 7, y + 3); g.lineTo(fx + 7, y); g.moveTo(fx + 7, y + 3); g.lineTo(fx - 7, y); g.stroke();
       for (const [w, h, col, o] of [[6, 17, "#ff7a35", 0], [4, 12, "#ffb347", 1], [2.2, 7, "#fff0b0", 2]] as [number, number, string, number][]) { const b = Math.sin(t * 9 + o * 2) * 1.6; g.fillStyle = col; g.beginPath(); g.moveTo(fx - w, y); g.quadraticCurveTo(fx - w * 0.9, y - h * 0.5, fx + b, y - h * f * 1.1); g.quadraticCurveTo(fx + w * 0.9, y - h * 0.5, fx + w, y); g.fill(); }
       for (let i = 0; i < 6; i++) { const a = (t * 0.45 + i / 6) % 1; g.fillStyle = `rgba(255,190,110,${1 - a})`; dot(g, fx + Math.sin(t * 2 + i * 3) * 6 * a, y - 14 - a * 46, 0.9); }
+      shore(c);
       shower(c);
     },
   };

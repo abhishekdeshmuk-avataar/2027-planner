@@ -1,6 +1,8 @@
 import { rnd } from "../art";
 import { at, boing, clamp, dot, down, fade, glow, H, lerp, mix, moonAt, oval, TAU, type Ctx, type G, type Item, type Part, type Scene } from "./kit";
 import { fit, spot, starfield, tint, type M } from "./parts";
+import { inFestival } from "./visits";
+import { elephant } from "./savanna";
 
 const SKY: Record<Part, string[]> = { morning: ["#8fa6dc", "#e2b3cb", "#ffc9a0", "#ffe3b0"], day: ["#5fb0e6", "#a5d4f0", "#e3eef0", "#ffeecb"], evening: ["#2f2266", "#8c3d7c", "#ee7352", "#ffc067"], night: ["#0a0d35", "#1e1b5c", "#47307a", "#8a4c80"] };
 const RIVER: Record<Part, string[]> = { morning: ["#f0c0a8", "#a894c0", "#6c7cb0"], day: ["#b5dce6", "#6fb5d0", "#3f85ae"], evening: ["#f09a68", "#a04f78", "#4a2c68"], night: ["#6a4080", "#2c2560", "#14143f"] };
@@ -36,10 +38,11 @@ function diya(g: G, i: number, h: Item, t: number, m: M, night: boolean) {
 }
 
 export function festival(): Scene {
+  const life = inFestival(elephant);
   const s = rnd(41), stars = starfield(s, 120), small = Array.from({ length: 34 }, () => [s(), s(), s() * TAU, 0.6 + s() * 0.6]), glints = Array.from({ length: 60 }, () => [s(), s(), s() * TAU]);
   let shells: Shell[] = [], next = 1.5;
   const open = (c: Ctx) => (c.wide ? Math.max(c.T + 16, 20) : c.low + 8);
-  const send = (c: Ctx, x: number, y: number) => { if (shells.length > 9) shells.shift(); const k = Math.floor(Math.random() * FIRE.length); shells.push({ x, y: SHORE - 26, top: clamp(y, open(c) + 24, 168), c: FIRE[k], d: FIRE[(k + 2) % FIRE.length], age: 0, n: 30 + Math.floor(Math.random() * 14), kind: Math.floor(Math.random() * 3), seed: Math.random() * 9 }); };
+  const send = (c: Ctx, x: number, y: number) => { if (shells.length > 15) shells.shift(); const k = Math.floor(Math.random() * FIRE.length); shells.push({ x, y: SHORE - 26, top: clamp(y, open(c) + 24, 168), c: FIRE[k], d: FIRE[(k + 2) % FIRE.length], age: 0, n: 30 + Math.floor(Math.random() * 14), kind: Math.floor(Math.random() * 3), seed: Math.random() * 9 }); };
   const RISE = 0.75;
   return {
     pace: 3.2,
@@ -66,6 +69,7 @@ export function festival(): Scene {
       stars(c, night ? 0.9 : p === "evening" ? 0.35 : 0, 170);
       // marigold strings and bulbs over the steps
       const gap = c.wide ? 74 : 56, Y = 224; for (let x0 = c.L - 20; x0 < c.R + gap; x0 += gap) { g.strokeStyle = m("#7a4a3a"); g.lineWidth = 1.4; g.beginPath(); g.moveTo(x0, Y - 4); g.lineTo(x0, 246); g.stroke(); for (let j = 0; j <= 10; j++) { const f = j / 10, x = x0 + gap * f, y = Y + 40 * f * (1 - f) + Math.sin(t * 1.2 + x * 0.03) * 0.7; if (j % 2) { const k = (0.55 + 0.45 * Math.sin(t * 2.2 + j * 1.9 + x0)) * lit, col = FIRE[(j + Math.round(x0 / gap) * 3 + 70) % 7]; if (k > 0.1) glow(g, x, y + 2, 9, col, k); g.fillStyle = mix(m("#c9a58c"), col, lit); dot(g, x, y + 2, 1.5); } else { g.fillStyle = m(j % 4 ? "#ff9a2e" : "#ffc23a"); dot(g, x, y, 2.3); } } }
+      life.steps(c, m, send);
       // fireworks, seen twice: in the sky and on the river
       if (!c.still && (night || p === "evening")) { next -= dt; if (next < 0) { send(c, at(c, (c.wide ? 0.42 : 0.12) + Math.random() * (c.wide ? 0.54 : 0.76)), open(c) + 30 + Math.random() * 70); next = 2.4 + Math.random() * 3.4; } }
       const sky = 1;
@@ -84,6 +88,7 @@ export function festival(): Scene {
       // your habits
       const n = c.items.length, z = fit(c, n, 84, 1.02);
       c.spots = c.items.map((h, i) => { const x = spot(c, i, n) + Math.sin(t * 0.35 + i) * 2, y = [352, 340, 360][i % 3] + Math.sin(t * 1.1 + i * 1.7) * 1.5, q = z * (1 + (i % 4) * 0.03); g.strokeStyle = fade("#ffffff", 0.16); g.lineWidth = 1; for (const e of [1.25, 1.55]) { g.beginPath(); g.ellipse(x, y + 5 * q, 38 * q * e, 9 * q * e, 0, 0, TAU); g.stroke(); } g.save(); g.translate(x, y); g.scale(q, q); g.rotate(Math.sin(t * 0.9 + i) * 0.025); const b = boing(c, i); g.scale(b, b); diya(g, i, h, c.still ? 0 : t, night ? (v) => mix(v, "#191550", 0.4 * (1 - h.a * 0.75)) : m, night); g.restore(); return { x, y: y - 10 * q, r: Math.max(20, 34 * q) }; });
+      life.front(c);
     },
   };
 }

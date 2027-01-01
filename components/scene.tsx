@@ -20,7 +20,7 @@ function Painted({ id, habits }: { id: SceneId; habits: Habit[] }) {
 /** Fills a .hero with the scene you chose. `children` are the meadow's own flowers; the painted scenes draw your habits themselves. */
 export default function Scene({ id, habits = [], children }: { id: SceneId; habits?: Habit[]; children?: ReactNode }) {
   const meadow = useMemo(() => heroArt(), []);
-  return id === "meadow" ? <><Art className="scenery" html={meadow} />{children}<Meadow habits={habits} /></> : <Painted id={id} habits={habits} />;
+  return id === "meadow" ? <><Art className="scenery" html={meadow} /><canvas className="behind" aria-hidden="true" />{children}<Meadow habits={habits} /></> : <Painted id={id} habits={habits} />;
 }
 
 const Thumb = ({ id }: { id: SceneId }) => <svg className="view" viewBox={id === "village" ? "20 0 160 100" : "0 0 160 100"} preserveAspectRatio="xMidYMid slice" aria-hidden="true" dangerouslySetInnerHTML={{ __html: sceneOf(id).art }} />;

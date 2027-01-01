@@ -1,5 +1,6 @@
 import { rnd } from "../art";
 import { at, boing, clamp, cloud, dot, down, fade, glow, H, lamp, lerp, mix, moonAt, orb, oval, shade, TAU, wind, type Ctx, type G, type Item, type Part, type Scene } from "./kit";
+import { inFuji } from "./visits";
 
 const SKY: Record<Part, string[]> = { morning: ["#9fb4e4", "#d8c2e2", "#ffc9c4", "#ffe6cc"], day: ["#5fa9ea", "#9accf5", "#d3e9f9", "#f6f3ea"], evening: ["#3d3680", "#94559f", "#f07d86", "#ffc08a"], night: ["#0d1540", "#1c2a72", "#33449a", "#5a62b8"] };
 const ROCK: Record<Part, string[]> = { morning: ["#8f9bd2", "#c3b9dc"], day: ["#6d93cc", "#a9c6e6"], evening: ["#8a4f86", "#d98395"], night: ["#3b4ba4", "#4a59b4"] };
@@ -80,6 +81,7 @@ function deer(g: G, x: number, y: number, k: number, e: number, bow: number, tai
 }
 
 export function fuji(): Scene {
+  const life = inFuji();
   const R = Math.random, s = rnd(63), woods = Array.from({ length: 6 }, (_, i) => grow(21 + i * 7)), stars = Array.from({ length: 130 }, () => ({ u: s(), v: s(), r: 0.35 + s() ** 3 * 1.2, p: s() * TAU })), clouds = [0, 1, 2].map((i) => ({ u: i / 3 + s() * 0.12, y: 26 + i * 27, s: 0.45 + s() * 0.35 }));
   const petals = Array.from({ length: 30 }, () => ({ u: s(), v: s(), p: s() * TAU, s: 1.3 + s() * 1.3 })), flies = Array.from({ length: 22 }, () => ({ u: s(), y: 282 + s() * 86, p: s() * TAU })), glints = Array.from({ length: 60 }, () => ({ u: s(), v: s() ** 1.4, p: s() * TAU, w: 5 + s() * 16 }));
   const blades = Array.from({ length: 300 }, () => ({ u: s(), f: s(), h: 4 + s() * 7, l: (s() - 0.5) * 0.5 })), herd = [{ u: 0.128, y: 368, e: 1, k: 1.12, stag: true }, { u: 0.236, y: 371, e: -1, k: 0.85, stag: false }, { u: 0.752, y: 368, e: -1, k: 1.08, stag: false }].map((d) => ({ ...d, bow: 0 }));
@@ -154,6 +156,7 @@ export function fuji(): Scene {
       for (let i = 0; i < 17; i++) { const y = hz + 5 + i * 5, u = (O.x - c.L) / c.w, b = bank(u); if (b !== null && y > b - 5) break; g.fillStyle = fade(night ? "#fff3cf" : dusk ? "#ffd2a0" : "#fffbe6", (0.3 + 0.4 * Math.sin(t * 1.7 + i * 1.9) ** 2) * (1 - i / 26)); oval(g, O.x + Math.sin(t * 0.8 + i * 1.3) * (2 + i * 0.35), y, 5 + Math.sin(t * 1.1 + i * 2.3) * 3 + i * 0.3, 0.9); }
       rings = rings.filter((r) => (r.age += dt) < 2.4); for (const r of rings) if (r.age > 0) { g.strokeStyle = `rgba(255,255,255,${0.55 * (1 - r.age / 2.4)})`; g.lineWidth = 1; g.beginPath(); g.ellipse(r.x, r.y + 2, 4 + r.age * 13, 1.4 + r.age * 4, 0, 0, TAU); g.stroke(); }
       { const x = at(c, c.wide ? 0.487 : 0.5), k = c.wide ? 1.05 : 0.86, y = c.wide ? 296 : 300; g.save(); g.translate(x, y); g.scale(k, k); g.fillStyle = "#ffffff"; g.globalAlpha = night ? 0.75 : 0.95; for (const [a, b] of [[-9, -30], [0, -28.5], [9, -30]]) { g.save(); g.translate(a, b); g.rotate(wind(x + a, t) * 0.5); g.beginPath(); g.moveTo(-1, 0); g.lineTo(1.4, 0); g.lineTo(0.4, 3); g.lineTo(2, 3); g.lineTo(0, 8); g.lineTo(0, 4.6); g.lineTo(-1.6, 4.6); g.fill(); g.restore(); } g.restore(); } // paper streamers on the gate
+      life.lake(c, m);
       { // a ferryman
         const x = at(c, (c.wide ? 0.655 : 0.72) + Math.sin(t * 0.045) * 0.028), y = (c.wide ? 277 : 276) + Math.sin(t * 1.1) * 0.7, k = c.wide ? 1 : 0.78; g.save(); g.translate(x, y); g.scale(k, k); g.fillStyle = "rgba(10,15,50,.22)"; oval(g, 0, 3, 19, 2.2); g.fillStyle = m("#5b3a34"); g.beginPath(); g.moveTo(-19, -4); g.quadraticCurveTo(0, 1.5, 20, -5.5); g.quadraticCurveTo(15, 4, 8, 4); g.lineTo(-10, 4); g.quadraticCurveTo(-16, 3, -19, -4); g.fill();
         g.strokeStyle = m("#8a6248"); g.lineWidth = 1; g.beginPath(); g.moveTo(-9, -15 + Math.sin(t * 1.1)); g.lineTo(-17 + Math.sin(t * 1.1) * 2, 6); g.moveTo(16, -4); g.lineTo(16, -14); g.stroke(); g.fillStyle = m("#33456e"); g.beginPath(); g.moveTo(-14, 0); g.lineTo(-13, -11); g.lineTo(-8, -11); g.lineTo(-6, 0); g.fill(); g.fillStyle = m("#fbdcc4"); dot(g, -10.5, -13, 2.2); g.fillStyle = m("#d9b36c"); g.beginPath(); g.moveTo(-16, -13.5); g.lineTo(-10.5, -18); g.lineTo(-5, -13.5); g.fill();
@@ -190,6 +193,7 @@ export function fuji(): Scene {
       }
       cranes = cranes.filter((b) => b.x > c.L - 80 && b.x < c.R + 80 && b.y > c.T - 40).slice(-30); g.lineCap = "round"; g.lineJoin = "round";
       for (const b of cranes) { b.x += b.vx * dt; b.y += (b.vy + Math.sin(t * 1.5 + b.p) * 3) * dt; const e = Math.sign(b.vx), f = Math.sin(t * 5.5 + b.p), z = b.s; g.save(); g.translate(b.x, b.y); g.scale((e * z) / 8, z / 8); g.rotate(-0.2); g.strokeStyle = "#ffffff"; g.lineWidth = 1.3; g.beginPath(); g.moveTo(3, 0); g.quadraticCurveTo(8, -0.5, 13, -2.5); g.stroke(); g.strokeStyle = "#3a3450"; g.lineWidth = 0.8; g.beginPath(); g.moveTo(13, -2.5); g.lineTo(16, -2.8); g.moveTo(-5, 0.5); g.lineTo(-13, 2.5); g.stroke(); g.fillStyle = "#e0503f"; dot(g, 12.8, -3.2, 0.9); g.fillStyle = "#ffffff"; oval(g, 0, 0, 5.5, 2); for (const o of [1, 0.82]) { g.fillStyle = o === 1 ? "#ffffff" : "#e8e9f6"; g.beginPath(); g.moveTo(2.5, -0.5); g.quadraticCurveTo(1, -7 * f * o, -3, -12 * f * o); g.quadraticCurveTo(-4.5, -5 * f, -3, 0); g.fill(); g.fillStyle = "#3a3450"; g.beginPath(); g.moveTo(-1.3, -8.5 * f * o); g.lineTo(-3, -12 * f * o); g.lineTo(-4, -7 * f * o); g.fill(); } g.restore(); }
+      life.front(c);
       for (const e of [0, 1]) { // leaves at the near corners
         for (let i = 0; i < (c.wide ? 7 : 4); i++) { const x = at(c, e) + (e ? -1 : 1) * (i * 9 - 4), h = (c.wide ? 56 : 38) - i * 6.5, a = (e ? -1 : 1) * (0.1 + i * 0.11) + wind(x, t) * 0.18; g.save(); g.translate(x, H + 6); g.rotate(a); g.strokeStyle = g.fillStyle = mix(L[2], night ? "#0a1230" : "#1d3a40", 0.55); g.lineWidth = 1.3; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -h); g.stroke(); for (let j = 1; j < 7; j++) for (const s1 of [-1, 1]) oval(g, s1 * 4.5, -h * (0.16 + j * 0.135), 5.5 - j * 0.35, 2.1, s1 * -0.6); g.restore(); }
       }

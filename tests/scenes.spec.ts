@@ -11,7 +11,7 @@ test.beforeEach(async ({ page }) => {
 });
 test.afterEach(() => expect(errors).toEqual([]));
 /** How many of the canvas's pixels are painted, and a small fingerprint of the picture. */
-const look = (page: Page) => page.locator(".hero canvas").evaluate((c: HTMLCanvasElement) => {
+const look = (page: Page) => page.locator(".hero canvas:not(.behind)").evaluate((c: HTMLCanvasElement) => {
   const s = document.createElement("canvas"); s.width = 200; s.height = 80;
   const g = s.getContext("2d")!; g.drawImage(c, 0, 0, 200, 80);
   const d = g.getImageData(0, 0, 200, 80).data; let full = 0, h = 7; const tones = new Set<number>();
@@ -46,7 +46,7 @@ for (const s of SCENES.filter((x) => x.id !== "meadow")) test(`${s.name}: a fini
   await page.emulateMedia({ reducedMotion: "reduce" });
   await post(page, [{ c: "habits", id: "h", kind: "set", data: { name: "Vitamins", at: 1, per: 7 } }, { c: "settings", id: "settings", kind: "merge", data: { scene: s.id } }]);
   await page.goto("/today");
-  await page.locator(".hero canvas").waitFor();
+  await page.locator(".hero canvas:not(.behind)").waitFor();
   await page.waitForTimeout(600);
   const a = await look(page);
   await page.waitForTimeout(250);
@@ -89,7 +89,7 @@ test("finishing a habit opens its lotus and grows its tree", async ({ page }) =>
     await page.goto("/today");
     await page.getByRole("button", { name: "Midday", exact: true }).click();
     await page.waitForTimeout(500);
-    const pic = () => page.locator(".hero canvas").evaluate((el) => { const s = document.createElement("canvas"); s.width = 200; s.height = 80; const g = s.getContext("2d")!; g.drawImage(el as HTMLCanvasElement, 0, 0, 200, 80); return [...g.getImageData(0, 0, 200, 80).data]; });
+    const pic = () => page.locator(".hero canvas:not(.behind)").evaluate((el) => { const s = document.createElement("canvas"); s.width = 200; s.height = 80; const g = s.getContext("2d")!; g.drawImage(el as HTMLCanvasElement, 0, 0, 200, 80); return [...g.getImageData(0, 0, 200, 80).data]; });
     const a = await pic();
     await page.getByRole("checkbox", { name: /Vitamins/ }).first().click();
     await expect.poll(async () => { const b = await pic(); let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 60) n++; return n; }, scene).toBeGreaterThan({ koi: 40, fuji: 60, peaks: 120 }[scene]!);
@@ -127,7 +127,7 @@ for (const [kind, width] of [["desktop", 1360], ["phone", 390]] as const) test(`
     return null;
   });
   expect(spot).not.toBeNull();
-  const crumbs = () => page.locator(".hero canvas").evaluate((el) => { // pixels in the colour of the food, near the click
+  const crumbs = () => page.locator(".hero canvas:not(.behind)").evaluate((el) => { // pixels in the colour of the food, near the click
     const c = el as HTMLCanvasElement, d = c.getContext("2d")!.getImageData(0, 0, c.width, c.height).data; let n = 0;
     for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i] - 185) < 5 && Math.abs(d[i + 1] - 104) < 5 && Math.abs(d[i + 2] - 42) < 5) n++;
     return n;
@@ -150,11 +150,9 @@ const CLICKS: { scene: string; what: string; hour: string; at: [number, number] 
   { scene: "fuji", what: "cranes fly off", hour: "Midday", at: [0.36, 0.42], rgb: [58, 52, 80], wait: 250, more: 12, reach: 90 },
   { scene: "desert", what: "sand flies up and a tumbleweed sets off", hour: "Night", at: [0.5, 0.79], wait: 120, more: 30, reach: 60 },
   { scene: "savanna", what: "birds take off", hour: "Midday", at: [0.42, 0.66], rgb: [74, 50, 72], wait: 300, more: 25, reach: 90 },
-  { scene: "lavender", what: "butterflies rise", hour: "Night", at: [0.5, 0.62], wait: 500, more: 40, reach: 70 },
   { scene: "trees", what: "birds leave", hour: "Midday", at: [0.42, 0.56], rgb: [74, 90, 80], wait: 300, more: 25, reach: 90 },
   { scene: "jungle", what: "a monkey swings past", hour: "Midday", at: [0.2, 0.62], rgb: [138, 90, 60], wait: 450, more: 60, reach: 130 },
   { scene: "festival", what: "a firework opens", hour: "Midday", at: [0.8, 0.42], any: true, wait: 800, more: 150, reach: 50 },
-  { scene: "cafe", what: "the cat looks up", hour: "Midday", at: "hand", rgb: [255, 143, 168], wait: 150, more: 8, reach: 60 },
   { scene: "koi", what: "a frog comes to the lily pad", hour: "Midday", at: "hand", rgb: [92, 143, 58], wait: 1100, more: 12, reach: 70 },
 ];
 for (const k of CLICKS) for (const width of [1360, 390]) test(`${k.scene}: click and ${k.what}, ${width} wide`, async ({ page }) => {
@@ -168,7 +166,7 @@ for (const k of CLICKS) for (const width of [1360, 390]) test(`${k.scene}: click
   else for (let v = 0.95; v > 0.5 && !spot; v -= 0.04) for (let u = 0.04; u < 0.98 && !spot; u += 0.02) { const x = b.x + b.width * u, y = b.y + b.height * v; await page.mouse.move(x, y); if (await hero.evaluate((e) => e.style.cursor === "pointer")) spot = [x, y]; }
   expect(spot).not.toBeNull();
   const watch = (click: boolean) => hero.evaluate(async (h, { x, y, k, click }) => {
-    const c = h.querySelector("canvas")!, r = c.getBoundingClientRect(), z = c.width / r.width, X = Math.max(0, Math.round((x - r.left - k.reach) * z)), Y = Math.max(0, Math.round((y - r.top - k.reach) * z)), n = Math.round(k.reach * 2 * z);
+    const c = h.querySelector<HTMLCanvasElement>("canvas:not(.behind)")!, r = c.getBoundingClientRect(), z = c.width / r.width, X = Math.max(0, Math.round((x - r.left - k.reach) * z)), Y = Math.max(0, Math.round((y - r.top - k.reach) * z)), n = Math.round(k.reach * 2 * z);
     const grab = () => c.getContext("2d")!.getImageData(X, Y, n, n).data, rest = (ms: number) => new Promise((f) => setTimeout(f, ms)), from = grab(); let most = 0;
     if (click) h.dispatchEvent(new MouseEvent("click", { clientX: x, clientY: y, bubbles: true }));
     await rest(k.wait);
@@ -202,19 +200,12 @@ for (const s of SCENES) for (const touch of [false, true]) test(`${s.name}: ever
   if (touch) await expect(page.locator(".hero canvas.meadow")).toHaveAttribute("data-tag", "", { timeout: 4000 }); // and it goes away again
 });
 
-for (const width of [1360, 390]) test(`cafe: a click wipes the mist off the glass, ${width} wide`, async ({ page }) => {
-  await page.setViewportSize({ width, height: 850 });
-  await post(page, [{ c: "settings", id: "settings", kind: "merge", data: { scene: "cafe" } }]);
-  await page.goto("/today");
-  await page.getByRole("button", { name: "Midday", exact: true }).click();
-  await page.waitForTimeout(1600);
-  const hero = page.locator(".hero"), b = (await hero.boundingBox())!, x = b.x + b.width * 0.34, y = b.y + b.height * 0.8;
-  const pale = () => hero.evaluate((h, { x, y }) => { const c = h.querySelector("canvas")!, r = c.getBoundingClientRect(), z = c.width / r.width, d = c.getContext("2d")!.getImageData((x - r.left - 20) * z, (y - r.top - 12) * z, 40 * z, 24 * z).data; let n = 0; for (let i = 0; i < d.length; i += 4) n += d[i] + d[i + 1] + d[i + 2]; return n / d.length; }, { x, y });
-  const mean = async () => { let n = 0; for (let i = 0; i < 5; i++) { n += await pale(); await page.waitForTimeout(40); } return n / 5; };
-  const before = await mean();
-  await page.mouse.click(x, y);
-  await page.waitForTimeout(100);
-  expect(await mean()).toBeLessThan(before - 4);
+test("a saved scene that no longer exists opens as Meadow", async ({ page }) => {
+  for (const id of ["cafe", "lavender"]) {
+    await post(page, [{ c: "settings", id: "settings", kind: "merge", data: { scene: id } }]);
+    await page.goto("/today");
+    await expect(page.locator(".hero")).toHaveAttribute("data-scene", "meadow");
+  }
 });
 
 for (const width of [1360, 390]) test(`night sky: whales and seals jump, and rain passes, ${width} wide`, async ({ page }) => {
@@ -225,7 +216,7 @@ for (const width of [1360, 390]) test(`night sky: whales and seals jump, and rai
   await page.getByRole("button", { name: "Night", exact: true }).click();
   await page.waitForTimeout(1600); // until the light has settled
   const seen = await page.locator(".hero").evaluate(async (h) => { // dark shapes over the sea, and how grey the sky gets, for 34 seconds
-    const c = h.querySelector("canvas")!, s = document.createElement("canvas"); s.width = 250; s.height = 95; const g = s.getContext("2d", { willReadFrequently: true })!, sea: number[] = [], sky: number[] = []; let base: Uint8ClampedArray | null = null;
+    const c = h.querySelector<HTMLCanvasElement>("canvas:not(.behind)")!, s = document.createElement("canvas"); s.width = 250; s.height = 95; const g = s.getContext("2d", { willReadFrequently: true })!, sea: number[] = [], sky: number[] = []; let base: Uint8ClampedArray | null = null;
     for (const end = performance.now() + 34_000; performance.now() < end; await new Promise((f) => setTimeout(f, 150))) {
       g.drawImage(c, 0, 0, 250, 95); const d = g.getImageData(0, 62, 250, 14).data; base ??= d; let n = 0; for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i] - base[i]) + Math.abs(d[i + 1] - base[i + 1]) + Math.abs(d[i + 2] - base[i + 2]) > 70) n++; sea.push(n);
       const k = g.getImageData(60, 2, 120, 8).data; let m = 0; for (let i = 0; i < k.length; i += 4) m += k[i] + k[i + 1] + k[i + 2]; sky.push(m / (k.length / 4));

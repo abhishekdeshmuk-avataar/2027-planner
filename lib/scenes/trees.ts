@@ -1,6 +1,7 @@
 import { rnd } from "../art";
 import { at, boing, clamp, dot, down, fade, glow, H, lerp, mix, moonAt, oval, TAU, turf, type Ctx, type G, type Item, type Part, type Scene } from "./kit";
 import { darkness, fit, flock, land, puff, specks, spot, starfield, tint, type M } from "./parts";
+import { inTrees } from "./visits";
 
 const MIST: Record<Part, string[]> = { morning: ["#b9cfe6", "#e7d6dc", "#ffe4c6", "#e9efc9"], day: ["#8fcbe6", "#bfe3e6", "#e0f1d8", "#d3eab4"], evening: ["#4b3b72", "#a45f86", "#f09a72", "#f7cf8c"], night: ["#0a1533", "#14294f", "#235064", "#3a7170"] };
 const ground = (x: number) => 322 + 6 * Math.sin(x / 130 + 1) + 3 * Math.sin(x / 47);
@@ -37,6 +38,7 @@ function deer(g: G, x: number, y: number, s: number, dir: number, dip: number, t
 }
 
 export function trees(): Scene {
+  const life = inTrees(ground);
   const s = rnd(77), stars = starfield(s, 110), flies = specks(s, 42, 190), dust = specks(s, 30, 120), birds = flock(), ferns = turf(31, [{ y: (x) => ground(x) + 30, gap: 11, h: [9, 20], n: 4, tips: ["#fff2b0", "#ffd0dc", "#ffffff"], bloom: 0.12 }]);
   let nooks: Nook[] = [], run: { from: number; to: number; f: number } | null = null, rest = 12;
   const rope = (i: number): [number, number, number, number, number] => { const a = nooks[i], b = nooks[i + 1], x0 = a.x + 31 * a.q, x1 = b.x - 31 * b.q; return [x0, a.deck, x1, b.deck, Math.min(15, Math.max(2, (x1 - x0) * 0.16))]; };
@@ -68,6 +70,7 @@ export function trees(): Scene {
       if (!night) { g.save(); g.globalCompositeOperation = "lighter"; for (let i = 0; i < 5; i++) { const x = at(c, 0.42 + i * 0.11), a = 0.1 * (0.4 + 0.6 * Math.sin(t * 0.35 + i * 1.7) ** 2), top = c.wide ? 60 : c.low, v = g.createLinearGradient(0, top, 0, 320), warm = p === "evening" ? "#ffb877" : "#fff6cf"; v.addColorStop(0, fade(warm, 0)); v.addColorStop(0.35, fade(warm, a)); v.addColorStop(1, fade("#fff6cf", 0)); g.fillStyle = v; g.beginPath(); g.moveTo(x, top); g.lineTo(x + 20, top); g.lineTo(x - 50, 325); g.lineTo(x - 100, 325); g.fill(); } g.restore(); }
       const dip = Math.max(0, Math.sin(t * 0.28)) ** 2; deer(g, at(c, c.wide ? 0.55 : 0.52), 326, c.wide ? 0.66 : 0.5, 1, dip, t, m); deer(g, at(c, c.wide ? 0.6 : 0.64), 330, c.wide ? 0.44 : 0.34, -1, Math.max(0, Math.sin(t * 0.33 + 2)) ** 2, t, m);
       const n = c.items.length, z = fit(c, n, 84, 1.06); nooks = c.items.map((_, i) => { const q = z * (1 + (i % 4) * 0.03), y = [356, 348, 363][i % 3]; return { x: spot(c, i, n, c.wide ? 0.075 : 0.11, c.wide ? 0.925 : 0.89), y, q, deck: y - TALL[i % 3] * q }; });
+      life.back(c, m);
       // bridges, with a string of lights over each
       for (let i = 0; i + 1 < n; i++) {
         const [x0, y0, x1, y1, sag] = rope(i); if (x1 - x0 < 5) continue; const line = (up: number, k: number) => { g.beginPath(); g.moveTo(x0, y0 - up); g.quadraticCurveTo((x0 + x1) / 2, (y0 + y1) / 2 - up + sag * k * 2, x1, y1 - up); g.stroke(); };
@@ -75,6 +78,7 @@ export function trees(): Scene {
         g.strokeStyle = fade(m("#4d3a3a"), 0.7); g.lineWidth = 0.7; const ya = y0 - 24 * nooks[i].q, yb = y1 - 24 * nooks[i + 1].q; g.beginPath(); g.moveTo(x0, ya); g.quadraticCurveTo((x0 + x1) / 2, (ya + yb) / 2 + 12, x1, yb); g.stroke(); const lit = Math.max(c.items[i].a, c.items[i + 1].a) * 0.7 + 0.3 * dark; for (let j = 1; j < 6; j++) { const f = j / 6, x = lerp(x0, x1, f), y = lerp(ya, yb, f) + 24 * f * (1 - f), col = ["#ffd66b", "#ff9a7a", "#9be0c0"][j % 3]; if (lit > 0.1) glow(g, x, y + 1.5, 7, col, lit); g.fillStyle = mix(m("#a79b90"), col, lit); dot(g, x, y + 1.5, 1.4); }
       }
       c.spots = c.items.map((h, i) => { const { x, y, q, deck } = nooks[i]; g.fillStyle = "rgba(20,40,40,.22)"; oval(g, x + 3, y + 2, 26 * q, 4 * q); if (h.a > 0.04) glow(g, x, deck - 24 * q, 70 * q, h.l, h.a * (night ? 0.42 : 0.26)); g.save(); g.translate(x, y); g.scale(q, q); const b = boing(c, i); g.scale(b, b); home(g, i, h, c.still ? 0 : t, night ? (v) => mix(v, "#0d2340", 0.42 * (1 - h.a * 0.5)) : m, night); g.restore(); return { x, y: deck - 18 * q, r: Math.max(20, 38 * q) }; });
+      life.mid(c, (r) => (n < 2 ? [at(c, 0.72), 318] : along(Math.min(n - 2, Math.floor(r * (n - 1))), 0.5)));
       // a squirrel that lives here
       if (!c.still && n > 1) { rest -= dt; if (!run && rest < 0) { const l = Math.random() < 0.5; run = { from: l ? 0 : n - 1, to: l ? n - 1 : 0, f: 0 }; rest = 20 + Math.random() * 20; } }
       if (run && n > 1) {
@@ -83,6 +87,7 @@ export function trees(): Scene {
       }
       ferns(c, 0, m("#4f8a4e"), 0.8, m); birds.draw(c, m("#4a5a50"));
       if (night || p === "evening") flies(c, "#e6ff8a", night ? 1 : 0.5); else dust(c, "#fffbe0", 0.5, 1, 0);
+      life.front(c);
     },
   };
 }

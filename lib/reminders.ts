@@ -38,6 +38,8 @@ export function finish(r: Item) {
   toast(again ? `Done. Next: ${dayName(date).toLowerCase()}` : "Done", () => S.reminders.has(r.id) && save("reminders", r.id, was));
 }
 export const wait = (r: Item) => { save("reminders", r.id, { later: Date.now() + 3_600_000 }); toast("I’ll ask again in an hour", () => save("reminders", r.id, { later: null })); };
+/** A biscuit for the pet: everything that is due waits ten minutes. */
+export const treat = (l = due()) => { const ids = l.map((r) => r.id); ids.forEach((id) => save("reminders", id, { later: Date.now() + 600_000 })); toast("Back in 10 minutes", () => ids.forEach((id) => S.reminders.has(id) && save("reminders", id, { later: null }))); };
 
 const dayName = (k: string) => (k === now ? "Today" : k === shift(now, 1) ? "Tomorrow" : k === shift(now, -1) ? "Yesterday" : longDay(k));
 export const when = (r: Item) => {

@@ -99,6 +99,7 @@ test("choose another animal: it is remembered, and every one can be petted", asy
 });
 
 test("the pet reaches both edges of the window, under the menu too, and its words stay on the screen", async ({ page }) => {
+  const noon = new Date(); noon.setHours(12, 0); await page.clock.setSystemTime(noon); // at night it sleeps
   test.setTimeout(120_000); await page.setViewportSize({ width: 1000, height: 850 });
   await page.addInitScript(() => { const n = Math.random; Math.random = () => ((window as any).ends ? (Math.floor(performance.now() / 6000) % 2 ? 0.999 : 0) : n()); }); // walk from end to end; by the clock, as the scene asks for numbers too
   await signUp(page);

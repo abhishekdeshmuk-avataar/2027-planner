@@ -2,7 +2,10 @@ import { expect, type Page } from "@playwright/test";
 import { randomBytes } from "node:crypto";
 
 export const account = () => ({ name: "Test", email: `t${randomBytes(6).toString("hex")}@example.test`, password: randomBytes(12).toString("hex") });
-export async function signUp(page: Page, a = account()) {
+/** As if you had already been here today, so the pet has nothing special to say when it arrives. */
+const beenHere = () => { const d = new Date(), p = (n: number) => String(n).padStart(2, "0"), k = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; for (const x of ["planner-seen", "planner-paper"]) if (!localStorage.getItem(x)) localStorage.setItem(x, k); };
+export async function signUp(page: Page, a = account(), fresh = false) {
+  if (!fresh) await page.addInitScript(beenHere);
   await page.goto("/signup");
   await page.getByLabel("Name").fill(a.name);
   await page.getByLabel("Email").fill(a.email);

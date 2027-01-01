@@ -2,10 +2,12 @@
 import { useState } from "react";
 import { clock, plural, shift } from "@/lib/dates";
 import { cfg, did, list, visible, type Item } from "@/lib/logic";
-import { ahead, due, finish, past, REPEATS, wait, when } from "@/lib/reminders";
+import { ahead, due, finish, past, REPEATS, treat, wait, when } from "@/lib/reminders";
 import { drop, make, now, save, useStore } from "@/lib/store";
 import { bounce, calm, closeDialog, openDialog, toast } from "@/lib/ui";
 import { petOf } from "@/lib/pets";
+import { FOCUS, focus, leftOf, startFocus, stopFocus } from "@/lib/pet-mind";
+import { openPaper, openWeek } from "./papers";
 import { dogDo, type Trick } from "@/lib/dog";
 import { usePush } from "@/lib/push-client";
 import { PushCard } from "./push";
@@ -44,7 +46,7 @@ const trick = (what: Trick) => { closeDialog(); setTimeout(() => dogDo(what), 25
 function Reminders() {
   useStore();
   const push = usePush();
-  const d = due(), a = ahead(), p = past(), none = !d.length && !a.length, [open, setOpen] = useState(none), rests = !!cfg().dogRests, pet = petOf(cfg().pet);
+  const d = due(), a = ahead(), p = past(), none = !d.length && !a.length, [open, setOpen] = useState(none), rests = !!cfg().dogRests, pet = petOf(cfg().pet), called = (cfg().petName as string) || `the ${pet}`, end = focus();
   const habits = list("habits").filter((h) => !did(h.id, now)).length, todos = visible("daily").filter((t) => !t.done).length;
   const left = [habits && plural(habits, "habit"), todos && plural(todos, "to-do")].filter(Boolean).join(" and ");
   const add = (e: React.FormEvent<HTMLFormElement>) => {
@@ -58,14 +60,15 @@ function Reminders() {
   return (
     <div className="rems">
       <h2 id="dialog-title">Reminders</h2>
-      {!!d.length && <><h3>Now</h3><ul>{d.map((r) => <Row key={r.id} r={r} now />)}</ul></>}
+      {!!d.length && <><h3>Now</h3><ul>{d.map((r) => <Row key={r.id} r={r} now />)}</ul><button type="button" className="btn alt treat" onClick={() => (treat(d), trick("biscuit"))}><svg viewBox="0 0 26 14" aria-hidden="true"><path d="M6 3.500C2-.500-1 4 2.500 7-1 10 2 14.500 6 10.500h14c4 4 7-.500 3.500-3.500C27 4 24-.500 20 3.500z" /></svg>Give a biscuit, ask again in 10 minutes</button></>}
       {!!a.length && <><h3>Coming up</h3><ul>{a.map((r) => <Row key={r.id} r={r} />)}</ul></>}
       {none && !open && <p className="empty">Nothing to remember.</p>}
       {open ? <form onSubmit={add}><Fields /><div className="foot">{none ? <span style={{ marginRight: "auto" }} /> : <button type="button" className="btn alt" onClick={() => setOpen(false)}>Cancel</button>}<button className="btn">Remind me</button></div></form> : <button type="button" className="btn" onClick={() => setOpen(true)}>Add a reminder</button>}
       {!!left && <p className="soft small">Still open today: {left}.</p>}
       {!!p.length && <details><summary>Done ({p.length})</summary><ul>{p.slice(0, 50).map((r) => <Row key={r.id} r={r} />)}</ul></details>}
       {(push === "off" || push === "home" || push === "blocked") && <details className="pushd"><summary>Get these when the planner is closed</summary><PushCard /></details>}
-      <div className="mydog" role="group" aria-label="Your pet"><button type="button" className="btn alt" onClick={() => trick("pet")}>Pet the {pet}</button>{!calm() && <>{!rests && <button type="button" className="btn alt" onClick={() => trick("ball")}>Throw a ball</button>}<button type="button" className="btn alt" onClick={() => save("settings", "settings", { dogRests: !rests })}>{rests ? `Let the ${pet} walk` : `Let the ${pet} rest`}</button></>}</div>
+      <div className="mydog" role="group" aria-label="Your day"><button type="button" className="btn alt" onClick={() => (end ? stopFocus() : (startFocus(), closeDialog()))}>{end ? `Stop focusing (${leftOf(end)})` : `Focus for ${FOCUS} minutes`}</button><button type="button" className="btn alt" onClick={openPaper}>Today on one page</button><button type="button" className="btn alt" onClick={openWeek}>Your week</button></div>
+      <div className="mydog" role="group" aria-label="Your pet"><button type="button" className="btn alt" onClick={() => trick("pet")}>Pet {called}</button>{!calm() && <>{!rests && <button type="button" className="btn alt" onClick={() => trick("ball")}>Throw a ball</button>}<button type="button" className="btn alt" onClick={() => save("settings", "settings", { dogRests: !rests })}>{rests ? `Let ${called} walk` : `Let ${called} rest`}</button></>}</div>
       <div className="foot"><span style={{ marginRight: "auto" }} /><button type="button" className="btn alt" onClick={closeDialog}>Close</button></div>
     </div>
   );
