@@ -1,12 +1,14 @@
-import { at, clamp, dot, fade, oval, TAU, type Ctx, type G } from "./kit";
+import { at, clamp, dot, fade, glow, H, oval, TAU, type Ctx, type G } from "./kit";
 import type { M } from "./parts";
 
 /** Little stories. Each scene has three; now and then one of them is played, never the same one twice in a row, and each has two endings.
     While one is on, or about to start, the other visitors wait, so nobody walks through it. Nothing here runs in calm mode. */
 const FIRST = [14, 24], GAP = [26, 46];
+/** Graces are the quiet, beautiful ones: two in each scene, slower and much rarer. They keep a clock of their own, and never share the stage with a little story or a big visitor. */
+const RARE = { first: [45, 85], gap: [130, 250] };
 /** Pictures and tests choose a story and an ending here; -1 leaves both to chance. */
-export const cue = { tale: -1, end: -1 };
-export const stage = { visit: -99, story: -99 };
+export const cue = { tale: -1, end: -1, grace: -1 };
+export const stage = { visit: -99, story: -99, tale: -99, grace: -99, sky: -99 };
 export const near = (t: number, mark: number) => Math.abs(t - mark) < 0.4;
 
 /** A story while it is played: `age` in seconds, `dir` the way it runs, `r` and `q` two random numbers, `k` the size on this screen. `is` is true for one frame, when the clock passes that second. */
@@ -14,15 +16,18 @@ export type Told = { age: number; life: number; dir: 1 | -1; r: number; q: numbe
 export type Tale = { on: string; life: (c: Ctx, s: Told) => number; play: (c: Ctx, s: Told) => void; when?: (c: Ctx) => boolean };
 const pick = ([a, b]: number[]) => a + Math.random() * (b - a);
 
-export function teller(tales: Tale[]) {
-  let wait = pick(FIRST), seen = -1, last = -1, now = -1, s: Told | null = null;
+export function teller(tales: Tale[], rare = false) {
+  const first = rare ? RARE.first : FIRST, gap = rare ? RARE.gap : GAP, chosen = () => (rare ? cue.grace : cue.tale), other = () => (rare ? cue.tale : cue.grace);
+  const show = (c: Ctx) => { stage.story = c.t; if (rare) stage.grace = c.t; }; // visitors keep away from both; stories keep away from graces
+  let wait = pick(first), seen = -1, last = -1, now = -1, s: Told | null = null;
   const step = (c: Ctx, m: M) => {
     if (!s) {
-      wait -= c.dt; if (wait > 0) return; stage.story = c.t; if (near(c.t, stage.visit) && cue.tale < 0) return;
-      let can = tales.map((_, i) => i).filter((i) => !tales[i].when || tales[i].when!(c)); if (can.length > 1) can = can.filter((i) => i !== last); if (cue.tale >= 0) can = [cue.tale]; if (!can.length) { wait = 4; return; }
+      wait -= c.dt; if (wait > 0 || other() >= 0) return; if (chosen() < 0 && (rare ? near(c.t, stage.tale) || near(c.t, stage.sky) : near(c.t, stage.grace))) return;
+      let can = tales.map((_, i) => i).filter((i) => !tales[i].when || tales[i].when!(c)); if (can.length > 1) can = can.filter((i) => i !== last); if (chosen() >= 0) can = [chosen()]; if (!can.length) { wait = 4; return; }
+      show(c); if (near(c.t, stage.visit) && chosen() < 0) return;
       now = last = can[Math.floor(Math.random() * can.length)]; const told: Told = { age: 0, life: 9, dir: Math.random() < 0.5 ? 1 : -1, r: Math.random(), q: Math.random(), end: cue.end >= 0 ? cue.end : Math.random() < 0.5 ? 0 : 1, k: c.wide ? 1 : 0.8, m, on: tales[now].on, mem: {}, passes: (x) => told.age >= x && told.age - c.dt < x }; s = told; s.life = tales[now].life(c, s);
     }
-    s.age += c.dt; s.passes = (x) => s!.age >= x && s!.age - c.dt < x; stage.story = c.t; if (s.age >= s.life) { s = null; now = -1; wait = pick(GAP); }
+    s.age += c.dt; s.passes = (x) => s!.age >= x && s!.age - c.dt < x; show(c); if (!rare) stage.tale = c.t; if (s.age >= s.life) { s = null; now = -1; wait = pick(gap); }
   };
   return {
     /** Draws the story if it belongs to this layer. The first call of a frame moves it on. */
@@ -30,6 +35,18 @@ export function teller(tales: Tale[]) {
     /** The story with this number, while it is on. */
     now: (i: number) => (now === i ? s : null),
   };
+}
+
+/** 0 to 1 and back: in over the first `a` seconds of the story, out over its last `b`. */
+export const swell = (s: Told, a = 3, b = 4) => soft(s.age, 0, a) * (1 - soft(s.age, s.life - b, s.life));
+/** One even tone over the whole picture. */
+export const veil = (c: Ctx, color: string, a: number) => { if (a <= 0.004) return; c.g.fillStyle = fade(color, a); c.g.fillRect(c.L, 0, c.w, H); };
+/** A soft light that lies flat. */
+export const pool = (c: Ctx, x: number, y: number, w: number, h: number, color: string, a: number) => { const { g } = c; if (a <= 0.004) return; g.save(); g.translate(x, y); g.scale(w / h, 1); glow(g, 0, 0, h, color, a); g.restore(); };
+/** Many small flowers at once, painted colour by colour: [x, y, size, how open]. */
+export function meadowful(g: G, list: number[][], color: string, heart: string, m: M) {
+  g.fillStyle = m(color); g.beginPath(); for (const [x, y, r, k] of list) if (k > 0.02) for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU + x, X = x + Math.cos(a) * r * 0.62 * k, Y = y + Math.sin(a) * r * 0.45 * k; g.moveTo(X + r * 0.5 * k, Y); g.ellipse(X, Y, r * 0.5 * k, r * 0.38 * k, 0, 0, TAU); } g.fill();
+  g.fillStyle = m(heart); g.beginPath(); for (const [x, y, r, k] of list) if (k > 0.02) { g.moveTo(x + r * 0.28 * k, y); g.ellipse(x, y, r * 0.28 * k, r * 0.22 * k, 0, 0, TAU); } g.fill();
 }
 
 // ---- the ways a story moves

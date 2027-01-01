@@ -2,6 +2,7 @@ import { season, wind } from "../weather";
 import { rnd } from "../art";
 import { at, boing, clamp, cloud, dot, down, fade, glow, H, mix, moonAt, oval, rays, TAU, turf, type Ctx, type G, type Item, type Part, type Scene } from "./kit";
 import { darkness, fit, flock, land, specks, spot, starfield, tint, type M } from "./parts";
+import { savannaGraces } from "./graces-b";
 import { savannaTales, type Plain } from "./tales-b";
 import { gapAt, inSavanna } from "./visits";
 
@@ -49,10 +50,10 @@ function acacia(g: G, i: number, h: Item | null, a: number, t: number, m: M) {
 /** The plains turn green when the rains come. */
 const plains = (p: Part) => (season() === "rains" ? [mix(GRASS[p][0], p === "night" ? "#3f6a6a" : "#9cc45a", 0.6), mix(GRASS[p][1], p === "night" ? "#1f3a50" : "#4f8a40", 0.6)] : GRASS[p]);
 export function savanna(): Scene {
-  const life = inSavanna(near), plain: Plain = { gap: (r) => r, pool: { x: 0, y: 0, w: 1 }, elephant }, tale = savannaTales(plain);
+  const life = inSavanna(near), plain: Plain = { gap: (r) => r, pool: { x: 0, y: 0, w: 1 }, elephant }, tale = savannaTales(plain), grace = savannaGraces(plain);
   const s = rnd(61), stars = starfield(s, 140), flies = specks(s, 20, 265), birds = flock();
   const blades = turf(17, [{ y: (x) => near(x) + 4, gap: 7, h: [8, 17], n: 4 }, { y: () => 383, gap: 8, h: [15, 30], n: 4 }]);
-  let walked = 300, gait = 0, call = [0, 0, 0], drops: { x: number; y: number; vx: number; vy: number; age: number }[] = [], who = -1, wait = 0;
+  let shown = 1, walked = 300, gait = 0, call = [0, 0, 0], drops: { x: number; y: number; vx: number; vy: number; age: number }[] = [], who = -1, wait = 0;
   const herd = (c: Ctx, i: number) => { const k = (c.wide ? 1 : 0.68) * [1, 0.86, 0.5][i], x = c.L - 90 + (walked % (c.w + 420)) - [0, 104, 188][i] * (c.wide ? 1 : 0.68); return [x, mid(x) + 5, k]; };
   const over = (c: Ctx, x: number, y: number) => [0, 1, 2].findIndex((i) => { const [X, Y, k] = herd(c, i); return Math.abs(x - X - 8 * k) < 48 * k && y > Y - 66 * k && y < Y + 5; });
   const pool = (c: Ctx) => ({ x: at(c, c.wide ? 0.79 : 0.74), y: 306, w: c.wide ? 86 : 52 });
@@ -86,17 +87,17 @@ export function savanna(): Scene {
       const { g, t, dt, part: p } = c, m = tint(p, "#141b46", "#6a2c48"), dark = darkness(p), [A, B] = plains(p), sky = SKY[p];
       stars(c, dark * (p === "night" ? 1 : 0.5), 215); if (p === "day") rays(g, at(c, c.wide ? 0.63 : 0.5), c.wide ? Math.max(66, c.T + 66) : c.low + 18, 22, 92, "#fff6d2", 0.2, t);
       const ink = m("#4a3248"); g.strokeStyle = ink; g.lineWidth = 1.3; g.lineCap = "round"; for (let i = 0; i < 7; i++) { const x = c.R + 60 - ((t * 13 + i * 15 + (i % 2) * 9) % (c.w + 200)), y = (c.wide ? 176 : c.low + 34) + Math.abs(i - 3) * 5 + Math.sin(t * 0.6 + i) * 3, f = Math.sin(t * 6 + i) * 2.4; g.beginPath(); g.moveTo(x - 5, y - f); g.quadraticCurveTo(x - 2, y - 1.6, x, y); g.quadraticCurveTo(x + 2, y - 1.6, x + 5, y - f); g.stroke(); }
-      life.far(c, m);
+      plain.pool = pool(c); grace.tell(c, "far", m); life.far(c, m);
       // water, flamingos and giraffes
       const o = pool(c); g.strokeStyle = fade("#ffffff", 0.45); g.lineWidth = 0.9; for (let i = 0; i < 8; i++) { const x = o.x - o.w * 0.7 + ((i * 41 + t * 4) % (o.w * 1.4)), y = o.y - 3 + (i % 4) * 2.6, w = (6 + 3 * Math.sin(t + i)) * (1 - Math.abs(x - o.x) / o.w); g.beginPath(); g.moveTo(x - w, y); g.lineTo(x + w, y); g.stroke(); }
       giraffe(g, at(c, c.wide ? 0.895 : 0.9), 297, c.wide ? 0.94 : 0.6, -1, t, m); giraffe(g, at(c, c.wide ? 0.955 : 0.62), 303, c.wide ? 0.72 : 0.44, c.wide ? -1 : 1, t + 5, m);
       for (let i = 0; i < (c.wide ? 6 : 4); i++) { const x = o.x - o.w * 0.7 + i * o.w * 0.24, y = o.y + 2 + (i % 2) * 4, e = i % 3 === 1 ? -1 : 1, dip = Math.max(0, Math.sin(t * 0.5 + i * 2.1)) ** 4; g.save(); g.translate(x, y); g.scale(e * 0.78, 0.78); g.strokeStyle = m("#e0708a"); g.lineWidth = 0.9; g.beginPath(); g.moveTo(-1, -9); g.lineTo(-1, 0); g.moveTo(1, -9); g.lineTo(2, -5); g.lineTo(0.5, -2); g.stroke(); g.fillStyle = m("#ff9db0"); oval(g, -0.5, -11.5, 5.4, 3.3, -0.2); g.fillStyle = m("#f0718c"); oval(g, -2.6, -11.4, 3.6, 2, -0.25); const hx = 7 + dip * 2, hy = -21 + dip * 19; g.strokeStyle = m("#ff9db0"); g.lineWidth = 1.7; g.beginPath(); g.moveTo(3.6, -12.500); g.bezierCurveTo(10, -14, 1 + dip * 8, -20 + dip * 8, hx - 1, hy); g.stroke(); g.fillStyle = m("#ff9db0"); dot(g, hx, hy, 1.6); g.strokeStyle = m("#3c2b38"); g.lineWidth = 1.2; g.beginPath(); g.moveTo(hx + 1.3, hy + 0.3); g.lineTo(hx + 3, hy + 1.9); g.stroke(); g.restore(); }
-      plain.pool = o; plain.gap = (r) => gapAt(c, r); tale.tell(c, "pond", m);
+      plain.pool = o; plain.gap = (r) => gapAt(c, r); tale.tell(c, "pond", m); grace.tell(c, "pond", m);
       // the elephants
       if (!c.still) { wait = Math.max(0, wait - dt); const go = wait > 0 ? 0 : 1; walked += dt * 9 * go * (c.wide ? 1 : 0.7); gait += dt * 1.9 * go; call = call.map((v, i) => v + ((who === i && wait > 0.5 ? 1 : 0) - v) * (1 - Math.exp(-dt * 5))); }
       else walked = c.w * 0.6;
-      for (const i of [1, 2, 0]) { const [x, y, k] = herd(c, i); g.fillStyle = fade(B, 0.45); oval(g, x + 6 * k, y, 42 * k, 4 * k); elephant(g, x, y, k, gait * (i === 2 ? 1.5 : 1) + i, call[i], t + i, m); if (call[i] > 0.85 && drops.length < 90) for (let j = 0; j < 2; j++) drops.push({ x: x + 69 * k, y: y - 72 * k, vx: -10 + Math.random() * 40, vy: -46 - Math.random() * 34, age: 0 }); }
-      g.fillStyle = "#e8f8ff"; for (const d of drops) { d.age += dt; d.x += d.vx * dt; d.y += d.vy * dt; d.vy += 130 * dt; g.globalAlpha = clamp((1.3 - d.age) * 2) * 0.9; dot(g, d.x, d.y, 1.3); } g.globalAlpha = 1; drops = drops.filter((d) => d.age < 1.3);
+      shown = clamp(shown + (grace.now(0) ? -dt : dt) / 5); g.globalAlpha = shown; if (shown > 0) for (const i of [1, 2, 0]) { const [x, y, k] = herd(c, i); g.fillStyle = fade(B, 0.45); oval(g, x + 6 * k, y, 42 * k, 4 * k); elephant(g, x, y, k, gait * (i === 2 ? 1.5 : 1) + i, call[i], t + i, m); if (call[i] > 0.85 && drops.length < 90) for (let j = 0; j < 2; j++) drops.push({ x: x + 69 * k, y: y - 72 * k, vx: -10 + Math.random() * 40, vy: -46 - Math.random() * 34, age: 0 }); }
+      g.globalAlpha = 1; g.fillStyle = "#e8f8ff"; for (const d of drops) { d.age += dt; d.x += d.vx * dt; d.y += d.vy * dt; d.vy += 130 * dt; g.globalAlpha = clamp((1.3 - d.age) * 2) * 0.9; dot(g, d.x, d.y, 1.3); } g.globalAlpha = 1; drops = drops.filter((d) => d.age < 1.3);
       life.mid(c);
       // your habits
       blades(c, 0, mix(A, B, 0.45), 0.8); const n = c.items.length, z = fit(c, n, 96, 1.06);

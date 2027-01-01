@@ -1,6 +1,7 @@
 import { gust, wind } from "../weather";
 import { rnd } from "../art";
 import { at, boing, clamp, cloud, dot, down, fade, glow, H, mix, moonAt, oval, rays, TAU, type Ctx, type G, type Item, type Part, type Scene } from "./kit";
+import { desertGraces } from "./graces-b";
 import { desertTales, type Sands } from "./tales-b";
 import { gapAt, inDesert } from "./visits";
 
@@ -104,7 +105,7 @@ function weed(g: G, x: number, y: number, r: number, turn: number, color: string
 }
 
 export function desert(): Scene {
-  const life = inDesert(front), sands: Sands = { front, gap: (r) => r, size: 1, camel, guide, weed }, tale = desertTales(sands);
+  const life = inDesert(front), sands: Sands = { front, gap: (r) => r, size: 1, camel, guide, weed }, tale = desertTales(sands), grace = desertGraces(sands, path);
   const s = rnd(41), stars = Array.from({ length: 150 }, () => [s(), s() ** 1.3, 0.35 + s() * 1.1, s() * TAU]), dust = Array.from({ length: 30 }, () => ({ u: s(), y: 262 + s() * 110, l: 10 + s() * 30, v: 0.05 + s() * 0.07, p: s() * TAU }));
   let walked = 430, going = 1, rest = 0, gait = 0, nod = [0, 0, 0], who = -1, weeds: { x: number; y: number; h: number; vy: number; vx: number; r: number; turn: number }[] = [], next = 9, star: { x: number; y: number; age: number } | null = null, skyNext = 7;
   const size = (c: Ctx) => (c.wide ? 1.02 : 0.74), gap = (c: Ctx) => 92 * size(c);
@@ -173,7 +174,7 @@ export function desert(): Scene {
       palm(g, o.x - o.w * 0.72, o.y - 3, c.wide ? 66 : 52, -0.5, t, m); palm(g, o.x + o.w * 0.66, o.y - 2, c.wide ? 84 : 62, 0.45, t + 2, m); palm(g, o.x + o.w * 0.9, o.y + 2, c.wide ? 54 : 42, 0.8, t + 4, m);
       // sand on the wind
       for (const d of dust) { const x = c.L - 40 + ((d.u + t * d.v) % 1) * (c.w + 80), y = d.y + Math.sin(t * 0.8 + d.p) * 4, a = 0.34 * Math.sin(t * 0.7 + d.p) ** 2 + gust(x, t) * 0.3, v = g.createLinearGradient(x - d.l, 0, x + d.l, 0); v.addColorStop(0, fade("#fff3da", 0)); v.addColorStop(0.6, fade("#fff3da", a * (night ? 0.4 : 1))); v.addColorStop(1, fade("#fff3da", 0)); g.strokeStyle = v; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x - d.l, y + 1); g.quadraticCurveTo(x, y - 2, x + d.l, y); g.stroke(); }
-      life.mid(c);
+      life.mid(c); sands.size = k; sands.gap = (r) => gapAt(c, r); grace.tell(c, "ground", m);
       // your habits
       const n = c.items.length, room = (c.w * 0.95) / Math.max(1, n), z = Math.min(1.02, room / 62);
       c.spots = c.items.map((h, i) => {
@@ -183,7 +184,7 @@ export function desert(): Scene {
         g.save(); g.translate(x, y); g.scale(q, q); const b = boing(c, i); g.scale(2 - b, b); cactus(g, i, h, c.still ? 0 : t, (v) => (night ? mix(v, NIGHT, 0.34 * (1 - h.a * 0.7)) : p === "evening" ? mix(v, DUSK, 0.16) : v)); g.restore();
         return { x, y: y - hi * 0.55, r: Math.max(20, hi * 0.66) };
       });
-      sands.size = k; sands.gap = (r) => gapAt(c, r); tale.tell(c, "front", m); life.front(c);
+      tale.tell(c, "front", m); grace.tell(c, "front", m); life.front(c);
       // tumbleweed
       if (!c.still) { next -= dt; if (next < 0 && weeds.length < 2) { weeds.push({ x: c.L - 20, y: 366, h: 0, vy: 50, vx: 62, r: 9, turn: 0 }); next = 16 + Math.random() * 18; } }
       for (const w of weeds) { w.x += w.vx * dt; w.h += w.vy * dt; w.vy -= 210 * dt; if (w.h < 0) { w.h = 0; w.vy = 32 + Math.random() * 46; } w.turn += (w.vx / w.r) * dt * 0.8; g.fillStyle = fade(D, 0.36 * (1 - Math.min(0.7, w.h / 40))); oval(g, w.x + 3, w.y + 1, w.r * 0.95, 2.300); weed(g, w.x, w.y - w.r - w.h, w.r, w.turn, m("#8a6238")); }

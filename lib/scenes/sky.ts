@@ -2,7 +2,8 @@ import { rnd } from "../art";
 import { at, clamp, dot, down, fade, glow, H, lerp, mix, oval, TAU, type Ctx, type G, type Scene } from "./kit";
 import { wet as weather, wind, world } from "../weather";
 import { moonlight, phased } from "./air";
-import { onShore, starfish } from "./shore";
+import { skyGraces } from "./graces-a";
+import { onShore, starfish, turtle } from "./shore";
 import { shoreTales } from "./tales-a";
 
 const SKY = { morning: ["#1b2a5c", "#40508f", "#8a76a8", "#e2a59a"], day: ["#0d1a45", "#1c3470", "#2f5890", "#5f8fae"], evening: ["#1c1748", "#3e2d72", "#7d4a86", "#d0776f"], night: ["#070d28", "#101d4c", "#1c3568", "#2b5a78"] };
@@ -35,10 +36,10 @@ const place = (c: Ctx, i: number, n: number) => {
 };
 
 /** A humpback, nose to the right, about 92 long, its middle on 0,0. `flap` moves the long fins. */
-function whale(g: G, flap: number, top: string, low: string, pale: string, lit: string) {
+export function whale(g: G, flap: number, top: string, low: string, pale: string, lit: string, tail = 0) {
   const fin = (x: number, y: number, a: number, l: number, c: string) => { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = c; g.beginPath(); g.moveTo(-4, 0); g.bezierCurveTo(-9, l * 0.4, -12, l * 0.8, -9, l); g.bezierCurveTo(-1, l * 0.85, 5, l * 0.4, 5, 0); g.fill(); g.restore(); };
   fin(15, 6, -0.5 - flap * 0.5, 27, low);
-  g.fillStyle = top; g.beginPath(); g.moveTo(-36, -2); g.bezierCurveTo(-48, -5, -52, -13, -59, -15); g.bezierCurveTo(-59, -7, -55, -2, -49, 0); g.bezierCurveTo(-55, 3, -58, 8, -57, 15); g.bezierCurveTo(-50, 12, -45, 5, -36, 4); g.fill(); // the tail
+  g.save(); g.translate(-36, 1); g.rotate(tail * 0.22); g.scale(1, 1 - Math.abs(tail) * 0.3); g.translate(36, -1); g.fillStyle = top; g.beginPath(); g.moveTo(-36, -2); g.bezierCurveTo(-48, -5, -52, -13, -59, -15); g.bezierCurveTo(-59, -7, -55, -2, -49, 0); g.bezierCurveTo(-55, 3, -58, 8, -57, 15); g.bezierCurveTo(-50, 12, -45, 5, -36, 4); g.fill(); g.restore(); // the tail
   const v = g.createLinearGradient(0, -15, 0, 14); v.addColorStop(0, lit); v.addColorStop(0.3, top); v.addColorStop(1, low); g.fillStyle = v; g.beginPath(); g.moveTo(-42, 1); g.bezierCurveTo(-26, -9, -12, -15, 10, -15); g.bezierCurveTo(28, -15, 42, -8, 46, 0); g.bezierCurveTo(45, 9, 30, 15, 12, 14); g.bezierCurveTo(-10, 13, -26, 7, -42, 1); g.fill();
   g.beginPath(); g.moveTo(-17, -11); g.quadraticCurveTo(-20, -18, -25, -18); g.quadraticCurveTo(-25, -12, -27, -8); g.fill();
   const belly = new Path2D("M45 2C44 9 30 15 12 14 2 13.700-6 12-13 9.500 4 9 12 3 24 3Q36 3.500 45 2z"); g.fillStyle = pale; g.fill(belly); g.save(); g.clip(belly); g.strokeStyle = fade(low, 0.5); g.lineWidth = 0.8; g.beginPath(); for (let i = 0; i < 5; i++) { g.moveTo(46, 3 + i * 1.1); g.quadraticCurveTo(22, 4 + i * 2.6, -8, 8 + i * 1.8); } g.stroke(); g.restore();
@@ -56,7 +57,7 @@ type Shot = { x: number; y: number; vx: number; vy: number; age: number; life: n
 
 export function sky(): Scene {
   const r = rnd(41), stars = Array.from({ length: 90 }, () => ({ u: r(), v: r() ** 1.3, r: 0.5 + r() * 1.1, p: r() * TAU, s: 0.6 + r() * 2 })), mist = [0, 1, 2, 3, 4].map((i) => ({ u: r(), y: 262 + i * 5, w: 130 + r() * 150 }));
-  const shore = onShore(beach), tale = shoreTales(beach);
+  const shore = onShore(beach), tale = shoreTales(beach), grace = skyGraces({ beach, moon, edge: EDGE, turtle });
   let ribbon: HTMLCanvasElement | null = null, next = 62, meteor: Shot = { x: 0, y: 0, vx: 0, vy: 0, age: 9, life: 1.1, tail: 0.3 }, shots: Shot[] = [];
   let leaps: Leap[] = [], spray: { x: number; y: number; vx: number; vy: number; age: number; r: number; sea: number }[] = [], rings: { x: number; y: number; age: number; k: number }[] = [], whaleAt = 64 + Math.random() * 8, sealAt = 62 + Math.random() * 6, rainAt = 85 + Math.random() * 60, rainTo = 0, wet = 0;
   const drops = Array.from({ length: 130 }, () => [r(), r(), 0.7 + r() * 0.6]);
@@ -64,7 +65,7 @@ export function sky(): Scene {
   /** Whales and seals, now and then, at a place you cannot guess. */
   const animals = (c: Ctx) => {
     const { g, t, dt } = c, big = c.wide ? 1 : 0.72, W = SEA[c.part], top = mix("#4a6796", W[1], 0.25), low = mix("#22345f", W[2], 0.35), pale = mix("#e6edf8", W[0], 0.22), lit = mix("#9db9e4", W[0], 0.2);
-    if (!c.still) {
+    if (!c.still && !grace.now(0) && !grace.now(1)) {
       if (t > whaleAt) { whaleAt = t + 16 + Math.random() * 22; leaps.push({ kind: "whale", x: at(c, 0.27 + Math.random() * 0.44), y: 298 + Math.random() * 6, dir: Math.random() < 0.5 ? 1 : -1, k: big * (0.9 + Math.random() * 0.25), age: 0, life: 2.9, wet: 0 }); }
       if (t > sealAt) { sealAt = t + 8 + Math.random() * 13; const n = 1 + Math.floor(Math.random() * 3), dir = Math.random() < 0.5 ? 1 : -1, x = at(c, 0.26 + Math.random() * 0.46), y = 306 + Math.random() * 10; for (let i = 0; i < n; i++) leaps.push({ kind: "seal", x: x - dir * i * 24 * big, y: y + (i % 2) * 5, dir, k: big * (0.85 + Math.random() * 0.25), age: -i * 0.34, life: 1.25, wet: 0 }); }
     }
@@ -168,7 +169,7 @@ export function sky(): Scene {
         g.fillStyle = `rgba(8,18,50,${a * 0.5})`; g.beginPath(); g.moveTo(x - w, y + 1); g.quadraticCurveTo(x, y - d * 0.6, x + w, y + 1); g.quadraticCurveTo(x, y + d * 2.4, x - w, y + 1); g.fill();
         g.fillStyle = `rgba(222,238,255,${a})`; g.beginPath(); g.moveTo(x - w, y + 1); g.quadraticCurveTo(x - w * 0.2, y - d * 1.5, x + w, y + 1); g.quadraticCurveTo(x - w * 0.1, y - d * 0.35, x - w, y + 1); g.fill();
       }
-      animals(c);
+      animals(c); grace.tell(c, "sea", (v) => mix(v, "#27346b", c.part === "night" ? 0.26 : 0.14));
       const W = SEA[c.part];
       for (const o of [0, 1]) {
         const run = 0.5 + 0.5 * Math.sin(t * 0.62 + o * 2.4), edge = (x: number) => beach(c, x) + (o ? 1 : 3) + run * (o ? 5 : 8) + Math.sin(x * 0.021 + o * 2 + t * 0.12) * 2.2 + Math.sin(x * 0.057 + o) * 0.9;
@@ -190,7 +191,7 @@ export function sky(): Scene {
       g.strokeStyle = "#5a3a2e"; g.lineWidth = 2.6; g.beginPath(); g.moveTo(fx - 7, y + 3); g.lineTo(fx + 7, y); g.moveTo(fx + 7, y + 3); g.lineTo(fx - 7, y); g.stroke();
       for (const [w, h, col, o] of [[6, 17, "#ff7a35", 0], [4, 12, "#ffb347", 1], [2.2, 7, "#fff0b0", 2]] as [number, number, string, number][]) { const b = Math.sin(t * 9 + o * 2) * 1.6 + wind(fx, t) * h * 0.55; g.fillStyle = col; g.beginPath(); g.moveTo(fx - w, y); g.quadraticCurveTo(fx - w * 0.9, y - h * 0.5, fx + b, y - h * f * 1.1); g.quadraticCurveTo(fx + w * 0.9, y - h * 0.5, fx + w, y); g.fill(); }
       for (let i = 0; i < 6; i++) { const a = (t * 0.45 + i / 6) % 1; g.fillStyle = `rgba(255,190,110,${1 - a})`; dot(g, fx + Math.sin(t * 2 + i * 3) * 6 * a + wind(fx, t) * 34 * a, y - 14 - a * 46, 0.9); }
-      shore(c, tale.now(0) ? "hermit" : tale.now(1) ? "crab" : ""); const dusk = c.part === "night" ? 0.3 : c.part === "evening" ? 0.22 : 0.14; tale.tell(c, "front", (v) => mix(v, "#27346b", dusk));
+      shore(c, tale.now(0) ? "hermit" : tale.now(1) ? "crab" : ""); const dusk = c.part === "night" ? 0.3 : c.part === "evening" ? 0.22 : 0.14; tale.tell(c, "front", (v) => mix(v, "#27346b", dusk)); grace.tell(c, "front", (v) => mix(v, "#27346b", dusk));
       shower(c);
     },
   };

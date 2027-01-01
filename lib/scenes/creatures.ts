@@ -23,14 +23,20 @@ export function rabbit(g: G, up: number, t: number, m: M) { // `up` 0 sits, 1 is
   g.fillStyle = pale; oval(g, 12.400 + up, -11.6, 2, 1.5); oval(g, 4, -4.2, 3.4, 2); g.fillStyle = m("#2b1d22"); oval(g, 11 + up, -13.8, 0.95, 1.05 * shut(t)); g.fillStyle = m("#d9747a"); dot(g, 14.4 + up, -12.5, 0.75); g.fillStyle = "#fff"; dot(g, 11.3 + up, -14.2, 0.33); g.restore();
 }
 
-export function deer(g: G, gait: number, go: number, dip: number, t: number, m: M, kind: "stag" | "doe" | "fawn" = "stag") {
+export function deer(g: G, gait: number, go: number, dip: number, t: number, m: M, kind: "stag" | "doe" | "fawn" = "stag", face = 0) { // `face` 1 turns the head to look out at you
   const fur = m(kind === "fawn" ? "#d29a63" : "#bd8350"), dark = m("#8f5f3b"), pale = m("#fff1dd"), hoof = m("#3f2c2c");
   leg(g, -12, -26, gait + Math.PI, go, 4.2, dark, hoof); leg(g, 14, -25, gait, go, 3.8, dark, hoof);
   g.fillStyle = fur; shape(g, "M-20-38C-22-31-19-24-11-23C-4-22 4-20 12-22C18-24 20-31 18-39C10-43-2-41-9-42C-15-43-19-42-20-38z"); g.fillStyle = fade(dark, 0.3); shape(g, "M-16-26Q0-19 15-25Q8-20-2-21Q-11-21-16-26z");
   g.fillStyle = pale; oval(g, -20, -35, 2.5, 4.6, 0.35); if (kind !== "stag") for (const [x, y] of [[-13, -36], [-8, -33], [-3, -37], [2, -33], [6, -37], [-10, -39], [11, -34]]) dot(g, x, y, 1.1);
   leg(g, -16, -27, gait, go, 4.8, fur, hoof); leg(g, 11, -25, gait + Math.PI, go, 4.2, fur, hoof);
   g.save(); g.translate(14, -37); g.rotate(dip * 1.75); g.fillStyle = fur; shape(g, "M-7 1C-3-6 0-14 3-22L11-22C11-12 10-2 4 7C0 9-5 6-7 1z"); g.fillStyle = pale; shape(g, "M10-18C10-10 9-2 5 5C5-3 7-12 8-18z");
-  g.translate(7, -22); g.rotate(-dip * 0.8 + 0.06); if (kind === "stag") { line(g, "M0-4C-5-10-7-17-3-25M-5-13L-12-18M-5.500-19L-10-26", m("#a88a66"), 1.7); line(g, "M3-4C2-11 4-17 10-23M2.800-12L9-14M5-18L4-26", m("#c9ab84"), 1.7); }
+  g.translate(7, -22); g.rotate(-dip * 0.8 + 0.06);
+  if (face > 0.5) {
+    g.translate(1, -1); g.scale(Math.max(0.1, face * 2 - 1), 1); for (const e of [-1, 1]) { g.save(); g.scale(e, 1); line(g, "M2-6C4-12 9.500-15 8.500-25M6.500-12.500L13.500-17M9-18L15-24M4-9.500L3-15", m("#c9ab84"), 1.7); g.fillStyle = dark; oval(g, 8.6, -4.6, 4.7, 2, -0.35); g.fillStyle = pale; oval(g, 8.8, -4.5, 3.2, 1.1, -0.35); g.restore(); }
+    g.fillStyle = fur; shape(g, "M-4.800-7C-2-9.200 2-9.200 4.800-7C5.800-3 3.800 2 3.200 7C2.600 10.500-2.600 10.500-3.200 7C-3.800 2-5.800-3-4.800-7z"); g.fillStyle = pale; oval(g, 0, 6.8, 2.7, 2.9); g.fillStyle = hoof; oval(g, 0, 6, 1.7, 1.2); for (const e of [-3.1, 3.1]) oval(g, e, -2, 1, 1.25 * shut(t)); g.fillStyle = "#fff"; for (const e of [-2.8, 3.4]) dot(g, e, -2.5, 0.38); g.restore(); return;
+  }
+  g.scale(Math.max(0.1, 1 - face * 2), 1);
+  if (kind === "stag") { line(g, "M0-4C-5-10-7-17-3-25M-5-13L-12-18M-5.500-19L-10-26", m("#a88a66"), 1.7); line(g, "M3-4C2-11 4-17 10-23M2.800-12L9-14M5-18L4-26", m("#c9ab84"), 1.7); }
   g.fillStyle = dark; oval(g, -4.5, -3.6, 4.4, 1.7, 0.45); g.fillStyle = fur; shape(g, "M-5-2C-4-7 3-8 7-4L14-.5C16 1 15 4 12 4L3 4.500C-2 5-5 2-5-2z"); oval(g, -3.5, -5, 4.6, 1.8, 0.75); g.fillStyle = pale; oval(g, 9.5, 3.1, 3.8, 1.3, 0.1); g.fillStyle = hoof; oval(g, 14.2, 0.6, 1.5, 1.3); oval(g, 4.3, -2, 1.1, 1.25 * shut(t)); g.fillStyle = "#fff"; dot(g, 4.700, -2.500, 0.4); g.restore();
 }
 

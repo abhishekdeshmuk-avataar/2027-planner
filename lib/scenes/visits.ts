@@ -26,8 +26,8 @@ function spell(len: Range, after: Range = [0, 0], when: (c: Ctx) => boolean = ()
   let wait = within(FIRST.sky), t = -1, a = 0, b = 0;
   return (c: Ctx): [number, number] => {
     if (c.still) return NONE;
-    if (t < 0) { wait -= c.dt; if (wait > 0 || !when(c)) return NONE; t = 0; a = within(len); b = within(after); wait = within(GAP.sky); }
-    t += c.dt; if (t > a + b) { t = -1; return NONE; }
+    if (t < 0) { wait -= c.dt; if (wait > 0 || close(c.t, stage.grace) || !when(c)) return NONE; t = 0; a = within(len); b = within(after); wait = within(GAP.sky); }
+    t += c.dt; if (t > a + b) { t = -1; return NONE; } if (t < a) stage.sky = c.t; // a rare moment waits for a clear sky
     return [ease(clamp(t / 4) * clamp((a - t) / 4)), b ? ease(clamp((t - a + 3) / 5) * clamp((a + b - t) / 5)) : 0];
   };
 }

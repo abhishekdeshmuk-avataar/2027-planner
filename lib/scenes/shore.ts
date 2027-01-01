@@ -35,7 +35,7 @@ export function hermit(g: G, t: number, go: number, m: M, shell = 0) {
   if (shell < 0) { const w = Math.sin(t * 6) * 0.8; g.fillStyle = m("#f6c0a6"); g.beginPath(); g.moveTo(4, -5.4); g.bezierCurveTo(-1, -7.5, -7, -6.5, -9 + w, -9.5); g.bezierCurveTo(-12 + w, -6, -7, -0.6, 3, -1.4); g.fill(); g.strokeStyle = fade(dark, 0.6); g.lineWidth = 0.7; g.beginPath(); for (const x of [0, -3.2, -6]) { g.moveTo(x, -6); g.quadraticCurveTo(x - 1.2, -3.8, x + 0.5, -1.8); } g.stroke(); } else seashell(g, shell, m);
 }
 
-function turtle(g: G, gait: number, go: number, m: M, young = false) { // about 48 long; she pulls herself along with both front flippers
+export function turtle(g: G, gait: number, go: number, m: M, young = false) { // about 48 long; she pulls herself along with both front flippers
   const skin = m(young ? "#5f7f78" : "#7fa387"), deep = m(young ? "#3f5a58" : "#4f7464"), shell = m(young ? "#4f6a62" : "#8a6a45"), lit = m(young ? "#7b998c" : "#c79d62"), edge = m(young ? "#33474a" : "#55412f"), s = Math.sin(gait), pull = s * go;
   const flip = (x: number, y: number, a: number, l: number, w: number, c: string) => { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = c; g.beginPath(); g.moveTo(-w, -1); g.bezierCurveTo(-w * 1.5, l * 0.45, -w * 1.7, l * 0.8, -w * 0.9, l); g.bezierCurveTo(w * 0.5, l * 0.9, w * 1.3, l * 0.45, w, -1); g.fill(); g.restore(); };
   flip(12, -6, -0.85 + pull * 0.45, 13, 2.6, deep); flip(-14, -4.5, 1.1 - pull * 0.2, 7, 2.2, deep); // the far side

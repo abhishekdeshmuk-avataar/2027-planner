@@ -1,6 +1,8 @@
 import { rnd } from "../art";
 import { at, caustics, clamp, dot, down, fade, glow, H, mix, oval, ridge, TAU, type Ctx, type G, type Item, type Scene } from "./kit";
+import { reefGraces } from "./graces-a";
 import { guests } from "./guests";
+import { whale } from "./sky";
 import { reefTales, type Sea } from "./tales-a";
 import { gapAt, inReef } from "./visits";
 
@@ -107,7 +109,7 @@ export function reef(): Scene {
   const life = inReef();
   const r = Math.random, s = rnd(12);
   const swim = Array.from({ length: 9 }, (_, i) => ({ u: s(), y: 215 + s() * 95, x: NaN, vx: (i % 2 ? 1 : -1) * 16, vy: 0, ty: 260, tu: s(), size: 8 + s() * 6, look: LOOKS[i % 4], beat: s() * 9, until: 0 }));
-  const sea: Sea = { gap: (q) => q, coral: () => ({ x: 0, y: 0 }), clown: () => {}, sand: SAND.day }, tale = reefTales(sea);
+  const sea: Sea = { gap: (q) => q, coral: () => ({ x: 0, y: 0 }), clown: () => {}, sand: SAND.day }, tale = reefTales(sea); let hour: Ctx["part"] = "day"; const grace = reefGraces(whale, () => WATER[hour]);
   const visit = guests();
   const bubbles = Array.from({ length: 26 }, () => ({ u: s(), y: s() * H, r: 0.8 + s() * 2.4, p: s() * TAU })), motes = Array.from({ length: 46 }, () => ({ u: s(), y: s() * H, r: 0.4 + s() * 0.9, p: s() * TAU }));
   const kelp = [0.015, 0.045, 0.075, 0.925, 0.955, 0.985, 0.7, 0.72].map((u, i) => ({ u, h: i > 5 ? 62 + s() * 20 : 95 + s() * 75, p: s() * TAU }));
@@ -155,6 +157,7 @@ export function reef(): Scene {
       g.fillStyle = "#fff";
       for (const m of motes) { g.globalAlpha = 0.16 + 0.22 * Math.sin(t * 0.9 + m.p) ** 2; dot(g, at(c, (m.u + t * 0.004) % 1), (m.y + Math.sin(t * 0.3 + m.p) * 9), m.r); }
       g.globalAlpha = 1;
+      hour = c.part; grace.tell(c, "deep", (x) => x);
       // a far school turning together
       for (let i = 0; i < 26; i++) {
         const trip = c.w + 260, q = school[i], home = c.L - 130 + ((t * 20 + 300) % trip) - (i % 7) * 13 - Math.sin(i * 3.1) * 16, level = Math.max(c.low + 8, 205) + Math.sin(t * 0.5 + i * 0.12) * 12 + Math.floor(i / 7) * 9 + Math.sin(i * 5.3) * 6;
@@ -164,7 +167,7 @@ export function reef(): Scene {
         g.fillStyle = fade(night ? "#7f9fd8" : "#bfe6f2", 0.55 + 0.3 * clamp(hurry / 60)); oval(g, 0, 0, 4.6, 1.7, Math.cos(t * 0.5 + i * 0.12) * 0.2); g.beginPath(); g.moveTo(-4, 0); g.lineTo(-7.4, -2.2 - beat); g.lineTo(-7.4, 2.2 - beat); g.fill(); g.restore();
       }
       { const trip = c.w + 1000, x = c.R + 60 - ((t * 15 + c.w * 0.55) % trip); turtle(g, x, Math.max(c.low - 10, 196) + Math.sin(t * 0.3) * 10, 0.8, -1, t, dim + 0.12); }
-      life.back(c);
+      life.back(c); grace.tell(c, "back", (x) => x);
       // kelp
       for (const k of kelp) {
         const x = at(c, k.u), y = floor(x) + 8, n = 9; let px = x, py = y;

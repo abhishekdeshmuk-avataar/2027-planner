@@ -2,6 +2,7 @@ import { wind } from "../weather";
 import { rnd } from "../art";
 import { at, boing, clamp, dot, down, fade, glow, H, lerp, mix, moonAt, oval, TAU, type Ctx, type G, type Item, type Part, type Scene } from "./kit";
 import { fit, spot, starfield, tint, type M } from "./parts";
+import { festivalGraces } from "./graces-b";
 import { festivalTales } from "./tales-b";
 import { inFestival } from "./visits";
 import { elephant } from "./savanna";
@@ -56,7 +57,7 @@ export function festival(): Scene {
   let shells: Shell[] = [], next = 1.5;
   const open = (c: Ctx) => (c.wide ? Math.max(c.T + 16, 20) : c.low + 8);
   const send = (c: Ctx, x: number, y: number) => { if (shells.length > 15) shells.shift(); const k = Math.floor(Math.random() * FIRE.length); shells.push({ x, y: SHORE - 26, top: clamp(y, open(c) + 24, 168), c: FIRE[k], d: FIRE[(k + 2) % FIRE.length], age: 0, n: 30 + Math.floor(Math.random() * 14), kind: Math.floor(Math.random() * 3), seed: Math.random() * 9 }); };
-  const RISE = 0.75, tale = festivalTales({ send, roof: (c) => (c.wide ? { x: at(c, 0.55) + 0.048 * c.w, y: 173 } : { x: at(c, 0.66) + 40, y: 197 }), spire: (c) => (c.wide ? { x: at(c, 0.725), y: 106 } : { x: at(c, 0.56), y: 180 }) });
+  const grace = festivalGraces(SHORE), RISE = 0.75, tale = festivalTales({ send, roof: (c) => (c.wide ? { x: at(c, 0.55) + 0.048 * c.w, y: 173 } : { x: at(c, 0.66) + 40, y: 197 }), spire: (c) => (c.wide ? { x: at(c, 0.725), y: 106 } : { x: at(c, 0.56), y: 180 }) });
   return {
     pace: 3.2,
     tap(c, x, y) { send(c, x, y < 190 ? y : 70 + Math.random() * 60); if (y > SHORE + 10) c.burst(x, y, ["#ff9a2e", "#ffc23a", "#ff7a5a"], 12, "petal", 50); },
@@ -97,12 +98,13 @@ export function festival(): Scene {
       // the river, with small lamps drifting far away
       g.lineCap = "round"; for (const [u, v, f] of glints) { const y = SHORE + 5 + v * 112, k = (y - SHORE) / 118, w = (6 + 24 * k) * (0.5 + 0.5 * Math.sin(t * 0.9 + f)); if (w < 2) continue; const x = at(c, u) + Math.sin(t * 0.3 + f) * 6; g.strokeStyle = fade(v < 0.4 && lit > 0.5 ? "#ffcf8a" : "#ffffff", 0.1 + 0.18 * (1 - k)); g.lineWidth = 0.7 + k; g.beginPath(); g.moveTo(x - w, y); g.lineTo(x + w, y); g.stroke(); }
       for (const [u, v, f, k] of small) { const z = 0.25 + v * 0.35, x = c.L - 20 + ((u * (c.w + 40) + t * (2 + v * 4)) % (c.w + 40)), y = SHORE + 7 + v * 40 + Math.sin(t * 0.9 + f) * 0.8, b = 0.8 + 0.2 * Math.sin(t * 8 + f); glow(g, x, y - 4 * z, 26 * z * k, "#ffb54a", b * (0.45 + 0.55 * lit)); g.fillStyle = fade("#ffcf7a", 0.3); oval(g, x, y + 6 * z, 3 * z, 7 * z); g.fillStyle = m("#b5533a"); g.beginPath(); g.ellipse(x, y, 9 * z, 4.5 * z, 0, 0, Math.PI); g.fill(); g.fillStyle = "#ffe9a0"; oval(g, x, y - 5 * z, 2 * z, 5 * z); }
+      grace.tell(c, "river", m);
       // a boat goes by
       const k = c.wide ? 1 : 0.68, bx = c.L - 90 + ((t * 11 + 330) % (c.w + 200)), by = 306 + Math.sin(t * 0.8) * 1.3; g.save(); g.translate(bx, by); g.scale(k, k); g.rotate(Math.sin(t * 0.7) * 0.02); g.fillStyle = fade("#1c1440", 0.25); oval(g, 0, 9, 54, 4); for (const [x, col, hh] of [[-19, "#f07ab0", 17], [-6, "#ffb02e", 18], [8, "#4fa86a", 16], [27, "#fff0da", 21]] as [number, string, number][]) { g.fillStyle = m(col); g.beginPath(); g.moveTo(x - 5, 0); g.quadraticCurveTo(x - 4, -hh + 4, x, -hh + 4); g.quadraticCurveTo(x + 4, -hh + 4, x + 5, 0); g.fill(); g.fillStyle = m("#8a5640"); dot(g, x, -hh + 1, 3.3); g.fillStyle = m("#2e1f2a"); dot(g, x, -hh - 0.6, 2.9); } const o = Math.sin(t * 1.5) * 9; g.strokeStyle = m("#6a4030"); g.lineWidth = 1.6; g.beginPath(); g.moveTo(29, -12); g.lineTo(45 + o * 0.4, 11); g.stroke(); g.fillStyle = m("#8c4a34"); g.beginPath(); g.moveTo(-52, -7); g.quadraticCurveTo(-36, 9, 0, 9); g.quadraticCurveTo(36, 9, 53, -8); g.quadraticCurveTo(30, -1, 0, -1); g.quadraticCurveTo(-30, -1, -52, -7); g.fill(); g.strokeStyle = m("#ffc24a"); g.lineWidth = 1.6; g.beginPath(); g.moveTo(-46, -2); g.quadraticCurveTo(0, 7, 47, -3); g.stroke(); if (lit > 0.3) glow(g, 50, -12, 18, "#ffc35a", lit); g.fillStyle = mix(m("#c9a070"), "#ffe49a", lit); g.fillRect(48, -15, 4, 6); g.restore();
       // your habits
       const n = c.items.length, z = fit(c, n, 84, 1.02);
       c.spots = c.items.map((h, i) => { const x = spot(c, i, n) + Math.sin(t * 0.35 + i) * 2, y = [352, 340, 360][i % 3] + Math.sin(t * 1.1 + i * 1.7) * 1.5, q = z * (1 + (i % 4) * 0.03); g.strokeStyle = fade("#ffffff", 0.16); g.lineWidth = 1; for (const e of [1.25, 1.55]) { g.beginPath(); g.ellipse(x, y + 5 * q, 38 * q * e, 9 * q * e, 0, 0, TAU); g.stroke(); } g.save(); g.translate(x, y); g.scale(q, q); g.rotate(Math.sin(t * 0.9 + i) * 0.025); const b = boing(c, i); g.scale(b, b); diya(g, i, h, c.still ? 0 : t, night ? (v) => mix(v, "#191550", 0.4 * (1 - h.a * 0.75)) : m, night, c.still ? 0 : wind(x, t)); g.restore(); return { x, y: y - 10 * q, r: Math.max(20, 34 * q) }; });
-      life.front(c);
+      grace.tell(c, "front", m); life.front(c);
     },
   };
 }

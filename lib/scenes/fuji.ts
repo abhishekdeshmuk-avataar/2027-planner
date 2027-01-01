@@ -1,5 +1,6 @@
 import { rnd } from "../art";
 import { at, boing, clamp, cloud, dot, down, fade, glow, H, lamp, lerp, mix, moonAt, orb, oval, shade, TAU, wind, type Ctx, type G, type Item, type Part, type Scene } from "./kit";
+import { fujiGraces } from "./graces-b";
 import { fujiTales } from "./tales-b";
 import { inFuji } from "./visits";
 
@@ -106,6 +107,20 @@ export function fuji(): Scene {
     const v = g.createLinearGradient(M.x - M.w * 0.3, 0, M.x + M.w * 0.5, 0); v.addColorStop(0, "rgba(255,255,255,.1)"); v.addColorStop(0.45, "rgba(40,40,110,0)"); v.addColorStop(1, "rgba(40,40,110,.24)"); g.fillStyle = v; g.fillRect(c.L, 0, c.w, H);
     g.restore();
   };
+  /** The back of the bridge. */
+  const span = (c: Ctx, m: (v: string) => string) => {
+    const g = c.g;
+    const P = (o: number) => { g.beginPath(); for (let i = 0; i <= 30; i++) { const u = lerp(LEFT - 0.022, RIGHT + 0.022, i / 30); g.lineTo(at(c, u), deck(u) + o); } }; g.strokeStyle = m("#5b2a30"); g.lineWidth = 1.8; P(-13); g.stroke(); for (let i = 1; i < 12; i++) { const u = lerp(LEFT - 0.022, RIGHT + 0.022, i / 12); g.beginPath(); g.moveTo(at(c, u), deck(u) - 13); g.lineTo(at(c, u), deck(u)); g.stroke(); }
+    g.strokeStyle = m("#4a3038"); g.lineWidth = 4; for (const u of [0.455, 0.51, 0.565]) { g.beginPath(); g.moveTo(at(c, u), deck(u) + 4); g.lineTo(at(c, u), H); g.stroke(); } g.strokeStyle = m("#8a4a3c"); g.lineWidth = 9; P(4); g.stroke(); g.strokeStyle = m("#c98a62"); g.lineWidth = 4; P(0.5); g.stroke();
+  };
+  /** The lake as a mirror: the sky and the whole mountain, upside down and clear. */
+  const mirror = (c: Ctx, k: number) => {
+    if (k < 0.01) return; const g = c.g, hz = shore(c), S = SKY[c.part], m = paint(c); g.save(); g.beginPath(); g.moveTo(c.L, hz); for (let i = 0; i <= 80; i++) { const u = i / 80; g.lineTo(at(c, u), bank(u) ?? H); } g.lineTo(c.R, hz); g.clip();
+    g.globalAlpha = k; g.fillStyle = down(g, hz, H, [S[3], mix(S[3], S[2], 0.6), S[1]]); g.fillRect(c.L, hz, c.w, H - hz); g.globalAlpha = k * 0.92; g.translate(0, hz); g.scale(1, 0.62); g.translate(0, -hz); fujisan(c, true); g.restore();
+    g.save(); g.globalAlpha = k; g.fillStyle = down(g, hz, H, [fade(LAKE[c.part][1], 0), fade(LAKE[c.part][1], 0.34)]); g.beginPath(); g.moveTo(c.L, hz); for (let i = 0; i <= 80; i++) { const u = i / 80; g.lineTo(at(c, u), bank(u) ?? H); } g.lineTo(c.R, hz); g.fill(); const z = c.wide ? 1.05 : 0.86; g.translate(at(c, c.wide ? 0.487 : 0.5), c.wide ? 296 : 300); g.scale(z, z); g.save(); g.scale(1, -0.6); g.globalAlpha = k * 0.5; torii(g, m); g.restore(); g.globalAlpha = 1; torii(g, m); g.restore();
+    g.globalAlpha = k; span(c, m); g.globalAlpha = 1;
+  };
+  const grace = fujiGraces({ left: LEFT, right: RIGHT, deck, shore, mirror, walker, parasol });
   return {
     hot: (c, x, y) => !!stag(c, x, y) || indoors(c, x, y),
     tap(c, x, y) {
@@ -139,10 +154,7 @@ export function fuji(): Scene {
       const path = (w: number, color: string) => { g.strokeStyle = color; g.lineWidth = w; g.lineCap = "round"; for (const [a, b] of [[-0.02, LEFT - 0.012], [1.02, RIGHT + 0.012]]) { g.beginPath(); for (let i = 0; i <= 20; i++) { const u = lerp(a, b, i / 20); g.lineTo(at(c, u), 361 - 6 * (i / 20) ** 3 + Math.sin(u * 14) * 2); } g.stroke(); } }; path(15, fade(m("#d8c49c"), 0.25)); path(10, fade(m("#e6d5ae"), night ? 0.42 : 0.7));
       for (let i = 0; i < 60; i++) { const u = q(), b = bank(u); if (b === null) continue; g.fillStyle = fade(q() < 0.5 ? L[0] : L[2], 0.35); oval(g, at(c, u), b + 6 + q() * (H - b), 6 + q() * 16, 1.5 + q() * 2); }
       for (const [u, k, i] of (c.wide ? [[0.015, 46, 1], [0.985, 40, 3]] : [])) { g.save(); g.translate(at(c, u), (bank(u) ?? 300) + 4); cherry(g, woods[i], k, 0.45, m("#5a3b48"), ["#ffd3e0", "#f3b3cb", "#ffeef4"].map((x) => mix(m(x), L[1], 0.25)), 0); g.restore(); } // two old trees at the far ends
-      { // the back of the bridge
-        const P = (o: number) => { g.beginPath(); for (let i = 0; i <= 30; i++) { const u = lerp(LEFT - 0.022, RIGHT + 0.022, i / 30); g.lineTo(at(c, u), deck(u) + o); } }; g.strokeStyle = m("#5b2a30"); g.lineWidth = 1.8; P(-13); g.stroke(); for (let i = 1; i < 12; i++) { const u = lerp(LEFT - 0.022, RIGHT + 0.022, i / 12); g.beginPath(); g.moveTo(at(c, u), deck(u) - 13); g.lineTo(at(c, u), deck(u)); g.stroke(); }
-        g.strokeStyle = m("#4a3038"); g.lineWidth = 4; for (const u of [0.455, 0.51, 0.565]) { g.beginPath(); g.moveTo(at(c, u), deck(u) + 4); g.lineTo(at(c, u), H); g.stroke(); } g.strokeStyle = m("#8a4a3c"); g.lineWidth = 9; P(4); g.stroke(); g.strokeStyle = m("#c98a62"); g.lineWidth = 4; P(0.5); g.stroke();
-      }
+      span(c, m);
       if (c.wide) { // the tea house
         const h = house(c); g.save(); g.translate(h.x, h.y); g.scale(h.k, h.k); g.fillStyle = "rgba(15,20,45,.25)"; oval(g, 0, 1, 46, 5); g.fillStyle = m("#7a4c3c"); g.fillRect(-34, -27, 68, 27); g.fillStyle = m("#5a3630"); for (const x of [-34, -12, 9, 31]) g.fillRect(x, -27, 3, 27); g.fillRect(-36, -2, 72, 3);
         g.fillStyle = m("#4d3a44"); g.beginPath(); g.moveTo(-47, -23); g.quadraticCurveTo(-32, -29, -27, -44); g.lineTo(27, -44); g.quadraticCurveTo(32, -29, 47, -23); g.quadraticCurveTo(0, -28, -47, -23); g.fill(); g.strokeStyle = "rgba(255,255,255,.09)"; g.lineWidth = 1; for (let i = -6; i <= 6; i++) { g.beginPath(); g.moveTo(i * 4, -44); g.quadraticCurveTo(i * 4.7, -32, i * 6.8, -25); g.stroke(); } g.fillStyle = m("#372a38"); g.beginPath(); g.roundRect(-29, -47, 58, 4, 2); g.fill(); g.restore();
@@ -155,6 +167,7 @@ export function fuji(): Scene {
       if (night) moonAt(g, O.x, O.y, O.r); else { const y = p === "day" ? O.y : O.y + 34; glow(g, O.x, y, O.r * 6, p === "evening" ? "#ffb072" : "#fff0c0", 0.9); orb(g, O.x, y, O.r, "#fffbe8", p === "evening" ? "#ff9d6b" : "#ffdf8c"); }
       if (!night) for (const b of clouds) cloud(g, c.L - 150 + ((b.u * (c.w + 300) + t * (3 + b.s * 4)) % (c.w + 300)), (c.wide ? c.T : c.low - 30) + b.y, b.s * (c.wide ? 0.8 : 0.5), dusk ? mix(S[2], "#ffffff", 0.35) : "#ffffff", mix(S[1], "#ffffff", 0.4), 0.7);
       // light on the water
+      grace.tell(c, "lake", m);
       for (const q of glints) { const y = hz + 5 + q.v * 100, x = at(c, (q.u + t * 0.003) % 1), u = (x - c.L) / c.w, b = bank(u); if (b !== null && y > b - 5) continue; g.fillStyle = `rgba(255,255,255,${(night ? 0.13 : 0.32) * Math.sin(t * 0.9 + q.p) ** 2})`; oval(g, x, y, q.w * (0.5 + q.v), 0.7); }
       for (let i = 0; i < 17; i++) { const y = hz + 5 + i * 5, u = (O.x - c.L) / c.w, b = bank(u); if (b !== null && y > b - 5) break; g.fillStyle = fade(night ? "#fff3cf" : dusk ? "#ffd2a0" : "#fffbe6", (0.3 + 0.4 * Math.sin(t * 1.7 + i * 1.9) ** 2) * (1 - i / 26)); oval(g, O.x + Math.sin(t * 0.8 + i * 1.3) * (2 + i * 0.35), y, 5 + Math.sin(t * 1.1 + i * 2.3) * 3 + i * 0.3, 0.9); }
       rings = rings.filter((r) => (r.age += dt) < 2.4); for (const r of rings) if (r.age > 0) { g.strokeStyle = `rgba(255,255,255,${0.55 * (1 - r.age / 2.4)})`; g.lineWidth = 1; g.beginPath(); g.ellipse(r.x, r.y + 2, 4 + r.age * 13, 1.4 + r.age * 4, 0, 0, TAU); g.stroke(); }
@@ -191,13 +204,13 @@ export function fuji(): Scene {
         g.fillStyle = mix(m("#3a2a34"), "#ffcf7a", shown * 0.35); g.fillRect(-9, -21, 18, 21); for (let i = 0; i < 3; i++) { const v = wind(h.x + i * 9, t) * 1.3; g.fillStyle = m("#3d56a6"); g.beginPath(); g.moveTo(-9 + i * 6, -22); g.lineTo(-3.4 + i * 6, -22); g.lineTo(-3.4 + i * 6 + v, -11); g.lineTo(-9 + i * 6 + v, -11); g.fill(); g.fillStyle = m("#ffffff"); dot(g, -6.2 + i * 6 + v * 0.5, -17, 1.3); } g.fillStyle = m("#d5483c"); g.beginPath(); g.moveTo(-52, -17); g.quadraticCurveTo(-41, -26, -30, -17); g.fill(); g.strokeStyle = m("#5a3630"); g.lineWidth = 1; g.beginPath(); g.moveTo(-41, -20); g.lineTo(-41, 3); g.stroke(); g.fillStyle = m("#7a4c3c"); g.fillRect(-52, -3, 20, 2); g.fillRect(-50, -3, 1.5, 6); g.fillRect(-35, -3, 1.5, 6); g.restore();
       }
       { // a walk across the bridge, there and back
-        const out = tale.now(1); if (!out) { if (c.still) lady.w = t * 0.03; else lady.w += dt * 0.03; const w = lady.w % 2, f = w < 1 ? w : 2 - w, u = lerp(LEFT - 0.005, RIGHT + 0.005, f); lady.u = u; lady.dir = w < 1 ? 1 : -1; walker(g, at(c, u), deck(u) + 1 - Math.abs(Math.sin(t * 5)) * 0.5, c.wide ? 1.02 : 0.85, lady.dir, "#d9566a", "#f6dfa6", m, Math.sin(t * 5) * 0.9, "#e0503f"); }
-        tale.tell(c, "bridge", m); { const on1 = tale.now(1); if (on1 && on1.age > 8 && on1.mem.to) { const goal = on1.end ? (LEFT + RIGHT) / 2 + on1.mem.d * 0.035 : on1.mem.to, f = clamp((goal - LEFT + 0.005) / (RIGHT - LEFT + 0.01)); lady.w = on1.mem.d > 0 ? f : 2 - f; } }
+        const out = tale.now(1), pair = grace.now(1), here = pair ? 1 - clamp(pair.age / 1.4) + clamp((pair.age - 34.4) / 1.4) : 1; if (!out && here > 0) { g.globalAlpha = here; if (c.still) lady.w = t * 0.03; else if (!pair) lady.w += dt * 0.03; const w = lady.w % 2, f = w < 1 ? w : 2 - w, u = lerp(LEFT - 0.005, RIGHT + 0.005, f); lady.u = u; lady.dir = w < 1 ? 1 : -1; walker(g, at(c, u), deck(u) + 1 - Math.abs(Math.sin(t * 5)) * 0.5, c.wide ? 1.02 : 0.85, lady.dir, "#d9566a", "#f6dfa6", m, Math.sin(t * 5) * 0.9, "#e0503f"); g.globalAlpha = 1; }
+        tale.tell(c, "bridge", m); grace.tell(c, "bridge", m); { const on1 = tale.now(1); if (on1 && on1.age > 8 && on1.mem.to) { const goal = on1.end ? (LEFT + RIGHT) / 2 + on1.mem.d * 0.035 : on1.mem.to, f = clamp((goal - LEFT + 0.005) / (RIGHT - LEFT + 0.01)); lady.w = on1.mem.d > 0 ? f : 2 - f; } }
         const P = (o: number, a: number, b: number) => { g.beginPath(); for (let i = 0; i <= 30; i++) { const v = lerp(a, b, i / 30); g.lineTo(at(c, v), deck(v) + o); } g.stroke(); }; g.strokeStyle = m("#a83e3a"); g.lineCap = "round"; g.lineWidth = 2; P(-5, LEFT - 0.026, RIGHT + 0.026); g.lineWidth = 1.2; P(0, LEFT - 0.026, RIGHT + 0.026); for (let i = 0; i <= 10; i++) { const v = lerp(LEFT - 0.024, RIGHT + 0.024, i / 10); g.lineWidth = i % 5 ? 1.6 : 3; g.beginPath(); g.moveTo(at(c, v), deck(v) - (i % 5 ? 6 : 9)); g.lineTo(at(c, v), deck(v) + 5); g.stroke(); if (i % 5 === 0) { g.fillStyle = m("#e2b75a"); dot(g, at(c, v), deck(v) - 10.5, 1.9); } }
       }
       cranes = cranes.filter((b) => b.x > c.L - 80 && b.x < c.R + 80 && b.y > c.T - 40).slice(-30); g.lineCap = "round"; g.lineJoin = "round";
       for (const b of cranes) { b.x += b.vx * dt; b.y += (b.vy + Math.sin(t * 1.5 + b.p) * 3) * dt; const e = Math.sign(b.vx), f = Math.sin(t * 5.5 + b.p), z = b.s; g.save(); g.translate(b.x, b.y); g.scale((e * z) / 8, z / 8); g.rotate(-0.2); g.strokeStyle = "#ffffff"; g.lineWidth = 1.3; g.beginPath(); g.moveTo(3, 0); g.quadraticCurveTo(8, -0.5, 13, -2.5); g.stroke(); g.strokeStyle = "#3a3450"; g.lineWidth = 0.8; g.beginPath(); g.moveTo(13, -2.5); g.lineTo(16, -2.8); g.moveTo(-5, 0.5); g.lineTo(-13, 2.5); g.stroke(); g.fillStyle = "#e0503f"; dot(g, 12.8, -3.2, 0.9); g.fillStyle = "#ffffff"; oval(g, 0, 0, 5.5, 2); for (const o of [1, 0.82]) { g.fillStyle = o === 1 ? "#ffffff" : "#e8e9f6"; g.beginPath(); g.moveTo(2.5, -0.5); g.quadraticCurveTo(1, -7 * f * o, -3, -12 * f * o); g.quadraticCurveTo(-4.5, -5 * f, -3, 0); g.fill(); g.fillStyle = "#3a3450"; g.beginPath(); g.moveTo(-1.3, -8.5 * f * o); g.lineTo(-3, -12 * f * o); g.lineTo(-4, -7 * f * o); g.fill(); } g.restore(); }
-      tale.tell(c, "front", m); life.front(c);
+      tale.tell(c, "front", m); grace.tell(c, "front", m); life.front(c);
       for (const e of [0, 1]) { // leaves at the near corners
         for (let i = 0; i < (c.wide ? 7 : 4); i++) { const x = at(c, e) + (e ? -1 : 1) * (i * 9 - 4), h = (c.wide ? 56 : 38) - i * 6.5, a = (e ? -1 : 1) * (0.1 + i * 0.11) + wind(x, t) * 0.18; g.save(); g.translate(x, H + 6); g.rotate(a); g.strokeStyle = g.fillStyle = mix(L[2], night ? "#0a1230" : "#1d3a40", 0.55); g.lineWidth = 1.3; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -h); g.stroke(); for (let j = 1; j < 7; j++) for (const s1 of [-1, 1]) oval(g, s1 * 4.5, -h * (0.16 + j * 0.135), 5.5 - j * 0.35, 2.1, s1 * -0.6); g.restore(); }
       }

@@ -3,6 +3,7 @@ import { wind } from "../weather";
 import { rnd } from "../art";
 import { at, boing, clamp, dot, down, fade, glow, H, lerp, mix, moonAt, oval, TAU, turf, type Ctx, type G, type Item, type Part, type Scene } from "./kit";
 import { darkness, fit, flock, land, puff, specks, spot, starfield, tint, type M } from "./parts";
+import { treeGraces } from "./graces-b";
 import { treeTales } from "./tales-b";
 import { inTrees } from "./visits";
 
@@ -46,6 +47,7 @@ export function trees(): Scene {
   let nooks: Nook[] = [], run: { from: number; to: number; f: number } | null = null, rest = 12; const tale = treeTales(() => nooks);
   const rope = (i: number): [number, number, number, number, number] => { const a = nooks[i], b = nooks[i + 1], x0 = a.x + 31 * a.q, x1 = b.x - 31 * b.q; return [x0, a.deck, x1, b.deck, Math.min(15, Math.max(2, (x1 - x0) * 0.16))]; };
   const along = (i: number, f: number) => { const [x0, y0, x1, y1, sag] = rope(i); return [lerp(x0, x1, f), lerp(y0, y1, f) + 4 * sag * f * (1 - f)]; };
+  const grace = treeGraces(() => nooks, along, ground);
   return {
     tap(c, x, y) {
       c.burst(x, y, ["#8fce6a", "#c7e88a", "#ffd97a"], 14, "petal", 60); if (c.part !== "night") birds.up(c, x, clamp(y, 150, 300), 7);
@@ -83,6 +85,7 @@ export function trees(): Scene {
       c.spots = c.items.map((h, i) => { const { x, y, q, deck } = nooks[i]; g.fillStyle = "rgba(20,40,40,.22)"; oval(g, x + 3, y + 2, 26 * q, 4 * q); if (h.a > 0.04) glow(g, x, deck - 24 * q, 70 * q, h.l, h.a * (night ? 0.42 : 0.26)); g.save(); g.translate(x, y); g.scale(q, q); const b = boing(c, i); g.scale(b, b); home(g, i, h, c.still ? 0 : t, night ? (v) => mix(v, "#0d2340", 0.42 * (1 - h.a * 0.5)) : m, night, c.still ? 0 : wind(x, t)); g.restore(); return { x, y: deck - 18 * q, r: Math.max(20, 38 * q) }; });
       life.mid(c, (r) => (n < 2 ? [at(c, 0.72), 318] : along(Math.min(n - 2, Math.floor(r * (n - 1))), 0.5)));
       tale.tell(c, "mid", night ? (v) => mix(v, "#0d2340", 0.28) : m);
+      grace.tell(c, "mid", night ? (v) => mix(v, "#0d2340", 0.28) : m);
       // a squirrel that lives here
       if (!c.still && n > 1) { rest -= dt; if (!run && rest < 0 && !tale.now(0)) { const l = Math.random() < 0.5; run = { from: l ? 0 : n - 1, to: l ? n - 1 : 0, f: 0 }; rest = 20 + Math.random() * 20; } }
       if (run && n > 1) {
@@ -91,7 +94,7 @@ export function trees(): Scene {
       }
       ferns(c, 0, m("#4f8a4e"), 0.8, m); birds.draw(c, m("#4a5a50"));
       if (night || p === "evening") flies(c, "#e6ff8a", night ? 1 : 0.5); else dust(c, "#fffbe0", 0.5, 1, 0);
-      life.front(c);
+      grace.tell(c, "front", m); life.front(c);
     },
   };
 }

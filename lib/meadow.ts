@@ -1,5 +1,6 @@
 import { rnd } from "./art";
 import { covered, mix as blend, nameTag, type Ctx, type Part } from "./scenes/kit";
+import { meadowGraces } from "./scenes/graces-a";
 import { meadowTales } from "./scenes/tales-a";
 import { air as airOf } from "./scenes/air";
 import { dimples, gloom, inMeadow, rain } from "./scenes/visits";
@@ -42,7 +43,7 @@ export function startMeadow(canvas: HTMLCanvasElement, hero: HTMLElement) {
   let k = 1, ox = 0, oy = 0, left = 0, right = W, raf = 0, last = 0, t = 40, seen = true, tint: string[] = [], frame = 0, low = 165;
   const mouse = { x: -999, y: -999, push: 0 };
   // ---- visitors and weather: the deer and the rainbow are painted behind the flowers, on a canvas of their own
-  const far = hero.querySelector<HTMLCanvasElement>("canvas.behind"), life = inMeadow(hill), skies = airOf("meadow", rain, gloom, dimples, wind), fall = { rain: 0, snow: 0 }, tale = meadowTales(hill); let used = false;
+  const far = hero.querySelector<HTMLCanvasElement>("canvas.behind"), life = inMeadow(hill), skies = airOf("meadow", rain, gloom, dimples, wind), fall = { rain: 0, snow: 0 }, tale = meadowTales(hill), grace = meadowGraces(hill); const dusk = (c: Ctx) => (v: string) => (c.part === "night" ? blend(v, "#1f2a5a", 0.5) : c.part === "evening" ? blend(v, "#7a3f6a", 0.22) : v); let used = false;
   const seenBy = (on: CanvasRenderingContext2D, dt: number): Ctx => ({ g: on, t, dt, still, part: (part() ?? "day") as Part, items: [], L: left, R: right, T: Math.max(0, -oy / k), w: right - left, low: low - 16, wide: right - left > 600, mouse, spots: [], pop: [], hover: -1, rain: fall.rain, snow: fall.snow, burst() {} });
   const behind = (dt: number) => {
     const q = far?.getContext("2d"); if (!q) return;
@@ -237,8 +238,8 @@ export function startMeadow(canvas: HTMLCanvasElement, hero: HTMLElement) {
     birds();
     air();
     if (!still) { const c = seenBy(g, dt); skies.step(c); fall.rain = c.rain ?? 0; fall.snow = c.snow ?? 0; behind(dt); lean(); }
-    layers.forEach((l, i) => { if (i === 2 && !still) { const c = seenBy(g, dt); life.among(c); tale.tell(c, "among", (v) => (c.part === "night" ? blend(v, "#1f2a5a", 0.5) : c.part === "evening" ? blend(v, "#7a3f6a", 0.22) : v)); } grass(l, tint[i]); });
-    if (!still) { seedlings(dt); butterflies(dt); const c = seenBy(g, dt); life.front(c); skies.front(c); }
+    layers.forEach((l, i) => { if (i === 2 && !still) { const c = seenBy(g, dt); life.among(c); tale.tell(c, "among", dusk(c)); grace.tell(c, "among", dusk(c)); } grass(l, tint[i]); });
+    if (!still) { seedlings(dt); butterflies(dt); const c = seenBy(g, dt); grace.tell(c, "front", dusk(c)); life.front(c); skies.front(c); }
     label(dt);
   };
   const loop = (now: number) => {

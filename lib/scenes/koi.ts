@@ -2,6 +2,7 @@ import { leaf, phased } from "./air";
 import { season, wind } from "../weather";
 import { rnd } from "../art";
 import { at, caustics, clamp, dot, down, fade, glow, H, lamp, mix, oval, TAU, type Ctx, type G, type Item, type Scene } from "./kit";
+import { koiGraces } from "./graces-a";
 import { koiTales, type Pond } from "./tales-a";
 import { inKoi } from "./visits";
 
@@ -108,7 +109,7 @@ export function koi(): Scene {
   const padAt = (x: number, y: number) => seats.findIndex((q) => q.r > 13 && Math.hypot(q.x - x, (q.y - y) / 0.86) < q.r);
   const perch = (i: number): Seat => { const q = seats[i], lotus = i >= seats.length - blooms; return { x: q.x + (lotus ? q.r * 0.42 : 0), y: q.y + (lotus ? q.r * 0.4 : 0), r: q.r }; }; // beside the flower, not on it
   let blooms = 0;
-  const lure = (x: number, y: number, n: number) => [...fish].sort((a, b) => Math.hypot(a.p[0][0] - x, a.p[0][1] - y) - Math.hypot(b.p[0][0] - x, b.p[0][1] - y)).slice(0, n).forEach((f, i) => { f.tx = x + i * 26; f.ty = y + i * 12; }), pond: Pond = { seats: [], lure, toad }, tale = koiTales(pond);
+  const lure = (x: number, y: number, n: number) => [...fish].sort((a, b) => Math.hypot(a.p[0][0] - x, a.p[0][1] - y) - Math.hypot(b.p[0][0] - x, b.p[0][1] - y)).slice(0, n).forEach((f, i) => { f.tx = x + i * 26; f.ty = y + i * 12; }), pond: Pond = { seats: [], lure, toad }, tale = koiTales(pond), grace = koiGraces(lure);
   const leap = (c: Ctx, from: Seat, to: Seat, on: number, left: number) => { frog = { from, to, on, hop: 0, until: c.t + 3 + r() * 1.5, left, a: Math.atan2(to.y - from.y, to.x - from.x) }; rings.push({ x: from.x, y: from.y, age: 0, k: 0.8 }); };
   const visit = (c: Ctx, i: number) => {
     const to = perch(i); if (frog) { if (frog.on !== i && frog.hop >= 1) leap(c, frog.on < 0 ? frog.to : perch(frog.on), to, i, 1); return; }
@@ -167,7 +168,7 @@ export function koi(): Scene {
       const seen: Seat[] = [];
       const float = (x: number, y: number, k: number, i: number, size: number) => { const X = x + Math.sin(t * 0.35 + i * 2) * 2.5, Y = y + Math.cos(t * 0.42 + i) * 2; g.fillStyle = "rgba(8,50,70,.22)"; oval(g, X + 4, Y + 7, size * k, size * k * 0.86); g.save(); g.translate(X, Y); g.scale(1, 0.86); pad(g, size * k, i * 1.9 + Math.sin(t * 0.2 + i) * 0.09, tint, i); g.restore(); seen.push({ x: X, y: Y, r: size * k }); return [X, Y]; };
       const low = tale.now(2); pads.forEach(([u, y, size], i) => { if (!(y > c.T + 40 && (c.wide || y > c.low + 20))) return; const s = low && size === 33 ? low.mem.sink ?? 0 : 0; g.globalAlpha = 1 - s * 0.68; float(at(c, u), y + s * 3, 1 - s * 0.07, i, size); g.globalAlpha = 1; });
-      tale.tell(c, "mid", tint); life.mid(c);
+      tale.tell(c, "mid", tint); grace.tell(c, "mid", tint); life.mid(c);
       const n = c.items.length, k = n > 9 ? 0.72 : 1;
       c.spots = c.items.map((h, i) => {
         const [x, y] = float(at(c, (i + 0.7) / (n + 0.4)), [338, 318, 350][i % 3], k * (1 + (i % 4) * 0.05), i + 3, 26);

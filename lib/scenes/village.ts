@@ -3,6 +3,7 @@ import { gust, wind } from "../weather";
 import { rnd } from "../art";
 import { at, clamp, dot, down, fade, glow, H, mix, oval, pine, ridge, TAU, type Ctx, type G, type Scene } from "./kit";
 import { carrot } from "./cast";
+import { villageGraces } from "./graces-a";
 import { villageTales, type Town } from "./tales-a";
 import { inVillage } from "./visits";
 
@@ -45,7 +46,7 @@ export function village(): Scene {
   const life = inVillage(), town: Town = { roof: () => ({ x: 0, y: 0, s: 1, color: "#fff" }), man: null, snow: "#fff" }, tale = villageTales(town);
   const r = rnd(88), flakes = Array.from({ length: 170 }, (_, i) => ({ u: r(), y: r() * H, z: i < 90 ? 0.35 + r() * 0.3 : i < 150 ? 0.7 + r() * 0.35 : 1.3 + r() * 0.8, p: r() * TAU, x: 0 }));
   const pond = (c: Ctx) => ({ x: at(c, c.wide ? 0.385 : 0.32), y: 346, a: c.wide ? 74 : 50, b: 12 });
-  let lamp: number[] = [], shown: number[] = [], puffs: { x: number; y: number; age: number; p: number; s: number }[] = []; // lamp: 1 on, 0 off, empty follows the hour
+  const grace = villageGraces({ homes, pond }); let skate = 1, lamp: number[] = [], shown: number[] = [], puffs: { x: number; y: number; age: number; p: number; s: number }[] = []; // lamp: 1 on, 0 off, empty follows the hour
   const at_home = (c: Ctx, x: number, y: number) => homes(c).findIndex((h) => Math.abs(x - h.x) < 34 * h.s && y < h.y + 3 && y > h.y - 72 * h.s);
   return {
     hot: (c, x, y) => at_home(c, x, y) >= 0,
@@ -127,8 +128,9 @@ export function village(): Scene {
       puffs = puffs.filter((q) => (q.age += dt) < 3.4);
       for (const q of puffs) if (q.age > 0) { const a = q.age / 3.4; g.fillStyle = `rgba(255,255,255,${0.6 * Math.min(1, a * 9) * (1 - a)})`; dot(g, q.x + a * 24 + wind(q.x, t - a) * 40 * a + Math.sin(q.age * 2.2 + q.p) * 7 * a, q.y - a * 74, (2.4 + a * 10) * q.s); }
       // two skaters going round
-      const o = pond(c);
-      [["#d8475a", 0], ["#3f7fb8", 2.9]].forEach(([col, ph]) => { const a = t * 0.55 + (ph as number), x = o.x + Math.cos(a) * o.a * 0.7, y = o.y + Math.sin(a) * o.b * 0.55, e = -Math.sign(Math.sin(a)) || 1, k = Math.sin(t * 2.4 + (ph as number)) * 2.4; g.fillStyle = "rgba(40,60,110,.2)"; oval(g, x, y + 1, 6, 1.6); g.strokeStyle = "#2b2f4e"; g.lineCap = "round"; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y - 9); g.lineTo(x - k, y); g.moveTo(x, y - 9); g.lineTo(x + k - e * 2, y - Math.abs(k) * 0.5); g.stroke(); g.strokeStyle = col as string; g.lineWidth = 4.6; g.beginPath(); g.moveTo(x, y - 10); g.lineTo(x + e * 1.3, y - 15.500); g.stroke(); g.lineWidth = 1.7; g.beginPath(); g.moveTo(x + e, y - 15); g.lineTo(x + e * 6, y - 12 + k * 0.5); g.moveTo(x + e, y - 15); g.lineTo(x - e * 5, y - 12 - k * 0.5); g.stroke(); g.fillStyle = "#f3cdb4"; dot(g, x + e * 1.6, y - 20, 2.6); g.fillStyle = col as string; g.beginPath(); g.arc(x + e * 1.6, y - 20.600, 2.8, Math.PI, 0); g.fill(); g.fillStyle = "#fff"; dot(g, x + e * 1.6, y - 23.800, 1.1); });
+      const o = pond(c); skate = clamp(skate + (grace.now(1) ? -dt : dt) / 1.2); g.globalAlpha = skate;
+      if (skate > 0) [["#d8475a", 0], ["#3f7fb8", 2.9]].forEach(([col, ph]) => { const a = t * 0.55 + (ph as number), x = o.x + Math.cos(a) * o.a * 0.7, y = o.y + Math.sin(a) * o.b * 0.55, e = -Math.sign(Math.sin(a)) || 1, k = Math.sin(t * 2.4 + (ph as number)) * 2.4; g.fillStyle = "rgba(40,60,110,.2)"; oval(g, x, y + 1, 6, 1.6); g.strokeStyle = "#2b2f4e"; g.lineCap = "round"; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y - 9); g.lineTo(x - k, y); g.moveTo(x, y - 9); g.lineTo(x + k - e * 2, y - Math.abs(k) * 0.5); g.stroke(); g.strokeStyle = col as string; g.lineWidth = 4.6; g.beginPath(); g.moveTo(x, y - 10); g.lineTo(x + e * 1.3, y - 15.500); g.stroke(); g.lineWidth = 1.7; g.beginPath(); g.moveTo(x + e, y - 15); g.lineTo(x + e * 6, y - 12 + k * 0.5); g.moveTo(x + e, y - 15); g.lineTo(x - e * 5, y - 12 - k * 0.5); g.stroke(); g.fillStyle = "#f3cdb4"; dot(g, x + e * 1.6, y - 20, 2.6); g.fillStyle = col as string; g.beginPath(); g.arc(x + e * 1.6, y - 20.600, 2.8, Math.PI, 0); g.fill(); g.fillStyle = "#fff"; dot(g, x + e * 1.6, y - 23.800, 1.1); });
+      g.globalAlpha = 1;
       // the big tree
       const f = fir(c), star = f.y - f.s * 1.06; glow(g, f.x, f.y - f.s * 0.45, f.s * 0.72, "#ffce7a", dark * 0.3);
       for (const [x, y, i] of LIGHTS) { const a = 0.45 + 0.55 * Math.sin(t * 1.8 + i * 1.3) ** 2, X = f.x + x * f.s, Y = f.y + y * f.s, col = BULBS[i % 5]; glow(g, X, Y, 9, col, a * (0.45 + dark * 0.5)); g.fillStyle = mix(col, "#ffffff", 0.35 * a); dot(g, X, Y, 2); }
@@ -151,7 +153,7 @@ export function village(): Scene {
       }
       life.sky(c); life.among(c);
       { const dim = c.part === "night" ? 0.34 : c.part === "evening" ? 0.14 : 0, m = (v: string) => mix(v, "#1a2750", dim * 0.7), h = homes(c)[1]; town.roof = () => ({ x: h.x, y: h.y, s: h.s, color: h.roof }); town.snow = mix(mix(snow, "#ffffff", 0.3), "#1a2750", 0); town.man = c.wide ? { x: at(c, 0.487), y: 350 } : null;
-        if (c.wide && !(tale.now(2)?.mem.nose)) { g.save(); g.translate(at(c, 0.487), 350 - 35.5); carrot(g, m); g.restore(); } tale.tell(c, "among", m); }
+        if (c.wide && !(tale.now(2)?.mem.nose)) { g.save(); g.translate(at(c, 0.487), 350 - 35.5); carrot(g, m); g.restore(); } tale.tell(c, "among", m); grace.tell(c, "among", m); }
       // snow, near and far
       const drift = Math.sin(t * 0.23) * 9 + Math.sin(t * 0.61) * 5; g.fillStyle = "#fff";
       for (const s of flakes) {
@@ -159,7 +161,7 @@ export function village(): Scene {
         s.x += Math.max(0, wind(base, t)) * 55 * s.z * dt; const dx = base + s.x - c.mouse.x, dy = y - c.mouse.y, near = Math.hypot(dx, dy); if (near < 50 && c.mouse.push > 0.2) s.x += (dx / (near || 1)) * 95 * dt * c.mouse.push; s.x *= Math.exp(-dt * 0.8);
         g.globalAlpha = s.z > 1.2 ? 0.75 : 0.9 * Math.min(1, s.z + 0.15); if (s.z > 1.2) glow(g, base + s.x, y, s.z * 2.4, "#ffffff", 0.9); else dot(g, base + s.x, y, s.z * 1.5);
       }
-      g.globalAlpha = 1; life.front(c);
+      g.globalAlpha = 1; grace.tell(c, "front", (v) => v); life.front(c);
     },
   };
 }
