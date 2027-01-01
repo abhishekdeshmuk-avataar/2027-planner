@@ -42,9 +42,10 @@ export function Scenes({ labelledby, onPick }: { labelledby: string; onPick?: ()
 export function SceneButton() {
   const pop = useRef<HTMLDivElement>(null), btn = useRef<HTMLButtonElement>(null), mine = sceneOf(cfg().scene);
   const place = () => {
-    const b = btn.current!.getBoundingClientRect(), p = pop.current!, w = Math.min(360, innerWidth - 24);
+    const b = btn.current!.getBoundingClientRect(), p = pop.current!, w = innerWidth < 760 ? Math.min(360, innerWidth - 24) : 700;
     p.style.width = `${w}px`;
     p.style.left = `${Math.max(12, Math.min(innerWidth - w - 12, b.right - w))}px`;
+    p.style.maxHeight = `${Math.max(300, innerHeight - b.bottom - 22)}px`; // the rest scrolls inside
     p.style.top = `${b.bottom + scrollY + 10}px`;
   };
   return (

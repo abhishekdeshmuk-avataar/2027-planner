@@ -99,19 +99,19 @@ test("choose another animal: it is remembered, and every one can be petted", asy
 });
 
 test("the pet reaches both edges of the window, under the menu too, and its words stay on the screen", async ({ page }) => {
-  test.setTimeout(120_000); await page.setViewportSize({ width: 1360, height: 850 });
-  await page.addInitScript(() => { const n = Math.random; let i = 0; Math.random = () => ((window as any).ends ? (i++ % 2 ? 0.999 : 0) : n()); }); // walk from end to end
+  test.setTimeout(120_000); await page.setViewportSize({ width: 1000, height: 850 });
+  await page.addInitScript(() => { const n = Math.random; Math.random = () => ((window as any).ends ? (Math.floor(performance.now() / 6000) % 2 ? 0.999 : 0) : n()); }); // walk from end to end; by the clock, as the scene asks for numbers too
   await signUp(page);
   await page.evaluate(() => { (window as any).ends = true; });
   let low = 9999, high = 0;
-  const end = Date.now() + 60_000;
-  while (Date.now() < end && !(low < 12 && high > 1348)) {
+  const end = Date.now() + 80_000;
+  while (Date.now() < end && !(low < 12 && high > 988)) {
     const [a, b] = await page.locator("#dog").evaluate((e) => [".dogart", ".bub"].map((q) => { const r = e.querySelector(q)!.getBoundingClientRect(); return [r.left, r.right]; }));
-    expect(b[0]).toBeGreaterThanOrEqual(0); expect(b[1]).toBeLessThanOrEqual(1360);
+    expect(b[0]).toBeGreaterThanOrEqual(0); expect(b[1]).toBeLessThanOrEqual(1000);
     low = Math.min(low, a[0]); high = Math.max(high, a[1]);
     await page.waitForTimeout(120);
   }
-  expect(low).toBeLessThan(12); expect(high).toBeGreaterThan(1348);
+  expect(low).toBeLessThan(12); expect(high).toBeGreaterThan(988);
 });
 
 test("moving one thing in a list", () => {

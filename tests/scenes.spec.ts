@@ -96,6 +96,16 @@ test("finishing a habit opens its lotus and grows its tree", async ({ page }) =>
   }
 });
 
+for (const [width, height] of [[1360, 850], [390, 760]]) test(`the picker stays on the screen and every view can be reached, ${width} wide`, async ({ page }) => {
+  await page.setViewportSize({ width, height });
+  await page.goto("/today");
+  await page.getByRole("button", { name: /^Change the view/ }).click();
+  const box = (await page.locator("#views").boundingBox())!;
+  expect(box.y + box.height).toBeLessThanOrEqual(height); expect(box.x).toBeGreaterThanOrEqual(0); expect(box.x + box.width).toBeLessThanOrEqual(width);
+  await page.locator("#views .vtile").last().scrollIntoViewIfNeeded();
+  await expect(page.locator("#views .vtile").last()).toBeInViewport({ ratio: 0.95 });
+});
+
 test("every scene card is the same size", async ({ page }) => {
   const same = async (where: string) => { await expect(page.locator(`${where} .vtile`)).toHaveCount(SCENES.length); const w = await page.locator(`${where} .vtile`).evaluateAll((l) => l.map((e) => Math.round(e.getBoundingClientRect().width))); expect(w).toHaveLength(SCENES.length); expect(Math.max(...w) - Math.min(...w)).toBeLessThan(2); };
   await page.goto("/today");
@@ -129,8 +139,8 @@ for (const [kind, width] of [["desktop", 1360], ["phone", 390]] as const) test(`
   await expect.poll(crumbs, { timeout: 11_000 }).toBeLessThan(before + (thrown - before) / 3); // eaten, well before leftovers fade at 14 s
 });
 
-/** Each scene answers a click. The same few moments are watched twice, without a click and with one. `rgb` counts pixels of one colour near the click; without it, pixels that turned much brighter. */
-const CLICKS: { scene: string; what: string; hour: string; at: [number, number] | "hand"; rgb?: number[]; wait: number; more: number; reach: number }[] = [
+/** Each scene answers a click. The same few moments are watched twice, without a click and with one. `rgb` counts pixels of one colour near the click; `any` counts every pixel that changed a lot; without either, pixels that turned much brighter. */
+const CLICKS: { scene: string; what: string; hour: string; at: [number, number] | "hand"; rgb?: number[]; any?: boolean; wait: number; more: number; reach: number }[] = [
   { scene: "meadow", what: "seeds fly on a gust", hour: "Midday", at: [0.4, 0.86], rgb: [250, 252, 250], wait: 700, more: 40, reach: 170 },
   { scene: "reef", what: "bubbles rise", hour: "Midday", at: [0.55, 0.5], wait: 200, more: 40, reach: 45 },
   { scene: "sky", what: "a shooting star passes", hour: "Night", at: [0.5, 0.45], wait: 300, more: 40, reach: 60 },
@@ -139,6 +149,12 @@ const CLICKS: { scene: string; what: string; hour: string; at: [number, number] 
   { scene: "fuji", what: "a paper lantern floats on the lake", hour: "Night", at: [0.52, 0.69], wait: 900, more: 40, reach: 40 },
   { scene: "fuji", what: "cranes fly off", hour: "Midday", at: [0.36, 0.42], rgb: [58, 52, 80], wait: 250, more: 12, reach: 90 },
   { scene: "desert", what: "sand flies up and a tumbleweed sets off", hour: "Night", at: [0.5, 0.79], wait: 120, more: 30, reach: 60 },
+  { scene: "savanna", what: "birds take off", hour: "Midday", at: [0.42, 0.66], rgb: [74, 50, 72], wait: 300, more: 25, reach: 90 },
+  { scene: "lavender", what: "butterflies rise", hour: "Night", at: [0.5, 0.62], wait: 500, more: 40, reach: 70 },
+  { scene: "trees", what: "birds leave", hour: "Midday", at: [0.42, 0.56], rgb: [74, 90, 80], wait: 300, more: 25, reach: 90 },
+  { scene: "jungle", what: "a monkey swings past", hour: "Midday", at: [0.2, 0.62], rgb: [138, 90, 60], wait: 450, more: 60, reach: 130 },
+  { scene: "festival", what: "a firework opens", hour: "Midday", at: [0.8, 0.42], any: true, wait: 800, more: 150, reach: 50 },
+  { scene: "cafe", what: "the cat looks up", hour: "Midday", at: "hand", rgb: [255, 143, 168], wait: 150, more: 8, reach: 60 },
   { scene: "koi", what: "a frog comes to the lily pad", hour: "Midday", at: "hand", rgb: [92, 143, 58], wait: 1100, more: 12, reach: 70 },
 ];
 for (const k of CLICKS) for (const width of [1360, 390]) test(`${k.scene}: click and ${k.what}, ${width} wide`, async ({ page }) => {
@@ -156,9 +172,9 @@ for (const k of CLICKS) for (const width of [1360, 390]) test(`${k.scene}: click
     const grab = () => c.getContext("2d")!.getImageData(X, Y, n, n).data, rest = (ms: number) => new Promise((f) => setTimeout(f, ms)), from = grab(); let most = 0;
     if (click) h.dispatchEvent(new MouseEvent("click", { clientX: x, clientY: y, bubbles: true }));
     await rest(k.wait);
-    for (let j = 0; j < 8; j++) {
+    for (let j = 0; j < 16; j++) {
       const d = grab(); let m = 0;
-      for (let i = 0; i < d.length; i += 4) if (k.rgb ? d[i + 3] > 200 && k.rgb.every((v, e) => Math.abs(d[i + e] - v) < 14) : d[i] + d[i + 1] + d[i + 2] - from[i] - from[i + 1] - from[i + 2] > 150) m++;
+      for (let i = 0; i < d.length; i += 4) if (k.any ? Math.abs(d[i] - from[i]) + Math.abs(d[i + 1] - from[i + 1]) + Math.abs(d[i + 2] - from[i + 2]) > 70 : k.rgb ? d[i + 3] > 200 && k.rgb.every((v, e) => Math.abs(d[i + e] - v) < 14) : d[i] + d[i + 1] + d[i + 2] - from[i] - from[i + 1] - from[i + 2] > 150) m++;
       most = Math.max(most, m); await rest(60);
     }
     return most;
@@ -184,6 +200,40 @@ for (const s of SCENES) for (const touch of [false, true]) test(`${s.name}: ever
   }, touch);
   expect(seen).toEqual({ found: [...names].sort(), hand: true });
   if (touch) await expect(page.locator(".hero canvas.meadow")).toHaveAttribute("data-tag", "", { timeout: 4000 }); // and it goes away again
+});
+
+for (const width of [1360, 390]) test(`cafe: a click wipes the mist off the glass, ${width} wide`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 850 });
+  await post(page, [{ c: "settings", id: "settings", kind: "merge", data: { scene: "cafe" } }]);
+  await page.goto("/today");
+  await page.getByRole("button", { name: "Midday", exact: true }).click();
+  await page.waitForTimeout(1600);
+  const hero = page.locator(".hero"), b = (await hero.boundingBox())!, x = b.x + b.width * 0.34, y = b.y + b.height * 0.8;
+  const pale = () => hero.evaluate((h, { x, y }) => { const c = h.querySelector("canvas")!, r = c.getBoundingClientRect(), z = c.width / r.width, d = c.getContext("2d")!.getImageData((x - r.left - 20) * z, (y - r.top - 12) * z, 40 * z, 24 * z).data; let n = 0; for (let i = 0; i < d.length; i += 4) n += d[i] + d[i + 1] + d[i + 2]; return n / d.length; }, { x, y });
+  const mean = async () => { let n = 0; for (let i = 0; i < 5; i++) { n += await pale(); await page.waitForTimeout(40); } return n / 5; };
+  const before = await mean();
+  await page.mouse.click(x, y);
+  await page.waitForTimeout(100);
+  expect(await mean()).toBeLessThan(before - 4);
+});
+
+for (const width of [1360, 390]) test(`night sky: whales and seals jump, and rain passes, ${width} wide`, async ({ page }) => {
+  await page.addInitScript(() => { Math.random = () => 0.02; }); // the shortest waits, always at the same place
+  await page.setViewportSize({ width, height: 850 });
+  await post(page, [{ c: "settings", id: "settings", kind: "merge", data: { scene: "sky" } }]);
+  await page.goto("/today");
+  await page.getByRole("button", { name: "Night", exact: true }).click();
+  await page.waitForTimeout(1600); // until the light has settled
+  const seen = await page.locator(".hero").evaluate(async (h) => { // dark shapes over the sea, and how grey the sky gets, for 34 seconds
+    const c = h.querySelector("canvas")!, s = document.createElement("canvas"); s.width = 250; s.height = 95; const g = s.getContext("2d", { willReadFrequently: true })!, sea: number[] = [], sky: number[] = []; let base: Uint8ClampedArray | null = null;
+    for (const end = performance.now() + 34_000; performance.now() < end; await new Promise((f) => setTimeout(f, 150))) {
+      g.drawImage(c, 0, 0, 250, 95); const d = g.getImageData(0, 62, 250, 14).data; base ??= d; let n = 0; for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i] - base[i]) + Math.abs(d[i + 1] - base[i + 1]) + Math.abs(d[i + 2] - base[i + 2]) > 70) n++; sea.push(n);
+      const k = g.getImageData(60, 2, 120, 8).data; let m = 0; for (let i = 0; i < k.length; i += 4) m += k[i] + k[i + 1] + k[i + 2]; sky.push(m / (k.length / 4));
+    }
+    return { jump: Math.max(...sea), calm: [...sea].sort((a, b) => a - b)[Math.floor(sea.length / 2)], grey: Math.max(...sky) - Math.min(...sky) };
+  });
+  expect(seen.jump).toBeGreaterThan(seen.calm + 40);
+  expect(seen.grey).toBeGreaterThan(20);
 });
 
 test("on a phone, nothing can push the scene sideways", async ({ page }) => {

@@ -30,11 +30,57 @@ const place = (c: Ctx, i: number, n: number) => {
   return [at(c, n < 2 ? 0.7 : a + ((b - a) * i) / (n - 1)), y + [16, -16, 8, -24, 20, -6, 12, -18][i % 8]];
 };
 
+/** A humpback, nose to the right, about 92 long, its middle on 0,0. `flap` moves the long fins. */
+function whale(g: G, flap: number, top: string, low: string, pale: string, lit: string) {
+  const fin = (x: number, y: number, a: number, l: number, c: string) => { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = c; g.beginPath(); g.moveTo(-4, 0); g.bezierCurveTo(-9, l * 0.4, -12, l * 0.8, -9, l); g.bezierCurveTo(-1, l * 0.85, 5, l * 0.4, 5, 0); g.fill(); g.restore(); };
+  fin(15, 6, -0.5 - flap * 0.5, 27, low);
+  g.fillStyle = top; g.beginPath(); g.moveTo(-36, -2); g.bezierCurveTo(-48, -5, -52, -13, -59, -15); g.bezierCurveTo(-59, -7, -55, -2, -49, 0); g.bezierCurveTo(-55, 3, -58, 8, -57, 15); g.bezierCurveTo(-50, 12, -45, 5, -36, 4); g.fill(); // the tail
+  const v = g.createLinearGradient(0, -15, 0, 14); v.addColorStop(0, lit); v.addColorStop(0.3, top); v.addColorStop(1, low); g.fillStyle = v; g.beginPath(); g.moveTo(-42, 1); g.bezierCurveTo(-26, -9, -12, -15, 10, -15); g.bezierCurveTo(28, -15, 42, -8, 46, 0); g.bezierCurveTo(45, 9, 30, 15, 12, 14); g.bezierCurveTo(-10, 13, -26, 7, -42, 1); g.fill();
+  g.beginPath(); g.moveTo(-17, -11); g.quadraticCurveTo(-20, -18, -25, -18); g.quadraticCurveTo(-25, -12, -27, -8); g.fill();
+  const belly = new Path2D("M45 2C44 9 30 15 12 14 2 13.700-6 12-13 9.500 4 9 12 3 24 3Q36 3.500 45 2z"); g.fillStyle = pale; g.fill(belly); g.save(); g.clip(belly); g.strokeStyle = fade(low, 0.5); g.lineWidth = 0.8; g.beginPath(); for (let i = 0; i < 5; i++) { g.moveTo(46, 3 + i * 1.1); g.quadraticCurveTo(22, 4 + i * 2.6, -8, 8 + i * 1.8); } g.stroke(); g.restore();
+  g.strokeStyle = fade(low, 0.9); g.lineWidth = 0.9; g.beginPath(); g.moveTo(45, 1.5); g.quadraticCurveTo(34, 3, 25, 1); g.stroke(); g.fillStyle = "#0b1430"; dot(g, 23, -1.5, 1.3); g.fillStyle = "#fff"; dot(g, 23.400, -2, 0.45); g.fillStyle = fade(pale, 0.55); for (const [x, y] of [[41, -5], [37, -8], [33, -10], [38, -4]]) dot(g, x, y, 0.8);
+  fin(9, 9, 0.35 + flap * 0.7, 30, top);
+}
+function seal(g: G, t: number, top: string, low: string, lit: string) { // about 34 long
+  const k = Math.sin(t * 9) * 0.2; g.fillStyle = low; g.beginPath(); g.moveTo(-15, 1); g.quadraticCurveTo(-21, -5 + k * 6, -25, -4 + k * 8); g.quadraticCurveTo(-22, 0, -25, 4 + k * 8); g.quadraticCurveTo(-20, 5, -15, 2); g.fill();
+  const v = g.createLinearGradient(0, -7, 0, 7); v.addColorStop(0, lit); v.addColorStop(0.4, top); v.addColorStop(1, low); g.fillStyle = v; g.beginPath(); g.moveTo(-17, 1); g.bezierCurveTo(-8, -6, 2, -8, 9, -6); g.bezierCurveTo(13, -10, 20, -8, 20.500, -3.500); g.quadraticCurveTo(20, 0, 15, 1); g.bezierCurveTo(8, 7, -6, 6, -17, 1); g.fill();
+  g.fillStyle = low; g.beginPath(); g.moveTo(6, 3); g.quadraticCurveTo(3, 10, -4, 12 + k * 5); g.quadraticCurveTo(-3, 6, 1, 3); g.fill(); g.fillStyle = "#0b1430"; dot(g, 15.5, -5.2, 1); dot(g, 20.300, -3.800, 0.8); g.fillStyle = "#fff"; dot(g, 15.800, -5.600, 0.35); g.strokeStyle = fade(lit, 0.9); g.lineWidth = 0.4; g.beginPath(); g.moveTo(18, -2.500); g.lineTo(23, -0.5); g.moveTo(18, -2); g.lineTo(21.5, 1.5); g.stroke();
+}
+type Leap = { kind: "whale" | "seal"; x: number; y: number; dir: number; k: number; age: number; life: number; wet: number };
+
 type Shot = { x: number; y: number; vx: number; vy: number; age: number; life: number; tail: number };
 
 export function sky(): Scene {
   const r = rnd(41), stars = Array.from({ length: 90 }, () => ({ u: r(), v: r() ** 1.3, r: 0.5 + r() * 1.1, p: r() * TAU, s: 0.6 + r() * 2 })), mist = [0, 1, 2, 3, 4].map((i) => ({ u: r(), y: 262 + i * 5, w: 130 + r() * 150 }));
   let ribbon: HTMLCanvasElement | null = null, next = 62, meteor: Shot = { x: 0, y: 0, vx: 0, vy: 0, age: 9, life: 1.1, tail: 0.3 }, shots: Shot[] = [];
+  let leaps: Leap[] = [], spray: { x: number; y: number; vx: number; vy: number; age: number; r: number; sea: number }[] = [], rings: { x: number; y: number; age: number; k: number }[] = [], whaleAt = 64 + Math.random() * 8, sealAt = 62 + Math.random() * 6, rainAt = 85 + Math.random() * 60, rainTo = 0, wet = 0;
+  const drops = Array.from({ length: 130 }, () => [r(), r(), 0.7 + r() * 0.6]);
+  const splash = (x: number, y: number, k: number) => { rings.push({ x, y, age: 0, k }); for (let i = 0; i < 46 * k && spray.length < 260; i++) spray.push({ x: x + (Math.random() - 0.5) * 34 * k, y, vx: (Math.random() - 0.5) * 95 * k, vy: -(20 + Math.random() * 100) * Math.sqrt(k), age: 0, r: 0.6 + Math.random() * 1.5 * k, sea: y + 3 }); };
+  /** Whales and seals, now and then, at a place you cannot guess. */
+  const animals = (c: Ctx) => {
+    const { g, t, dt } = c, big = c.wide ? 1 : 0.72, W = SEA[c.part], top = mix("#4a6796", W[1], 0.25), low = mix("#22345f", W[2], 0.35), pale = mix("#e6edf8", W[0], 0.22), lit = mix("#9db9e4", W[0], 0.2);
+    if (!c.still) {
+      if (t > whaleAt) { whaleAt = t + 16 + Math.random() * 22; leaps.push({ kind: "whale", x: at(c, 0.27 + Math.random() * 0.44), y: 298 + Math.random() * 6, dir: Math.random() < 0.5 ? 1 : -1, k: big * (0.9 + Math.random() * 0.25), age: 0, life: 2.9, wet: 0 }); }
+      if (t > sealAt) { sealAt = t + 8 + Math.random() * 13; const n = 1 + Math.floor(Math.random() * 3), dir = Math.random() < 0.5 ? 1 : -1, x = at(c, 0.26 + Math.random() * 0.46), y = 306 + Math.random() * 10; for (let i = 0; i < n; i++) leaps.push({ kind: "seal", x: x - dir * i * 24 * big, y: y + (i % 2) * 5, dir, k: big * (0.85 + Math.random() * 0.25), age: -i * 0.34, life: 1.25, wet: 0 }); }
+    }
+    for (const q of rings) { q.age += dt; const f = q.age / 2.2; g.strokeStyle = `rgba(232,242,255,${0.55 * (1 - f)})`; g.lineWidth = 1.5; for (const e of [1, 0.6]) { g.beginPath(); g.ellipse(q.x, q.y + 2, (12 + f * 62) * q.k * e, (2.4 + f * 9) * q.k * e, 0, 0, TAU); g.stroke(); } } rings = rings.filter((q) => q.age < 2.2);
+    for (const a of leaps) {
+      a.age += dt; if (a.age < 0) continue; const f = clamp(a.age / a.life), w = a.kind === "whale", arc = Math.sin(f * Math.PI), X = a.x + a.dir * (f - 0.5) * (w ? 92 : 62) * a.k, Y = a.y + (w ? 50 - 90 * arc : 14 - 42 * arc) * a.k, turn = (w ? -1 : -0.85) + f * (w ? 1.75 : 1.7), side = (w ? 26 : 22) * a.k;
+      if (a.wet === 0 && f > (w ? 0.13 : 0.1)) { a.wet = 1; splash(a.x - a.dir * side, a.y, (w ? 0.8 : 0.3) * a.k); } if (a.wet === 1 && f > (w ? 0.82 : 0.84)) { a.wet = 2; splash(a.x + a.dir * side, a.y, (w ? 1.35 : 0.42) * a.k); }
+      g.save(); g.beginPath(); g.rect(c.L, 0, c.w, a.y + 1); g.clip(); g.translate(X, Y); g.scale(a.dir * a.k, a.k); g.rotate(turn); if (w) whale(g, Math.sin(a.age * 3.4), top, low, pale, lit); else seal(g, a.age, mix(top, "#6a6f8c", 0.5), low, lit); g.restore();
+      const out = clamp(arc * 2.2 - 0.5) * clamp(arc * 3); g.fillStyle = fade(low, 0.3 * out); oval(g, X, a.y + 5 * a.k, (w ? 34 : 13) * a.k, (w ? 4.5 : 1.8) * a.k); g.fillStyle = `rgba(236,244,255,${0.6 * out})`; for (let i = 0; i < 5; i++) oval(g, X + (i - 2) * (w ? 10 : 4) * a.k, a.y + 1 + Math.sin(t * 9 + i * 2), (w ? 8 : 3.2) * a.k, (w ? 1.9 : 0.9) * a.k);
+    }
+    leaps = leaps.filter((a) => a.age < a.life);
+    g.fillStyle = "#eef5ff"; for (const d of spray) { d.age += dt; d.x += d.vx * dt; d.y += d.vy * dt; d.vy += 150 * dt; g.globalAlpha = clamp((1.7 - d.age) * 1.6) * 0.9; dot(g, d.x, d.y, d.r); } g.globalAlpha = 1; spray = spray.filter((d) => d.age < 1.7 && (d.vy < 0 || d.y < d.sea));
+  };
+  /** A shower that passes over: it gathers, falls for a while and clears. */
+  const shower = (c: Ctx) => {
+    const { g, t, dt } = c; if (c.still) return; if (t > rainAt) { rainTo = t + 18 + Math.random() * 14; rainAt = rainTo + 50 + Math.random() * 90; }
+    wet = clamp(wet + (t < rainTo ? 1 : -1) * dt / 4); if (wet < 0.01) return;
+    g.strokeStyle = `rgba(232,242,255,${0.5 * wet})`; g.lineWidth = 0.8; for (let i = 0; i < 20; i++) { const s = t * 1.1 + i * 0.37, f = s % 1, j = Math.floor(s), q = Math.abs(Math.sin(i * 91.7 + j * 47.3) * 437.6) % 1, x = at(c, Math.abs(Math.sin(i * 12.9 + j * 78.2) * 437.5) % 1), y = EDGE + 6 + q * 54, k = (y - EDGE) / 60; g.globalAlpha = 1 - f; g.beginPath(); g.ellipse(x, y, (2 + f * 9) * (0.4 + k), (0.6 + f * 2.2) * (0.4 + k), 0, 0, TAU); g.stroke(); } g.globalAlpha = 1;
+    g.strokeStyle = `rgba(214,228,250,${0.5 * wet})`; g.lineWidth = 0.9; g.lineCap = "round"; g.beginPath(); for (const [u, v, k] of drops) { const y = c.T - 20 + ((v * 400 + t * 360 * k) % (H - c.T + 40)), x = at(c, u) - (y - 190) * 0.13; g.moveTo(x, y); g.lineTo(x - 2 * k, y + 14 * k); } g.stroke();
+  };
+  const clouds = (c: Ctx) => { if (wet < 0.01) return; const { g, t } = c; g.fillStyle = down(g, c.T, EDGE, [`rgba(20,28,62,${0.62 * wet})`, `rgba(38,52,92,${0.3 * wet})`]); g.fillRect(c.L, c.T, c.w, EDGE - c.T); for (let i = 0; i < 9; i++) glow2(c, at(c, ((i * 0.618 + t * 0.006) % 1.3) - 0.15), c.T + 12 + ((i * 29) % 46), 170, 34, "#8d9cc4", 0.5 * wet); };
   const strip = () => { // one column of northern light, stretched across the sky
     ribbon = document.createElement("canvas"); ribbon.width = 3; ribbon.height = 128;
     const q = ribbon.getContext("2d")!;
@@ -91,6 +137,7 @@ export function sky(): Scene {
         v.addColorStop(0, `rgba(255,255,255,${a})`); v.addColorStop(1, "rgba(160,190,255,0)"); g.strokeStyle = v; g.lineWidth = 1.6; g.lineCap = "round"; g.beginPath(); g.moveTo(m.x, m.y); g.lineTo(X, Y); g.stroke(); glow(g, m.x, m.y, 9, "#ffffff", a);
       }
       shots = shots.filter((m) => m.age < m.life);
+      clouds(c);
       // your constellation: each habit you finish lights its star, and neighbours join up
       const n = c.items.length, spots = c.items.map((_, i) => place(c, i, n));
       c.spots = spots.map(([x, y]) => ({ x, y, r: 17 }));
@@ -115,6 +162,7 @@ export function sky(): Scene {
         g.fillStyle = `rgba(8,18,50,${a * 0.5})`; g.beginPath(); g.moveTo(x - w, y + 1); g.quadraticCurveTo(x, y - d * 0.6, x + w, y + 1); g.quadraticCurveTo(x, y + d * 2.4, x - w, y + 1); g.fill();
         g.fillStyle = `rgba(222,238,255,${a})`; g.beginPath(); g.moveTo(x - w, y + 1); g.quadraticCurveTo(x - w * 0.2, y - d * 1.5, x + w, y + 1); g.quadraticCurveTo(x - w * 0.1, y - d * 0.35, x - w, y + 1); g.fill();
       }
+      animals(c);
       const W = SEA[c.part];
       for (const o of [0, 1]) {
         const run = 0.5 + 0.5 * Math.sin(t * 0.62 + o * 2.4), edge = (x: number) => beach(c, x) + (o ? 1 : 3) + run * (o ? 5 : 8) + Math.sin(x * 0.021 + o * 2 + t * 0.12) * 2.2 + Math.sin(x * 0.057 + o) * 0.9;
@@ -136,7 +184,8 @@ export function sky(): Scene {
       g.strokeStyle = "#5a3a2e"; g.lineWidth = 2.6; g.beginPath(); g.moveTo(fx - 7, y + 3); g.lineTo(fx + 7, y); g.moveTo(fx + 7, y + 3); g.lineTo(fx - 7, y); g.stroke();
       for (const [w, h, col, o] of [[6, 17, "#ff7a35", 0], [4, 12, "#ffb347", 1], [2.2, 7, "#fff0b0", 2]] as [number, number, string, number][]) { const b = Math.sin(t * 9 + o * 2) * 1.6; g.fillStyle = col; g.beginPath(); g.moveTo(fx - w, y); g.quadraticCurveTo(fx - w * 0.9, y - h * 0.5, fx + b, y - h * f * 1.1); g.quadraticCurveTo(fx + w * 0.9, y - h * 0.5, fx + w, y); g.fill(); }
       for (let i = 0; i < 6; i++) { const a = (t * 0.45 + i / 6) % 1; g.fillStyle = `rgba(255,190,110,${1 - a})`; dot(g, fx + Math.sin(t * 2 + i * 3) * 6 * a, y - 14 - a * 46, 0.9); }
+      shower(c);
     },
   };
 }
-const glow2 = (c: Ctx, x: number, y: number, w: number, h: number) => { const g = c.g; g.save(); g.translate(x, y); g.scale(w / h, 1); glow(g, 0, 0, h, "#cfe0f5", 0.3); g.restore(); };
+const glow2 = (c: Ctx, x: number, y: number, w: number, h: number, color = "#cfe0f5", a = 0.3) => { const g = c.g; g.save(); g.translate(x, y); g.scale(w / h, 1); glow(g, 0, 0, h, color, a); g.restore(); };
