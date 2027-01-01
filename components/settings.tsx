@@ -6,6 +6,8 @@ import { openDialog, toast } from "@/lib/ui";
 import { pickTheme } from "@/lib/theme";
 import { THEMES, themeOf } from "@/lib/theme-list";
 import { pushOff } from "@/lib/push-client";
+import { PETS, petOf } from "@/lib/pets";
+import { PetArt } from "./pet-art";
 import { PushCard } from "./push";
 import { Scenes } from "./scene";
 import { SoundSettings } from "./sound";
@@ -69,6 +71,9 @@ export default function Settings() {
           </div>
         </div>
         <div className="card c12"><h2 id="scenes">Your view</h2><p className="soft">The scene at the top of Today and Vision. It works with any theme.</p><Scenes labelledby="scenes" /><SoundSettings /></div>
+        <div className="card c12"><h2 id="pets">Your pet</h2><p className="soft">It walks along the bottom of the page and tells you what is due.</p>
+          <div className="pets" role="group" aria-labelledby="pets">{PETS.map(([id, name]) => <button key={id} type="button" className="petpick" aria-pressed={petOf(c.pet) === id} onClick={() => save("settings", "settings", { pet: id })}><PetArt pet={id} /><b>{name}</b></button>)}</div>
+        </div>
         <form className="card c6 stack" onSubmit={profile} key={`${c.name}${c.word}`}><h2>You</h2><Field label="Name" name="name" value={c.name} maxLength={60} /><Field label="Word for 2027" name="word" value={c.word} maxLength={60} /><div><button className="btn">Save</button></div></form>
         <form className="card c6 stack" onSubmit={password}><h2>Password</h2><Field label="Current password" name="current" type="password" autoComplete="current-password" required /><Field label="New password" name="next" type="password" autoComplete="new-password" minLength={10} maxLength={200} required /><div><button className="btn">Change password</button></div></form>
         <div className="card c6 stack"><h2>Your data</h2><p className="soft">A backup holds everything except the photos themselves.</p><div className="acts"><button className="btn" onClick={backup}>Download a backup</button><button className="btn alt" disabled={busy} onClick={() => file.current!.click()}>{busy ? "Importing…" : "Import a file"}</button></div><input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void bring(f); }} /></div>

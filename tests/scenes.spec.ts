@@ -138,6 +138,7 @@ const CLICKS: { scene: string; what: string; hour: string; at: [number, number] 
   { scene: "peaks", what: "birds leave", hour: "Midday", at: [0.45, 0.5], rgb: [74, 74, 128], wait: 300, more: 25, reach: 90 },
   { scene: "fuji", what: "a paper lantern floats on the lake", hour: "Night", at: [0.52, 0.69], wait: 900, more: 40, reach: 40 },
   { scene: "fuji", what: "cranes fly off", hour: "Midday", at: [0.36, 0.42], rgb: [58, 52, 80], wait: 250, more: 12, reach: 90 },
+  { scene: "desert", what: "sand flies up and a tumbleweed sets off", hour: "Night", at: [0.5, 0.79], wait: 120, more: 30, reach: 60 },
   { scene: "koi", what: "a frog comes to the lily pad", hour: "Midday", at: "hand", rgb: [92, 143, 58], wait: 1100, more: 12, reach: 70 },
 ];
 for (const k of CLICKS) for (const width of [1360, 390]) test(`${k.scene}: click and ${k.what}, ${width} wide`, async ({ page }) => {

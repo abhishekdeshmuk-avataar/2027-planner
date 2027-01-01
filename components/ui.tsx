@@ -10,6 +10,7 @@ const PATHS = {
   words: '<path d="M5 7.500V5h14v2.500M12 5v14M9 19h6"/>', turn: '<path d="M19 12a7 7 0 1 1-2.200-5.100M19 3.500v4.200h-4.200"/>', grow: '<path d="M13.500 5H19v5.500M10.500 19H5v-5.500M19 5l-6 6M5 19l6-6"/>',
  sound: '<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9.500a3.600 3.600 0 0 1 0 5M18 7a7 7 0 0 1 0 10"/>', mute: '<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM16 9.500l5 5M21 9.500l-5 5"/>',
   fold: '<rect x="3.500" y="4.500" width="17" height="15" rx="3.500"/><path d="M9.500 4.500v15M16 9.500L13.500 12l2.500 2.500"/>', unfold: '<rect x="3.500" y="4.500" width="17" height="15" rx="3.500"/><path d="M9.500 4.500v15M13.500 9.500L16 12l-2.500 2.500"/>',
+  order: '<path d="M8 19V5M4.500 8.500L8 5l3.500 3.500M16 5v14M12.500 15.500L16 19l3.500-3.500"/>', up: '<path d="M5 15l7-7 7 7"/>', down: '<path d="M5 9l7 7 7-7"/>',
   large: '<path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/>', small: '<path d="M4 9h5V4M20 9h-5V4M4 15h5v5M20 15h-5v5"/>',
   dots: '<g fill="currentColor" stroke="none"><circle cx="5.500" cy="12" r="1.900"/><circle cx="12" cy="12" r="1.900"/><circle cx="18.500" cy="12" r="1.900"/></g>',
   play: '<path d="M8 5.500v13l10.500-6.500z" fill="currentColor" stroke-width="1.500"/>', pause: '<path d="M8.500 6v12M15.500 6v12" stroke-width="3.600"/>',

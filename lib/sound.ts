@@ -94,6 +94,7 @@ const BY: Record<string, (dark: boolean, part: Part) => Layer[]> = {
   koi: (dark) => [stream(1.25), dark ? crickets(0.6) : birds(0.6, 6)],
   village: () => [wind(0.8, 330), chimes(1), fire(0.35)],
   peaks: (dark) => [wind(1.1, 380), dark ? crickets(0.6) : birds(0.7, 6)],
+  desert: (dark) => [wind(1.25, 300), chimes(0.4), ...(dark ? [crickets(0.45)] : [])],
   fuji: (dark) => [waves(0.38, 6), wind(0.35), dark ? crickets(0.7) : birds(0.7, 5)],
 };
 export function layers(c: BaseAudioContext, out: AudioNode, scene: string, part: string): Fill {

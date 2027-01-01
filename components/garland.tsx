@@ -8,6 +8,7 @@ const SHAPES: Record<SceneId, (c: string) => string> = {
   sky: (c) => `<path d="M0 0v7" stroke="currentColor" stroke-width="1"/><path d="M0 6l3.600 7.600 8.200 1-6 5.700 1.500 8.200L0 24.500l-7.300 4 1.500-8.200-6-5.700 8.200-1z" fill="${c}"/>`,
   koi: (c) => `<path d="M0 0v5" stroke="currentColor" stroke-width="1"/><path d="M-5 5H5v3H-5zM-5 25H5v3H-5z" fill="#6b4630"/><ellipse cy="16.500" rx="11" ry="9.500" fill="${c}"/><path d="M0 7v19M-5.500 8.500q-4 8 0 16M5.500 8.500q4 8 0 16" fill="none" stroke="#fff" opacity=".45"/>`,
   peaks: (c) => `<path d="M0 0v5" stroke="currentColor" stroke-width="1"/><path d="M0 5l7 9H4l6 8H-10l6-8H-7z" fill="${c}"/><path d="M-1.500 22h3v4h-3z" fill="#7a4f3e"/>`,
+  desert: (c) => `<path d="M0 0v5" stroke="currentColor" stroke-width="1"/>${[0, 60, 120, 180, 240, 300].map((a) => `<ellipse cx="0" cy="9" rx="3.200" ry="6" fill="${c}" transform="rotate(${a} 0 15)"/>`).join("")}<circle cy="15" r="3.200" fill="#ffdf70"/>`,
   fuji: (c) => `<path d="M0 0v6" stroke="currentColor" stroke-width="1"/><path d="M0 26L-13 11Q0 0 13 11z" fill="${c}"/><path d="M0 26L-6.500 7M0 26V5.500M0 26L6.500 7" stroke="#fff" stroke-width="1" opacity=".55"/><circle cy="25" r="1.800" fill="#6b4630"/>`,
   village: (c) => `<path d="M0 0v5" stroke="currentColor" stroke-width="1"/><path d="M-2.500 5h5v4h-5z" fill="#d9b45c"/><circle cy="17.500" r="9.500" fill="${c}"/><circle cx="-3.200" cy="14" r="2.500" fill="#fff" opacity=".75"/>`,
 };

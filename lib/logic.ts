@@ -8,7 +8,7 @@ export const CUPS = 8;
 export const SLEEP_MAX = 12;
 export type Item = Doc & { id: string };
 
-export const list = (c: keyof typeof S): Item[] => [...S[c]].map(([id, d]) => ({ id, ...d }) as Item).sort((a, b) => (a.at || 0) - (b.at || 0));
+export const list = (c: keyof typeof S): Item[] => [...S[c]].map(([id, d]) => ({ id, ...d }) as Item).sort((a, b) => (a.pos ?? a.at ?? 0) - (b.pos ?? b.at ?? 0)); // `pos` is a place you chose yourself, `at` when it was added
 export const cfg = () => S.settings.get("settings") ?? {};
 export const dayOf = (k = now): Doc => S.days.get(k) ?? {};
 
@@ -110,12 +110,14 @@ export const span = (m: number) => (m < 60 ? `${m}m` : `${Math.floor(m / 60)}h${
 
 /** Each kind of habit has its own colour and flower, and no two share one until all eight are used. */
 const SLOT: Partial<Record<Kind, number>> = { water: 5, time: 3, sleep: 1, breathe: 2, read: 6, tasks: 0, count: 4, journal: 7 };
-export function hues(l: Item[]): number[] {
-  const used = new Set<number>(), out: number[] = [];
-  l.forEach((h, i) => { const s = SLOT[kindOf(h)]; if (s !== undefined && !used.has(s)) used.add(s), (out[i] = s); });
-  l.forEach((_, i) => { if (out[i] === undefined) { const free = [0, 1, 2, 3, 4, 5, 6, 7].find((n) => !used.has(n)) ?? i % 8; used.add(free); out[i] = free; } });
+export function hues(l: Item[]): number[] { // given out in the order habits were added, so moving one never changes its colour
+  const used = new Set<number>(), out: number[] = [], old = l.map((_, i) => i).sort((a, b) => (l[a].at || 0) - (l[b].at || 0));
+  old.forEach((i) => { const s = SLOT[kindOf(l[i])]; if (s !== undefined && !used.has(s)) used.add(s), (out[i] = s); });
+  old.forEach((i, n) => { if (out[i] === undefined) { const free = [0, 1, 2, 3, 4, 5, 6, 7].find((k) => !used.has(k)) ?? n % 8; used.add(free); out[i] = free; } });
   return out;
 }
+/** Saves the order of your habits. Only the ones that moved are written. */
+export const arrangeHabits = (ids: string[]) => ids.forEach((id, pos) => { const h = S.habits.get(id); if (h && h.pos !== pos) save("habits", id, { pos }); });
 export const area = (h: Doc): string => h.area || (/water|gym|work ?out|walk|run|sleep|yoga|step|food|diet|train/i.test(h.name) ? "Body" : /medit|journal|read|breath|pray|book|learn/i.test(h.name) ? "Mind" : "Life");
 export const setWater = (n: number) => {
   const w = Math.max(0, Math.min(CUPS, n));

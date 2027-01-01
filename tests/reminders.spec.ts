@@ -79,8 +79,7 @@ for (const width of [1360, 390]) test(`the dog walks, stays on screen and above 
     for (let i = 0; i < n; i++) {
       const b = (await dog(page).boundingBox())!;
       xs.add(Math.round(b.x));
-      expect(b.x).toBeGreaterThanOrEqual(0);
-      expect(b.x + b.width).toBeLessThanOrEqual(width);
+      for (const part of [".bub", ".dogart"]) { const q = (await dog(page).locator(part).boundingBox())!; expect(q.x, part).toBeGreaterThanOrEqual(0); expect(q.x + q.width, part).toBeLessThanOrEqual(width); }
       if (width < 800) expect(b.y + b.height).toBeLessThanOrEqual((await page.locator("nav").boundingBox())!.y + 2);
       await page.waitForTimeout(250);
     }
