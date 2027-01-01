@@ -1,6 +1,7 @@
 import { rnd } from "../art";
 import { at, boing, clamp, dot, down, fade, glow, H, lerp, mix, moonAt, oval, TAU, type Ctx, type G, type Item, type Part, type Scene } from "./kit";
 import { fit, spot, starfield, tint, type M } from "./parts";
+import { festivalTales } from "./tales-b";
 import { inFestival } from "./visits";
 import { elephant } from "./savanna";
 
@@ -43,7 +44,7 @@ export function festival(): Scene {
   let shells: Shell[] = [], next = 1.5;
   const open = (c: Ctx) => (c.wide ? Math.max(c.T + 16, 20) : c.low + 8);
   const send = (c: Ctx, x: number, y: number) => { if (shells.length > 15) shells.shift(); const k = Math.floor(Math.random() * FIRE.length); shells.push({ x, y: SHORE - 26, top: clamp(y, open(c) + 24, 168), c: FIRE[k], d: FIRE[(k + 2) % FIRE.length], age: 0, n: 30 + Math.floor(Math.random() * 14), kind: Math.floor(Math.random() * 3), seed: Math.random() * 9 }); };
-  const RISE = 0.75;
+  const RISE = 0.75, tale = festivalTales({ send, roof: (c) => (c.wide ? { x: at(c, 0.55) + 0.048 * c.w, y: 173 } : { x: at(c, 0.66) + 40, y: 197 }), spire: (c) => (c.wide ? { x: at(c, 0.725), y: 106 } : { x: at(c, 0.56), y: 180 }) });
   return {
     pace: 3.2,
     tap(c, x, y) { send(c, x, y < 190 ? y : 70 + Math.random() * 60); if (y > SHORE + 10) c.burst(x, y, ["#ff9a2e", "#ffc23a", "#ff7a5a"], 12, "petal", 50); },
@@ -69,7 +70,7 @@ export function festival(): Scene {
       stars(c, night ? 0.9 : p === "evening" ? 0.35 : 0, 170);
       // marigold strings and bulbs over the steps
       const gap = c.wide ? 74 : 56, Y = 224; for (let x0 = c.L - 20; x0 < c.R + gap; x0 += gap) { g.strokeStyle = m("#7a4a3a"); g.lineWidth = 1.4; g.beginPath(); g.moveTo(x0, Y - 4); g.lineTo(x0, 246); g.stroke(); for (let j = 0; j <= 10; j++) { const f = j / 10, x = x0 + gap * f, y = Y + 40 * f * (1 - f) + Math.sin(t * 1.2 + x * 0.03) * 0.7; if (j % 2) { const k = (0.55 + 0.45 * Math.sin(t * 2.2 + j * 1.9 + x0)) * lit, col = FIRE[(j + Math.round(x0 / gap) * 3 + 70) % 7]; if (k > 0.1) glow(g, x, y + 2, 9, col, k); g.fillStyle = mix(m("#c9a58c"), col, lit); dot(g, x, y + 2, 1.5); } else { g.fillStyle = m(j % 4 ? "#ff9a2e" : "#ffc23a"); dot(g, x, y, 2.3); } } }
-      life.steps(c, m, send);
+      life.steps(c, m, send); tale.tell(c, "steps", night ? (x) => mix(x, "#2a2266", 0.2) : m);
       // fireworks, seen twice: in the sky and on the river
       if (!c.still && (night || p === "evening")) { next -= dt; if (next < 0) { send(c, at(c, (c.wide ? 0.42 : 0.12) + Math.random() * (c.wide ? 0.54 : 0.76)), open(c) + 30 + Math.random() * 70); next = 2.4 + Math.random() * 3.4; } }
       const sky = 1;

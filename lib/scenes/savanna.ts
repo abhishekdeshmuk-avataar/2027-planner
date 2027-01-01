@@ -1,7 +1,8 @@
 import { rnd } from "../art";
 import { at, boing, clamp, cloud, dot, down, fade, glow, H, mix, moonAt, oval, rays, TAU, turf, type Ctx, type G, type Item, type Part, type Scene } from "./kit";
 import { darkness, fit, flock, land, specks, spot, starfield, tint, type M } from "./parts";
-import { inSavanna } from "./visits";
+import { savannaTales, type Plain } from "./tales-b";
+import { gapAt, inSavanna } from "./visits";
 
 const SKY: Record<Part, string[]> = { morning: ["#a6b8e6", "#f0c4cf", "#ffcfa3", "#ffe9b8"], day: ["#4ea3e2", "#8cc8f0", "#cde7ee", "#fbeec6"], evening: ["#4b2a63", "#b0434f", "#f4763c", "#ffc25a"], night: ["#0a1030", "#182250", "#3a3b70", "#7a5a78"] };
 const GRASS: Record<Part, [string, string]> = { morning: ["#f0cb83", "#b98a58"], day: ["#ecca72", "#b08a3c"], evening: ["#e0893f", "#6d3340"], night: ["#5f5f8a", "#262b56"] };
@@ -45,7 +46,7 @@ function acacia(g: G, i: number, h: Item | null, a: number, t: number, m: M) {
 }
 
 export function savanna(): Scene {
-  const life = inSavanna(near);
+  const life = inSavanna(near), plain: Plain = { gap: (r) => r, pool: { x: 0, y: 0, w: 1 }, elephant }, tale = savannaTales(plain);
   const s = rnd(61), stars = starfield(s, 140), flies = specks(s, 20, 265), birds = flock();
   const blades = turf(17, [{ y: (x) => near(x) + 4, gap: 7, h: [8, 17], n: 4 }, { y: () => 383, gap: 8, h: [15, 30], n: 4 }]);
   let walked = 300, gait = 0, call = [0, 0, 0], drops: { x: number; y: number; vx: number; vy: number; age: number }[] = [], who = -1, wait = 0;
@@ -87,6 +88,7 @@ export function savanna(): Scene {
       const o = pool(c); g.strokeStyle = fade("#ffffff", 0.45); g.lineWidth = 0.9; for (let i = 0; i < 8; i++) { const x = o.x - o.w * 0.7 + ((i * 41 + t * 4) % (o.w * 1.4)), y = o.y - 3 + (i % 4) * 2.6, w = (6 + 3 * Math.sin(t + i)) * (1 - Math.abs(x - o.x) / o.w); g.beginPath(); g.moveTo(x - w, y); g.lineTo(x + w, y); g.stroke(); }
       giraffe(g, at(c, c.wide ? 0.895 : 0.9), 297, c.wide ? 0.94 : 0.6, -1, t, m); giraffe(g, at(c, c.wide ? 0.955 : 0.62), 303, c.wide ? 0.72 : 0.44, c.wide ? -1 : 1, t + 5, m);
       for (let i = 0; i < (c.wide ? 6 : 4); i++) { const x = o.x - o.w * 0.7 + i * o.w * 0.24, y = o.y + 2 + (i % 2) * 4, e = i % 3 === 1 ? -1 : 1, dip = Math.max(0, Math.sin(t * 0.5 + i * 2.1)) ** 4; g.save(); g.translate(x, y); g.scale(e * 0.78, 0.78); g.strokeStyle = m("#e0708a"); g.lineWidth = 0.9; g.beginPath(); g.moveTo(-1, -9); g.lineTo(-1, 0); g.moveTo(1, -9); g.lineTo(2, -5); g.lineTo(0.5, -2); g.stroke(); g.fillStyle = m("#ff9db0"); oval(g, -0.5, -11.5, 5.4, 3.3, -0.2); g.fillStyle = m("#f0718c"); oval(g, -2.6, -11.4, 3.6, 2, -0.25); const hx = 7 + dip * 2, hy = -21 + dip * 19; g.strokeStyle = m("#ff9db0"); g.lineWidth = 1.7; g.beginPath(); g.moveTo(3.6, -12.500); g.bezierCurveTo(10, -14, 1 + dip * 8, -20 + dip * 8, hx - 1, hy); g.stroke(); g.fillStyle = m("#ff9db0"); dot(g, hx, hy, 1.6); g.strokeStyle = m("#3c2b38"); g.lineWidth = 1.2; g.beginPath(); g.moveTo(hx + 1.3, hy + 0.3); g.lineTo(hx + 3, hy + 1.9); g.stroke(); g.restore(); }
+      plain.pool = o; plain.gap = (r) => gapAt(c, r); tale.tell(c, "pond", m);
       // the elephants
       if (!c.still) { wait = Math.max(0, wait - dt); const go = wait > 0 ? 0 : 1; walked += dt * 9 * go * (c.wide ? 1 : 0.7); gait += dt * 1.9 * go; call = call.map((v, i) => v + ((who === i && wait > 0.5 ? 1 : 0) - v) * (1 - Math.exp(-dt * 5))); }
       else walked = c.w * 0.6;
@@ -96,7 +98,7 @@ export function savanna(): Scene {
       // your habits
       blades(c, 0, mix(A, B, 0.45), 0.8); const n = c.items.length, z = fit(c, n, 96, 1.06);
       c.spots = c.items.map((h, i) => { const x = spot(c, i, n), y = [352, 343, 361][i % 3], q = z * (1 + (i % 4) * 0.05); g.fillStyle = fade(m("#4a2c3a"), 0.28); oval(g, x + 4, y + 1, 42 * q, 5 * q); if (h.a > 0.04) glow(g, x, y - 64 * q, 66 * q, h.l, h.a * (p === "night" ? 0.5 : 0.3)); g.save(); g.translate(x, y); g.scale(q, q); const b = boing(c, i); g.scale(b, b); acacia(g, i, h, h.a, c.still ? 0 : t, (v) => (p === "night" ? mix(v, "#141b46", 0.4 * (1 - h.a * 0.6)) : m(v))); g.restore(); return { x, y: y - 50 * q, r: Math.max(20, 40 * q) }; });
-      life.front(c); birds.draw(c, mix(ink, "#fff3da", p === "night" ? 0.7 : 0)); flies(c, "#ffe48a", p === "night" ? 0.9 : 0); blades(c, 1, mix(B, sky[0], 0.12), 1);
+      tale.tell(c, "front", m); life.front(c); birds.draw(c, mix(ink, "#fff3da", p === "night" ? 0.7 : 0)); flies(c, "#ffe48a", p === "night" ? 0.9 : 0); blades(c, 1, mix(B, sky[0], 0.12), 1);
     },
   };
 }

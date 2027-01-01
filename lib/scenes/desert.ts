@@ -1,6 +1,7 @@
 import { rnd } from "../art";
 import { at, boing, clamp, cloud, dot, down, fade, glow, H, mix, moonAt, oval, rays, TAU, type Ctx, type G, type Item, type Part, type Scene } from "./kit";
-import { inDesert } from "./visits";
+import { desertTales, type Sands } from "./tales-b";
+import { gapAt, inDesert } from "./visits";
 
 const SKY: Record<Part, string[]> = { morning: ["#a9bfe8", "#e9cbdc", "#ffd6bd", "#ffeccb"], day: ["#4fa9ea", "#8fcaf3", "#cfe9f3", "#fdeccb"], evening: ["#43306f", "#a44d80", "#f07c62", "#ffc575"], night: ["#090f33", "#18225c", "#34407f", "#6d5f97"] };
 const LIGHT: Record<Part, string> = { morning: "#fbd3a1", day: "#f9d291", evening: "#f6a062", night: "#7c7ab2" };
@@ -40,11 +41,11 @@ function palm(g: G, x: number, y: number, s: number, lean: number, t: number, m:
 
 const CLOTH = [["#d8485a", "#ffd166"], ["#2f8fa8", "#ffe2b0"], ["#7b4fb5", "#ffc2d6"]];
 /** A camel one step after another, feet on 0,0, looking to the right. `nod` lifts its head. */
-function camel(g: G, x: number, y: number, s: number, gait: number, going: number, nod: number, cloth: string[], m: (c: string) => string) {
+function camel(g: G, x: number, y: number, s: number, gait: number, going: number, nod: number, cloth: string[], m: (c: string) => string, low = 0) {
   const fur = m("#c98f52"), lit = m("#e0ad70"), deep = m("#a06c3a"); g.save(); g.translate(x, y); g.scale(s, s); g.lineCap = g.lineJoin = "round";
-  const bob = Math.sin(gait * 2) * 0.7 * going;
+  const bob = Math.sin(gait * 2) * 0.7 * going + low * 20; // `low` 1 has folded its legs and sits
   const leg = (hx: number, ph: number, c: string) => {
-    const th = Math.sin(ph) * 0.34 * going, lift = Math.max(0, Math.cos(ph)) * 0.75 * going, kx = hx + Math.sin(th) * 15, ky = -30 + bob + Math.cos(th) * 15, fx = kx + Math.sin(th - lift) * 14.5, fy = Math.min(-1, ky + Math.cos(th - lift) * 14.5);
+    const th = Math.sin(ph) * 0.34 * going, lift = Math.max(0, Math.cos(ph)) * 0.75 * going, kx0 = hx + Math.sin(th) * 15, ky0 = -30 + bob + Math.cos(th) * 15, kx = kx0 + (hx + 9 - kx0) * low, ky = ky0 + (-3 - ky0) * low, fx = kx + Math.sin(th - lift) * 14.5 * (1 - low) - 13 * low, fy = Math.min(-1, ky + Math.cos(th - lift) * 14.5 * (1 - low) + low);
     g.strokeStyle = c; g.lineWidth = 5.4; g.beginPath(); g.moveTo(hx, -32 + bob); g.lineTo(kx, ky); g.stroke(); g.lineWidth = 3; g.beginPath(); g.moveTo(kx, ky); g.lineTo(fx, fy); g.stroke(); g.fillStyle = c; dot(g, kx, ky, 2.4); oval(g, fx + 1, fy - 0.4, 3, 1.6);
   };
   leg(-13, gait + 0.4, deep); leg(13, gait, deep);
@@ -54,7 +55,7 @@ function camel(g: G, x: number, y: number, s: number, gait: number, going: numbe
   const v = g.createLinearGradient(0, -60, 0, -24); v.addColorStop(0, lit); v.addColorStop(0.55, fur); v.addColorStop(1, deep); g.fillStyle = v;
   g.beginPath(); g.moveTo(11, -45); g.bezierCurveTo(20, -42, 25, -38, 27, -45); g.bezierCurveTo(28, -50, hx - 7, hy, hx - 3, hy - 2); g.lineTo(hx + 1, hy + 4); g.bezierCurveTo(hx - 2, hy + 8, 35, -38, 30, -31); g.bezierCurveTo(26, -26, 19, -25, 12, -27); g.fill();
   g.beginPath(); g.moveTo(-21, -35); g.bezierCurveTo(-21, -43, -15, -46, -10, -49); g.bezierCurveTo(-6, -59, 3, -59, 6, -49); g.bezierCurveTo(12, -46, 19, -45, 20, -37); g.bezierCurveTo(20, -28, 12, -25, 4, -25); g.bezierCurveTo(-5, -23, -10, -24, -15, -27); g.bezierCurveTo(-20, -29, -21, -32, -21, -35); g.fill();
-  leg(-15, gait + Math.PI + 0.4, fur); leg(11, gait + Math.PI, fur);
+  g.translate(0, -20 * low); leg(-15, gait + Math.PI + 0.4, fur); leg(11, gait + Math.PI, fur); g.translate(0, 20 * low);
   g.fillStyle = m(cloth[0]); g.beginPath(); g.moveTo(-9.500, -50); g.bezierCurveTo(-6, -60.5, 3, -60.5, 6, -50); g.lineTo(9, -35); g.quadraticCurveTo(-1, -32, -12, -35); g.fill(); g.strokeStyle = m(cloth[1]); g.lineWidth = 1.5; g.beginPath(); g.moveTo(-11.4, -38); g.quadraticCurveTo(-1, -35, 8.400, -38); g.stroke(); g.lineWidth = 1; g.beginPath(); g.moveTo(-10, -47); g.quadraticCurveTo(-1, -44.500, 6.700, -47); g.stroke();
   g.fillStyle = m(cloth[1]); for (let i = 0; i < 6; i++) dot(g, -11 + i * 3.9, -33.6 + Math.sin((i / 5) * Math.PI) * 1.5, 1); oval(g, -1.5, -42, 2, 2.4);
   g.fillStyle = lit; g.beginPath(); g.ellipse(hx + 1, hy + 0.5, 5, 4, 0.1, 0, TAU); g.fill(); g.beginPath(); g.ellipse(hx + 6, hy + 2.4, 4.8, 2.9, 0.2, 0, TAU); g.fill();
@@ -102,7 +103,7 @@ function weed(g: G, x: number, y: number, r: number, turn: number, color: string
 }
 
 export function desert(): Scene {
-  const life = inDesert(front);
+  const life = inDesert(front), sands: Sands = { front, gap: (r) => r, size: 1, camel, guide, weed }, tale = desertTales(sands);
   const s = rnd(41), stars = Array.from({ length: 150 }, () => [s(), s() ** 1.3, 0.35 + s() * 1.1, s() * TAU]), dust = Array.from({ length: 30 }, () => ({ u: s(), y: 262 + s() * 110, l: 10 + s() * 30, v: 0.05 + s() * 0.07, p: s() * TAU }));
   let walked = 430, going = 1, rest = 0, gait = 0, nod = [0, 0, 0], who = -1, weeds: { x: number; y: number; h: number; vy: number; vx: number; r: number; turn: number }[] = [], next = 9, star: { x: number; y: number; age: number } | null = null, skyNext = 7;
   const size = (c: Ctx) => (c.wide ? 1.02 : 0.74), gap = (c: Ctx) => 92 * size(c);
@@ -181,7 +182,7 @@ export function desert(): Scene {
         g.save(); g.translate(x, y); g.scale(q, q); const b = boing(c, i); g.scale(2 - b, b); cactus(g, i, h, c.still ? 0 : t, (v) => (night ? mix(v, NIGHT, 0.34 * (1 - h.a * 0.7)) : p === "evening" ? mix(v, DUSK, 0.16) : v)); g.restore();
         return { x, y: y - hi * 0.55, r: Math.max(20, hi * 0.66) };
       });
-      life.front(c);
+      sands.size = k; sands.gap = (r) => gapAt(c, r); tale.tell(c, "front", m); life.front(c);
       // tumbleweed
       if (!c.still) { next -= dt; if (next < 0 && weeds.length < 2) { weeds.push({ x: c.L - 20, y: 366, h: 0, vy: 50, vx: 62, r: 9, turn: 0 }); next = 16 + Math.random() * 18; } }
       for (const w of weeds) { w.x += w.vx * dt; w.h += w.vy * dt; w.vy -= 210 * dt; if (w.h < 0) { w.h = 0; w.vy = 32 + Math.random() * 46; } w.turn += (w.vx / w.r) * dt * 0.8; g.fillStyle = fade(D, 0.36 * (1 - Math.min(0.7, w.h / 40))); oval(g, w.x + 3, w.y + 1, w.r * 0.95, 2.300); weed(g, w.x, w.y - w.r - w.h, w.r, w.turn, m("#8a6238")); }

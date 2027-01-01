@@ -2,6 +2,7 @@ import { rnd } from "../art";
 import { at, clamp, dot, down, fade, glow, H, lerp, mix, oval, TAU, wind, type Ctx, type G, type Scene } from "./kit";
 import { wet as weather } from "../weather";
 import { onShore, starfish } from "./shore";
+import { shoreTales } from "./tales-a";
 
 const SKY = { morning: ["#1b2a5c", "#40508f", "#8a76a8", "#e2a59a"], day: ["#0d1a45", "#1c3470", "#2f5890", "#5f8fae"], evening: ["#1c1748", "#3e2d72", "#7d4a86", "#d0776f"], night: ["#070d28", "#101d4c", "#1c3568", "#2b5a78"] };
 const SEA = { morning: ["#a88aa8", "#5a6299", "#39457c"], day: ["#4f83a8", "#2c5a8c", "#1c3f70"], evening: ["#a5637f", "#533f7c", "#2f2c60"], night: ["#2a5a7c", "#173a66", "#0f2850"] };
@@ -54,7 +55,7 @@ type Shot = { x: number; y: number; vx: number; vy: number; age: number; life: n
 
 export function sky(): Scene {
   const r = rnd(41), stars = Array.from({ length: 90 }, () => ({ u: r(), v: r() ** 1.3, r: 0.5 + r() * 1.1, p: r() * TAU, s: 0.6 + r() * 2 })), mist = [0, 1, 2, 3, 4].map((i) => ({ u: r(), y: 262 + i * 5, w: 130 + r() * 150 }));
-  const shore = onShore(beach);
+  const shore = onShore(beach), tale = shoreTales(beach);
   let ribbon: HTMLCanvasElement | null = null, next = 62, meteor: Shot = { x: 0, y: 0, vx: 0, vy: 0, age: 9, life: 1.1, tail: 0.3 }, shots: Shot[] = [];
   let leaps: Leap[] = [], spray: { x: number; y: number; vx: number; vy: number; age: number; r: number; sea: number }[] = [], rings: { x: number; y: number; age: number; k: number }[] = [], whaleAt = 64 + Math.random() * 8, sealAt = 62 + Math.random() * 6, rainAt = 85 + Math.random() * 60, rainTo = 0, wet = 0;
   const drops = Array.from({ length: 130 }, () => [r(), r(), 0.7 + r() * 0.6]);
@@ -188,7 +189,7 @@ export function sky(): Scene {
       g.strokeStyle = "#5a3a2e"; g.lineWidth = 2.6; g.beginPath(); g.moveTo(fx - 7, y + 3); g.lineTo(fx + 7, y); g.moveTo(fx + 7, y + 3); g.lineTo(fx - 7, y); g.stroke();
       for (const [w, h, col, o] of [[6, 17, "#ff7a35", 0], [4, 12, "#ffb347", 1], [2.2, 7, "#fff0b0", 2]] as [number, number, string, number][]) { const b = Math.sin(t * 9 + o * 2) * 1.6; g.fillStyle = col; g.beginPath(); g.moveTo(fx - w, y); g.quadraticCurveTo(fx - w * 0.9, y - h * 0.5, fx + b, y - h * f * 1.1); g.quadraticCurveTo(fx + w * 0.9, y - h * 0.5, fx + w, y); g.fill(); }
       for (let i = 0; i < 6; i++) { const a = (t * 0.45 + i / 6) % 1; g.fillStyle = `rgba(255,190,110,${1 - a})`; dot(g, fx + Math.sin(t * 2 + i * 3) * 6 * a, y - 14 - a * 46, 0.9); }
-      shore(c);
+      shore(c, tale.now(0) ? "hermit" : tale.now(1) ? "crab" : ""); const dusk = c.part === "night" ? 0.3 : c.part === "evening" ? 0.22 : 0.14; tale.tell(c, "front", (v) => mix(v, "#27346b", dusk));
       shower(c);
     },
   };

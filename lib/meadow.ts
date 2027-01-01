@@ -1,5 +1,6 @@
 import { rnd } from "./art";
-import { covered, nameTag, type Ctx, type Part } from "./scenes/kit";
+import { covered, mix as blend, nameTag, type Ctx, type Part } from "./scenes/kit";
+import { meadowTales } from "./scenes/tales-a";
 import { inMeadow } from "./scenes/visits";
 import { calm } from "./ui";
 
@@ -41,7 +42,7 @@ export function startMeadow(canvas: HTMLCanvasElement, hero: HTMLElement) {
   let k = 1, ox = 0, oy = 0, left = 0, right = W, raf = 0, last = 0, t = 40, seen = true, tint: string[] = [], frame = 0, low = 165;
   const mouse = { x: -999, y: -999, push: 0 };
   // ---- visitors and weather: the deer and the rainbow are painted behind the flowers, on a canvas of their own
-  const far = hero.querySelector<HTMLCanvasElement>("canvas.behind"), life = inMeadow(hill); let used = false;
+  const far = hero.querySelector<HTMLCanvasElement>("canvas.behind"), life = inMeadow(hill), tale = meadowTales(hill); let used = false;
   const seenBy = (on: CanvasRenderingContext2D, dt: number): Ctx => ({ g: on, t, dt, still, part: (part() ?? "day") as Part, items: [], L: left, R: right, T: Math.max(0, -oy / k), w: right - left, low: low - 16, wide: right - left > 600, mouse, spots: [], pop: [], hover: -1, burst() {} });
   const behind = (dt: number) => {
     const q = far?.getContext("2d"); if (!q) return;
@@ -234,7 +235,7 @@ export function startMeadow(canvas: HTMLCanvasElement, hero: HTMLElement) {
     birds();
     air();
     if (!still) behind(dt);
-    layers.forEach((l, i) => { if (i === 2 && !still) life.among(seenBy(g, dt)); grass(l, tint[i]); });
+    layers.forEach((l, i) => { if (i === 2 && !still) { const c = seenBy(g, dt); life.among(c); tale.tell(c, "among", (v) => (c.part === "night" ? blend(v, "#1f2a5a", 0.5) : c.part === "evening" ? blend(v, "#7a3f6a", 0.22) : v)); } grass(l, tint[i]); });
     if (!still) { seedlings(dt); butterflies(dt); life.front(seenBy(g, dt)); }
     label(dt);
   };

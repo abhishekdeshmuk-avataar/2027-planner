@@ -4,11 +4,11 @@ import type { M } from "./parts";
 /** The visitors. Each one looks to the right with its feet, or its middle when it swims or flies, on 0,0.
     `gait` turns the legs and `go` is how much it walks: 0 stands still, 1 is a full step. */
 const made = new Map<string, Path2D>();
-const shape = (g: G, d: string) => { let p = made.get(d); if (!p) made.set(d, (p = new Path2D(d))); g.fill(p); return p; };
-const line = (g: G, d: string, color: string, w: number) => { let p = made.get(d); if (!p) made.set(d, (p = new Path2D(d))); g.strokeStyle = color; g.lineWidth = w; g.lineCap = g.lineJoin = "round"; g.stroke(p); };
-const shut = (t: number) => (Math.sin(t * 0.9) > 0.985 ? 0.15 : 1); // a blink
+export const shape = (g: G, d: string) => { let p = made.get(d); if (!p) made.set(d, (p = new Path2D(d))); g.fill(p); return p; };
+export const line = (g: G, d: string, color: string, w: number) => { let p = made.get(d); if (!p) made.set(d, (p = new Path2D(d))); g.strokeStyle = color; g.lineWidth = w; g.lineCap = g.lineJoin = "round"; g.stroke(p); };
+export const shut = (t: number) => (Math.sin(t * 0.9) > 0.985 ? 0.15 : 1); // a blink
 /** One leg: thigh, knee and foot. */
-function leg(g: G, x: number, y: number, a: number, go: number, w: number, color: string, foot: string, paw = 0) {
+export function leg(g: G, x: number, y: number, a: number, go: number, w: number, color: string, foot: string, paw = 0) {
   const L = -y, s = Math.sin(a) * go, up = Math.max(0, Math.cos(a)) * go, kx = x + s * L * 0.2 + up * L * 0.07, ky = y + L * 0.52 - up * L * 0.05, fx = x + s * L * 0.42 - up * L * 0.05, fy = -w * 0.3 - up * L * 0.15;
   g.strokeStyle = color; g.lineCap = g.lineJoin = "round"; g.lineWidth = w; g.beginPath(); g.moveTo(x, y); g.lineTo(kx, ky); g.stroke(); g.lineWidth = w * 0.68; g.beginPath(); g.moveTo(kx, ky); g.lineTo(fx, fy); g.stroke(); g.fillStyle = foot; oval(g, fx + w * (0.14 + paw * 0.2), fy, w * (0.4 + paw * 0.25), w * 0.34);
 }

@@ -1,6 +1,7 @@
 import { rnd } from "../art";
 import { at, boing, clamp, dot, down, fade, glow, H, lerp, mix, moonAt, oval, TAU, turf, type Ctx, type G, type Item, type Part, type Scene } from "./kit";
 import { darkness, fit, flock, land, puff, specks, spot, starfield, tint, type M } from "./parts";
+import { treeTales } from "./tales-b";
 import { inTrees } from "./visits";
 
 const MIST: Record<Part, string[]> = { morning: ["#b9cfe6", "#e7d6dc", "#ffe4c6", "#e9efc9"], day: ["#8fcbe6", "#bfe3e6", "#e0f1d8", "#d3eab4"], evening: ["#4b3b72", "#a45f86", "#f09a72", "#f7cf8c"], night: ["#0a1533", "#14294f", "#235064", "#3a7170"] };
@@ -40,7 +41,7 @@ function deer(g: G, x: number, y: number, s: number, dir: number, dip: number, t
 export function trees(): Scene {
   const life = inTrees(ground);
   const s = rnd(77), stars = starfield(s, 110), flies = specks(s, 42, 190), dust = specks(s, 30, 120), birds = flock(), ferns = turf(31, [{ y: (x) => ground(x) + 30, gap: 11, h: [9, 20], n: 4, tips: ["#fff2b0", "#ffd0dc", "#ffffff"], bloom: 0.12 }]);
-  let nooks: Nook[] = [], run: { from: number; to: number; f: number } | null = null, rest = 12;
+  let nooks: Nook[] = [], run: { from: number; to: number; f: number } | null = null, rest = 12; const tale = treeTales(() => nooks);
   const rope = (i: number): [number, number, number, number, number] => { const a = nooks[i], b = nooks[i + 1], x0 = a.x + 31 * a.q, x1 = b.x - 31 * b.q; return [x0, a.deck, x1, b.deck, Math.min(15, Math.max(2, (x1 - x0) * 0.16))]; };
   const along = (i: number, f: number) => { const [x0, y0, x1, y1, sag] = rope(i); return [lerp(x0, x1, f), lerp(y0, y1, f) + 4 * sag * f * (1 - f)]; };
   return {
@@ -79,8 +80,9 @@ export function trees(): Scene {
       }
       c.spots = c.items.map((h, i) => { const { x, y, q, deck } = nooks[i]; g.fillStyle = "rgba(20,40,40,.22)"; oval(g, x + 3, y + 2, 26 * q, 4 * q); if (h.a > 0.04) glow(g, x, deck - 24 * q, 70 * q, h.l, h.a * (night ? 0.42 : 0.26)); g.save(); g.translate(x, y); g.scale(q, q); const b = boing(c, i); g.scale(b, b); home(g, i, h, c.still ? 0 : t, night ? (v) => mix(v, "#0d2340", 0.42 * (1 - h.a * 0.5)) : m, night); g.restore(); return { x, y: deck - 18 * q, r: Math.max(20, 38 * q) }; });
       life.mid(c, (r) => (n < 2 ? [at(c, 0.72), 318] : along(Math.min(n - 2, Math.floor(r * (n - 1))), 0.5)));
+      tale.tell(c, "mid", night ? (v) => mix(v, "#0d2340", 0.28) : m);
       // a squirrel that lives here
-      if (!c.still && n > 1) { rest -= dt; if (!run && rest < 0) { const l = Math.random() < 0.5; run = { from: l ? 0 : n - 1, to: l ? n - 1 : 0, f: 0 }; rest = 20 + Math.random() * 20; } }
+      if (!c.still && n > 1) { rest -= dt; if (!run && rest < 0 && !tale.now(0)) { const l = Math.random() < 0.5; run = { from: l ? 0 : n - 1, to: l ? n - 1 : 0, f: 0 }; rest = 20 + Math.random() * 20; } }
       if (run && n > 1) {
         const way = Math.sign(run.to - run.from) || 1, i = run.from; if (i === run.to || i >= n || i < 0) run = null;
         else { const a = nooks[i], b = nooks[i + way]; if (!b) run = null; else { run.f += (dt * 74) / Math.max(30, Math.abs(b.x - a.x)); const X = lerp(a.x, b.x, run.f), j = Math.min(i, i + way), [x0, , x1] = rope(j), f = clamp((X - x0) / Math.max(1, x1 - x0)), Y = X < x0 ? nooks[j].deck : X > x1 ? nooks[j + 1].deck : along(j, f)[1], hop = Math.abs(Math.sin(run.f * 16)) * 3; g.save(); g.translate(X, Y - hop); g.scale(way * 0.95, 0.95); g.rotate(Math.sin(run.f * 32) * 0.12); g.fillStyle = m("#b8592b"); g.beginPath(); g.moveTo(-5, -2); g.bezierCurveTo(-13, -3, -16, -12, -10, -15); g.bezierCurveTo(-6, -16, -6, -11, -8, -10); g.bezierCurveTo(-9, -7, -5, -6, -3, -4); g.fill(); g.fillStyle = m("#d0703a"); oval(g, 0, -4, 6, 3.6, -0.15); dot(g, 6.5, -7, 3); oval(g, 5.6, -10, 1, 1.8); g.fillStyle = "#fff0dc"; oval(g, 1.5, -2.500, 3.800, 1.5); g.fillStyle = "#2b2030"; dot(g, 7.5, -7.600, 0.6); g.restore(); if (run.f >= 1) { run.f = 0; run.from += way; if (run.from === run.to) run = null; } } }

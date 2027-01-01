@@ -54,12 +54,13 @@ for (const [name, make] of Object.entries(ALL)) for (const part of ["day", "nigh
 });
 
 test("meadow: the deer walks behind the flowers, and calm mode keeps it away", async ({ page }) => {
+  test.setTimeout(120_000); // it waits its turn when a story is on
   await page.addInitScript(() => { Math.random = () => 0.02; }); // the shortest waits
   await page.request.post("/api/auth/signup", { data: { name: "Test", email: `v${Date.now()}@example.test`, password: crypto.randomUUID() } });
   await page.goto("/today");
   const inked = () => page.locator(".hero canvas.behind").evaluate((c) => { const k = c as HTMLCanvasElement, d = k.getContext("2d")!.getImageData(0, 0, k.width, k.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 200) n++; return n; });
   expect(await inked()).toBe(0);
-  await expect.poll(inked, { timeout: 40_000, intervals: [500] }).toBeGreaterThan(150);
+  await expect.poll(inked, { timeout: 80_000, intervals: [500] }).toBeGreaterThan(150);
   await page.emulateMedia({ reducedMotion: "reduce" }); await page.reload(); await page.waitForTimeout(1500);
   expect(await inked()).toBe(0);
 });

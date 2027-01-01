@@ -1,6 +1,7 @@
 import { rnd } from "../art";
 import { at, boing, clamp, cloud, dot, down, fade, glow, H, lerp, mix, moonAt, orb, oval, peak, pine, rays, ridge, shade, TAU, turf, wind, type Ctx, type G, type Item, type Part, type Scene } from "./kit";
-import { inPeaks } from "./visits";
+import { peakTales } from "./tales-a";
+import { gapAt, inPeaks } from "./visits";
 
 const SKY: Record<Part, string[]> = { morning: ["#a5b8e6", "#dfc3dd", "#ffc6b6", "#ffe5b9"], day: ["#66b2f0", "#a3d5f8", "#dcf0fb", "#fbf6e2"], evening: ["#54479c", "#b062a8", "#ff8c8a", "#ffcb8c"], night: ["#0e1a4a", "#233b80", "#40639f", "#7f97c2"] };
 const ROCK: Record<Part, string[]> = { morning: ["#e2c8d0", "#8b96d3", "#fffaf6", "#c3cbee"], day: ["#d3d2e2", "#7f98d2", "#ffffff", "#c2d6f4"], evening: ["#d597b0", "#7c5cab", "#fff0ea", "#d3a7d6"], night: ["#566ca6", "#304684", "#dfe9ff", "#8ea5d8"] };
@@ -40,7 +41,7 @@ function tree(g: G, h: Item, S: number, lean: number, tint: (x: string) => strin
 }
 
 export function peaks(): Scene {
-  const life = inPeaks();
+  const life = inPeaks(), spotFor = { top: { x: 0, y: 0, w: 1, h: 1 }, gap: (r: number) => r }, tale = peakTales(spotFor);
   const R = Math.random, s = rnd(51), clouds = [0, 1, 2, 3].map((i) => ({ u: i / 4 + s() * 0.1, y: 60 + ((i * 53) % 120), s: 0.5 + s() * 0.45 })), motes = Array.from({ length: 34 }, () => ({ u: s(), y: 190 + s() * 180, p: s() * TAU, r: 0.8 + s() * 1.4 })), stars = Array.from({ length: 80 }, () => ({ u: s(), v: s(), r: 0.5 + s() * 1.1, p: s() * TAU }));
   const grass = turf(44, [
     { y: (x) => lawn(x) + 4, gap: 5, h: [4, 10], n: 2, thick: () => 0.7 },
@@ -109,7 +110,7 @@ export function peaks(): Scene {
         g.fillStyle = "#fbd7bd"; dot(g, 0.5, -30, 7.6); g.strokeStyle = "#33264a"; g.lineWidth = 1.2; for (const o of [-1.6, 4]) { g.beginPath(); g.arc(o, -30, 1.5, Math.PI, 0); g.stroke(); } g.fillStyle = "#e4574f"; g.beginPath(); g.arc(1.4, -27.6, 2.2, 0, Math.PI); g.fill(); g.fillStyle = "#f9a398"; dot(g, -3.6, -27.4, 1.3); dot(g, 5.8, -27.4, 1.3);
         g.fillStyle = N; g.beginPath(); g.moveTo(-7.4, -32); g.quadraticCurveTo(-7, -41, 0.5, -41); g.quadraticCurveTo(8, -41, 8.4, -32); g.fill(); g.fillStyle = "#ffffff"; g.beginPath(); g.roundRect(-8, -34.500, 17, 3.800, 1.900); g.fill(); dot(g, 0, -42, 2.600); g.restore();
       }
-      life.back(c, M, T); life.mid(c);
+      life.back(c, M, T); spotFor.top = M; spotFor.gap = (r) => gapAt(c, r); tale.tell(c, "back", T); life.mid(c);
       grass(c, 0, L[1]);
       { // the cabin
         const b = cabin(c), on = lit ? (dusk ? 1 : 0.55) : 0; for (let j = 0; j < 9; j++) { const a = (t * 0.13 + j / 9) % 1; g.fillStyle = `rgba(255,255,255,${0.7 * Math.min(1, a * 6) * (1 - a)})`; dot(g, b.x + 17 * b.k + wind(b.x, t) * 34 * a + a * 14 + Math.sin(t + j * 2) * 3 * a, b.y - 57 * b.k - a * 54, (2.4 + a * 8.500) * (1 + puff * 1.3)); }
@@ -137,7 +138,7 @@ export function peaks(): Scene {
       });
       blooms = blooms.filter((b) => (b.age += dt) < 14).slice(-90);
       for (const b of blooms) if (b.age > 0) { const q = back(clamp(b.age / 0.6)) * clamp((14 - b.age) / 1.2) * b.s, sway = wind(b.x, t) * 5; g.strokeStyle = T("#3f8a58"); g.lineWidth = 1.6; g.beginPath(); g.moveTo(b.x, b.y); g.quadraticCurveTo(b.x, b.y - 8 * q, b.x + sway * q, b.y - 17 * q); g.stroke(); g.fillStyle = T(b.k); for (let j = 0; j < 5; j++) dot(g, b.x + sway * q + Math.cos((j / 5) * TAU + b.x) * 3.4 * q, b.y - 17 * q + Math.sin((j / 5) * TAU + b.x) * 3.4 * q, 2.7 * q); g.fillStyle = b.k === "#ffd34d" ? "#ff9d3c" : "#ffd34d"; dot(g, b.x + sway * q, b.y - 17 * q, 2 * q); }
-      grass(c, 2, L[2], 1, T); grass(c, 3, L[3]);
+      tale.tell(c, "front", T); grass(c, 2, L[2], 1, T); grass(c, 3, L[3]);
       for (const m of motes) { const x = at(c, (m.u + t * 0.006) % 1) + Math.sin(t * 0.6 + m.p) * 14, y = m.y + Math.cos(t * 0.5 + m.p) * 12, a = Math.sin(t * 1.2 + m.p) ** 2; if (dusk) glow(g, x, y, 13, night ? "#eaff8a" : "#ffd98a", a * 0.85); g.fillStyle = `rgba(255,255,240,${a * 0.9})`; dot(g, x, y, m.r); }
     },
   };

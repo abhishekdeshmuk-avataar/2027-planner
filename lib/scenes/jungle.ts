@@ -1,6 +1,7 @@
 import { rnd } from "../art";
 import { at, boing, clamp, dot, down, fade, glow, H, lerp, mix, moonAt, oval, TAU, type Ctx, type G, type Item, type Part, type Scene } from "./kit";
 import { butterfly, darkness, fit, flower, land, puff, specks, spot, starfield, tint, type M } from "./parts";
+import { jungleTales, type Falls } from "./tales-b";
 import { inJungle } from "./visits";
 
 const AIR: Record<Part, string[]> = { morning: ["#6fa39a", "#b9d3bb", "#ffe3bd", "#d6e6bd"], day: ["#4f9a95", "#8fcbb0", "#d6f0cf", "#bfe3b2"], evening: ["#35345f", "#85557a", "#ee9a78", "#d8a98a"], night: ["#071a2e", "#0f3344", "#1f5560", "#2f6e6c"] };
@@ -42,7 +43,7 @@ function bloom(g: G, i: number, h: Item, t: number, m: M) {
 }
 
 export function jungle(): Scene {
-  const life = inJungle(bank);
+  const life = inJungle(bank), around: Falls = { fall: { x: 500, w: 60 }, bank, monkey }, tale = jungleTales(around);
   const s = rnd(19), stars = starfield(s, 70), flies = specks(s, 34, 180), streaks = Array.from({ length: 46 }, () => [s() * 2 - 1, s(), 0.5 + s() * 0.6, s()]), foam = Array.from({ length: 30 }, () => [s() * 2 - 1, s(), 0.7 + s() * 0.7]), vines = Array.from({ length: 11 }, (_, i) => ({ u: 0.03 + (i + s() * 0.6) / 11, len: 24 + s() * 52, p: s() * TAU })), fliers = Array.from({ length: 4 }, (_, i) => ({ u: 0.15 + i * 0.22, p: s() * TAU, c: ["#57c3ff", "#ffd257", "#ff8fb8", "#ffffff"][i] }));
   let swing: { f: number; way: number; y: number } | null = null, rest = 9, birdT = 4;
   return {
@@ -77,9 +78,9 @@ export function jungle(): Scene {
       if (!night) { birdT += dt; const X = birdT * 58, far = c.w + 340, x = c.L - 90 + (X % far), y = (c.wide ? 178 : c.low + 42) + Math.sin(birdT * 0.9) * 16; parrot(g, x, y, 0.86, 1, t, "#e8413c", "#2f7fe0", "#ffcf3e", m); parrot(g, x - 62, y + 20 + Math.sin(t) * 5, 0.74, 1, t + 1, "#2f8ee0", "#f5b52e", "#2fa872", m); }
       // vines, and a monkey now and then
       if (c.wide) for (const v of vines) { const x = at(c, v.u); if (v.u < 0.44) continue; const e = Math.sin(t * 0.6 + v.p) * 5, l = v.len; g.strokeStyle = m("#2d6e48"); g.lineWidth = 1.8; g.beginPath(); g.moveTo(x, c.T - 4); g.quadraticCurveTo(x, c.T + l * 0.6, x + e, c.T + l); g.stroke(); g.fillStyle = m("#57a65a"); for (let j = 1; j < 7; j++) { const f = j / 7; oval(g, x + e * f * f + (j % 2 ? 3.5 : -3.5), c.T + l * f, 4, 2, j % 2 ? 0.5 : -0.5); } }
-      if (!c.still && !swing) { rest -= dt; if (rest < 0) { swing = { f: 0, way: Math.random() < 0.5 ? 1 : -1, y: c.wide ? 226 : Math.max(232, c.low + 44) }; rest = 20 + Math.random() * 18; } }
+      if (!c.still && !swing) { rest -= dt; if (rest < 0 && !tale.now(0)) { swing = { f: 0, way: Math.random() < 0.5 ? 1 : -1, y: c.wide ? 226 : Math.max(232, c.low + 44) }; rest = 20 + Math.random() * 18; } }
       if (swing) { swing.f += dt / (c.wide ? 4.2 : 2.9); const arcs = c.wide ? 3 : 2, span = (c.w + 160) / arcs, d = swing.f * arcs, k = Math.floor(d), f = d - k, a = -Math.cos(f * Math.PI) * 0.82, len = span / 2 / Math.sin(0.82), px = (swing.way > 0 ? c.L - 80 : c.R + 80) + swing.way * span * (k + 0.5), py = swing.y - 34 - len, hx = px + Math.sin(a) * len * swing.way, hy = py + Math.cos(a) * len; g.strokeStyle = m("#3c7a4c"); g.lineWidth = 2.2; g.beginPath(); g.moveTo(px, py); g.lineTo(hx, hy + 10); g.stroke(); monkey(g, hx, hy, -a * 0.75 * swing.way, swing.way, m); if (swing.f >= 1) swing = null; }
-      life.mid(c);
+      around.fall = W; tale.tell(c, "mid", m); life.mid(c);
       // your habits
       const n = c.items.length, z = fit(c, n, 82, 1);
       c.spots = c.items.map((h, i) => { const x = spot(c, i, n, c.wide ? 0.1 : 0.15, c.wide ? 0.9 : 0.85), y = [360, 350, 368][i % 3], q = z * (1 + (i % 4) * 0.04), top = [66, 78, 62][i % 3] * q; if (h.a > 0.04) glow(g, x, y - top, 54 * q, h.l, h.a * (night ? 0.55 : 0.34)); g.save(); g.translate(x, y); g.scale(q, q); const b = boing(c, i); g.scale(b, b); bloom(g, i, h, c.still ? 0 : t, night ? (v) => mix(v, "#08243a", 0.36 * (1 - h.a * 0.7)) : m); g.restore(); return { x, y: y - top * 0.72, r: Math.max(20, 32 * q) }; });
@@ -87,7 +88,7 @@ export function jungle(): Scene {
       const sw = Math.sin(t * 0.5) * 0.03, D = m("#17523f"), E = m("#24704c"), V = fade(m("#7cc47a"), 0.5), k = c.wide ? 1 : 0.4; for (const e of [-1, 1]) { const x = e < 0 ? c.L : c.R; for (let j = 0; j < 4; j++) frond(g, x - e * 4, 352, 88 * k, e < 0 ? -1.15 + j * 0.3 : -Math.PI + 1.15 - j * 0.3, j % 2 ? D : E, Math.sin(t * 0.7 + j) * 2); monstera(g, x - e * 20 * k, H + 4, 1.15 * k, -e * 0.5 + sw, E, V); monstera(g, x - e * 2 * k, H - 26 * k, 1.05 * k, -e * 0.95 - sw, D, V); }
       if (!night) for (const b of fliers) butterfly(g, at(c, b.u) + Math.sin(t * 0.5 + b.p) * 46, 300 + Math.sin(t * 0.8 + b.p * 2) * 26, 1.5, t * 8 + b.p, m(b.c), 0.3 * Math.sin(t + b.p));
       if (dark > 0.4) flies(c, "#d8ff8a", night ? 1 : 0.45); g.fillStyle = down(g, 250, 330, [fade(air[2], 0), fade(air[2], 0.1)]); g.fillRect(c.L, 250, c.w, 80);
-      life.front(c);
+      tale.tell(c, "front", m); life.front(c);
     },
   };
 }

@@ -1,5 +1,6 @@
 import { rnd } from "../art";
 import { at, caustics, clamp, dot, down, fade, glow, H, lamp, mix, oval, TAU, type Ctx, type G, type Item, type Scene } from "./kit";
+import { koiTales, type Pond } from "./tales-a";
 import { inKoi } from "./visits";
 
 const POOL = { morning: ["#a5dcd6", "#79c9c8", "#4bacb4"], day: ["#86dad6", "#55c3c6", "#2d9fac"], evening: ["#5f5a8c", "#4d6a92", "#2c5c78"], night: ["#14305a", "#143d5e", "#0d2b48"] };
@@ -105,6 +106,7 @@ export function koi(): Scene {
   const padAt = (x: number, y: number) => seats.findIndex((q) => q.r > 13 && Math.hypot(q.x - x, (q.y - y) / 0.86) < q.r);
   const perch = (i: number): Seat => { const q = seats[i], lotus = i >= seats.length - blooms; return { x: q.x + (lotus ? q.r * 0.42 : 0), y: q.y + (lotus ? q.r * 0.4 : 0), r: q.r }; }; // beside the flower, not on it
   let blooms = 0;
+  const lure = (x: number, y: number, n: number) => [...fish].sort((a, b) => Math.hypot(a.p[0][0] - x, a.p[0][1] - y) - Math.hypot(b.p[0][0] - x, b.p[0][1] - y)).slice(0, n).forEach((f, i) => { f.tx = x + i * 26; f.ty = y + i * 12; }), pond: Pond = { seats: [], lure, toad }, tale = koiTales(pond);
   const leap = (c: Ctx, from: Seat, to: Seat, on: number, left: number) => { frog = { from, to, on, hop: 0, until: c.t + 3 + r() * 1.5, left, a: Math.atan2(to.y - from.y, to.x - from.x) }; rings.push({ x: from.x, y: from.y, age: 0, k: 0.8 }); };
   const visit = (c: Ctx, i: number) => {
     const to = perch(i); if (frog) { if (frog.on !== i && frog.hop >= 1) leap(c, frog.on < 0 ? frog.to : perch(frog.on), to, i, 1); return; }
@@ -159,11 +161,11 @@ export function koi(): Scene {
       if (c.mouse.push > 0.97 && (!rings.length || Math.hypot(rings[rings.length - 1].x - c.mouse.x, rings[rings.length - 1].y - c.mouse.y) > 32)) rings.push({ x: c.mouse.x, y: c.mouse.y, age: 0, k: 1.1 });
       rings = rings.filter((o) => (o.age += dt) < 2.6).slice(-26);
       for (const o of rings) for (let j = 0; j < 3; j++) { const a = o.age - j * 0.26; if (a > 0) { g.strokeStyle = `rgba(255,255,255,${0.5 * clamp(1 - a / 2.2)})`; g.lineWidth = 1.1; g.beginPath(); g.ellipse(o.x, o.y, a * 21 * o.k, a * 16 * o.k, 0, 0, TAU); g.stroke(); } }
-      life.back(c);
+      life.back(c); pond.seats = seats; tale.tell(c, "back", tint);
       const seen: Seat[] = [];
       const float = (x: number, y: number, k: number, i: number, size: number) => { const X = x + Math.sin(t * 0.35 + i * 2) * 2.5, Y = y + Math.cos(t * 0.42 + i) * 2; g.fillStyle = "rgba(8,50,70,.22)"; oval(g, X + 4, Y + 7, size * k, size * k * 0.86); g.save(); g.translate(X, Y); g.scale(1, 0.86); pad(g, size * k, i * 1.9 + Math.sin(t * 0.2 + i) * 0.09, tint, i); g.restore(); seen.push({ x: X, y: Y, r: size * k }); return [X, Y]; };
-      pads.forEach(([u, y, size], i) => y > c.T + 40 && (c.wide || y > c.low + 20) && float(at(c, u), y, 1, i, size));
-      life.mid(c);
+      const low = tale.now(2); pads.forEach(([u, y, size], i) => { if (!(y > c.T + 40 && (c.wide || y > c.low + 20))) return; const s = low && size === 33 ? low.mem.sink ?? 0 : 0; g.globalAlpha = 1 - s * 0.68; float(at(c, u), y + s * 3, 1 - s * 0.07, i, size); g.globalAlpha = 1; });
+      tale.tell(c, "mid", tint); life.mid(c);
       const n = c.items.length, k = n > 9 ? 0.72 : 1;
       c.spots = c.items.map((h, i) => {
         const [x, y] = float(at(c, (i + 0.7) / (n + 0.4)), [338, 318, 350][i % 3], k * (1 + (i % 4) * 0.05), i + 3, 26);
@@ -171,7 +173,7 @@ export function koi(): Scene {
         g.save(); g.translate(x, y - 2); lotus(g, h, 21 * k * (1 + (i % 4) * 0.05), t + i, tint); g.restore();
         return { x, y, r: 27 * k };
       });
-      seats = seen; blooms = n; leapfrog(c);
+      seats = seen; blooms = n; leapfrog(c); tale.tell(c, "front", tint);
       for (const f of food) { if (f.age < 0) continue; const fall = clamp(1 - f.age / 0.35), y = f.y - fall * fall * 60, x = f.x + Math.sin(t * 1.5 + f.y) * 1.2; g.fillStyle = "rgba(8,50,70,.28)"; oval(g, x + 2 + fall * 12, f.y + 3, 3.2, 2.2); g.fillStyle = tint("#b9682a"); dot(g, x, y, 3.2); g.fillStyle = tint("#ffc266"); dot(g, x - 0.7, y - 0.8, 2.1); }
       for (const q of petals) { const x = at(c, (q.u + t * 0.006 + Math.sin(t * 0.2 + q.p) * 0.01) % 1), y = Math.max(c.T, 150) + ((q.v * 230 + t * 1.8) % 230); g.save(); g.translate(x, y); g.rotate(q.p + t * 0.12); g.fillStyle = tint("#ffc9d8"); g.beginPath(); g.moveTo(0, -q.s); g.bezierCurveTo(q.s, -q.s * 0.8, q.s * 0.8, q.s * 0.8, 0, q.s); g.bezierCurveTo(-q.s * 0.8, q.s * 0.8, -q.s, -q.s * 0.8, 0, -q.s); g.fill(); g.restore(); }
       if (night || c.part === "evening") for (let i = 0; i < 12; i++) { const x = at(c, ((i * 0.37) % 1)) + Math.sin(t * 0.4 + i * 2) * 26, y = 200 + ((i * 53) % 150) + Math.cos(t * 0.5 + i) * 14; glow(g, x, y, 9, "#f4ff9a", Math.max(0, Math.sin(t * 1.3 + i * 1.7)) * 0.95); }

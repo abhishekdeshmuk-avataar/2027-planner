@@ -1,7 +1,8 @@
 import { rnd } from "../art";
 import { at, caustics, clamp, dot, down, fade, glow, H, mix, oval, ridge, TAU, type Ctx, type G, type Item, type Scene } from "./kit";
 import { guests } from "./guests";
-import { inReef } from "./visits";
+import { reefTales, type Sea } from "./tales-a";
+import { gapAt, inReef } from "./visits";
 
 const WATER = { morning: ["#2a8fae", "#2189b0", "#125c8e", "#0d3f70"], day: ["#1a86b4", "#1580b4", "#0e5c98", "#0a3b74"], evening: ["#7a5c94", "#3f5c9e", "#23407f", "#152a5c"], night: ["#143163", "#0f2654", "#0a1a40", "#060f2a"] };
 const SAND = { morning: "#e2cfae", day: "#e6d3ae", evening: "#a08aa4", night: "#33456f" };
@@ -106,6 +107,7 @@ export function reef(): Scene {
   const life = inReef();
   const r = Math.random, s = rnd(12);
   const swim = Array.from({ length: 9 }, (_, i) => ({ u: s(), y: 215 + s() * 95, x: NaN, vx: (i % 2 ? 1 : -1) * 16, vy: 0, ty: 260, tu: s(), size: 8 + s() * 6, look: LOOKS[i % 4], beat: s() * 9, until: 0 }));
+  const sea: Sea = { gap: (q) => q, coral: () => ({ x: 0, y: 0 }), clown: () => {}, sand: SAND.day }, tale = reefTales(sea);
   const visit = guests();
   const bubbles = Array.from({ length: 26 }, () => ({ u: s(), y: s() * H, r: 0.8 + s() * 2.4, p: s() * TAU })), motes = Array.from({ length: 46 }, () => ({ u: s(), y: s() * H, r: 0.4 + s() * 0.9, p: s() * TAU }));
   const kelp = [0.015, 0.045, 0.075, 0.925, 0.955, 0.985, 0.7, 0.72].map((u, i) => ({ u, h: i > 5 ? 62 + s() * 20 : 95 + s() * 75, p: s() * TAU }));
@@ -205,7 +207,7 @@ export function reef(): Scene {
         for (let j = -3; j <= 3; j++) { g.beginPath(); g.moveTo(x + j * w * 0.24, y + 2); g.bezierCurveTo(x + j * w * 0.3 + Math.sin(t * 2 + j) * 4, y + 14, x + j * w * 0.2 - Math.sin(t * 2 + j) * 5, y + 24, x + j * w * 0.34 + Math.sin(t * 1.4 + j) * 5, y + 37); g.stroke(); }
         g.fillStyle = fade(mix(q, "#ffffff", 0.35), 0.75); g.beginPath(); g.moveTo(x - w, y + 3); g.bezierCurveTo(x - w * 1.05, y - w * 1.25, x + w * 1.05, y - w * 1.25, x + w, y + 3); g.quadraticCurveTo(x, y + 7 + b * 2, x - w, y + 3); g.fill();
       }
-      life.front(c);
+      life.front(c); sea.coral = (q) => { const all = c.spots.length ? c.spots : [{ x: at(c, 0.7), y: 300 }], i = Math.floor(q * all.length); return all[clamp(i, c.wide && all.length > 2 ? 1 : 0, all.length - 1)]; }; sea.gap = (q) => gapAt(c, q); sea.sand = SAND[c.part]; sea.clown = (q, x, y, z, vx, vy, beat) => fish(q, x, y, z, vx, vy, beat, LOOKS[0], dim); tale.tell(c, "front", (v) => mix(v, "#0c2658", dim));
       for (const b of bubbles) {
         const y = H - ((b.y + t * (13 + b.r * 7)) % (H - c.T)), x = at(c, b.u) + Math.sin(t * 1.6 + b.p) * 5, a = clamp((y - c.T) / 40) * 0.7;
         g.strokeStyle = `rgba(255,255,255,${a})`; g.lineWidth = 0.7; g.beginPath(); g.arc(x, y, b.r, 0, TAU); g.stroke();

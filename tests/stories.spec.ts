@@ -1,0 +1,61 @@
+import { expect, test } from "@playwright/test";
+import { desert } from "../lib/scenes/desert";
+import { festival } from "../lib/scenes/festival";
+import { fuji } from "../lib/scenes/fuji";
+import { jungle } from "../lib/scenes/jungle";
+import type { Ctx } from "../lib/scenes/kit";
+import { koi } from "../lib/scenes/koi";
+import { peaks } from "../lib/scenes/peaks";
+import { reef } from "../lib/scenes/reef";
+import { savanna } from "../lib/scenes/savanna";
+import { sky } from "../lib/scenes/sky";
+import { cue, stage } from "../lib/scenes/story";
+import { meadowTales } from "../lib/scenes/tales-a";
+import { trees } from "../lib/scenes/trees";
+import { village } from "../lib/scenes/village";
+
+/** A pretend canvas that notes every position that is not a number, and whether it is left as it was found. */
+function paper() {
+  const log = { drawn: 0, open: 0, bad: [] as string[] }, store: Record<string, unknown> = { globalAlpha: 1 };
+  const g: unknown = new Proxy(store, {
+    get: (o, k: string) => k in o ? o[k] : (...a: unknown[]) => {
+      if (a.some((x) => typeof x === "number" && !Number.isFinite(x))) log.bad.push(`${k}(${a})`);
+      if (/^(arc|ellipse)$/.test(k) && ((a[2] as number) < 0 || (k === "ellipse" && (a[3] as number) < 0))) log.bad.push(`${k} with a size below zero (${a})`);
+      if (k === "save") log.open++; if (k === "restore") log.open--;
+      if (/^(fill|stroke|fillRect|drawImage)$/.test(k)) log.drawn++;
+      if (k === "getTransform") return { a: 2, b: 0, c: 0, d: 2, e: 0, f: 0 };
+      if (k === "createImageData") return { data: new Uint8ClampedArray((a[0] as number) * (a[1] as number) * 4) };
+      if (k === "measureText") return { width: 10 };
+      if (/^create/.test(k)) return { addColorStop: (at: number, c: string) => { if (!(at >= 0 && at <= 1) || /NaN|undefined/.test(c)) log.bad.push(`stop ${at} ${c}`); } };
+    },
+    set: (o, k: string, v) => { if (typeof v === "number" ? !Number.isFinite(v) : /NaN|undefined/.test(String(v))) log.bad.push(`${k}=${v}`); o[k] = v; return true; },
+  });
+  return { g: g as CanvasRenderingContext2D, log };
+}
+type Made = { back?: (c: Ctx) => void; live: (c: Ctx) => void };
+const ALL: Record<string, () => Made> = { meadow: () => { const t = meadowTales(() => 330); return { live: (c) => t.tell(c, "among", (x) => x) }; }, koi, reef, village, peaks, sky, fuji, desert, festival, trees, savanna, jungle };
+const ctx = (g: CanvasRenderingContext2D, w: number, part: string, still: boolean) => ({ g, t: 60, dt: 0.05, still, part, L: 0, R: w, T: 0, w, low: w > 600 ? 100 : 150, wide: w > 600, mouse: { x: -999, y: -999, push: 0 }, spots: [0.1, 0.3, 0.5, 0.7, 0.9].map((u) => ({ x: u * w, y: 330, r: 30 })), pop: [0, 0, 0, 0, 0], hover: -1, burst() {}, items: [0, 1, 2, 3, 4].map((i) => ({ c: "#ee6a78", d: "#b9475c", l: "#ffb3bd", on: i % 2 === 0, a: i % 2 === 0 ? 1 : 0, name: "x" })) }) as unknown as Ctx;
+test.beforeAll(() => { const G = globalThis as Record<string, unknown>; G.Path2D ??= class { constructor() { return new Proxy(this, { get: () => () => {} }); } }; G.document = { createElement: () => ({ width: 0, height: 0, getContext: () => paper().g }) }; });
+test.afterEach(() => { cue.tale = cue.end = -1; });
+
+for (const [name, make] of Object.entries(ALL)) for (const w of [1000, 340]) test(`${name}: its three stories play to the end, both ways, ${w} wide`, () => {
+  for (let tale = 0; tale < 3; tale++) for (const end of [0, 1]) for (const part of ["day", "night"]) {
+    if (w < 600 && name === "fuji" && tale === 0) continue; // no tea house on a phone
+    if (w < 600 && name === "savanna" && tale === 2) continue; // the pond is behind a tree on a phone
+    if (name === "festival" && tale === 2 && part === "day") continue; // no fireworks by day
+    cue.tale = tale; cue.end = end; stage.story = stage.visit = -99;
+    const { g, log } = paper(), scene = make(), c = ctx(g, w, part, false); scene.back?.(c);
+    let on = false, began = 0, long = 0;
+    for (let n = 0; n < 2400 && !long; n++) { c.t += c.dt; scene.live(c); const now = stage.story === c.t; if (now && !on) began = c.t; if (!now && on) long = c.t - began; on = now; }
+    const which = `story ${tale + 1}, ending ${end + 1}, ${part}`;
+    expect(log.bad.slice(0, 3), `${which}: every position is a real number`).toEqual([]);
+    expect(log.open, `${which}: the canvas is left as it was found`).toBe(0);
+    expect(long, `${which}: it ends`).toBeGreaterThan(8); expect(long, which).toBeLessThan(70);
+  }
+});
+
+for (const [name, make] of Object.entries(ALL)) test(`${name}: no stories in calm mode`, () => {
+  stage.story = -99; const { g, log } = paper(), scene = make(), c = ctx(g, 1000, "day", true); scene.back?.(c);
+  for (let n = 0; n < 1200; n++) { c.t += c.dt; scene.live(c); }
+  expect(stage.story).toBe(-99); expect(log.bad.slice(0, 3)).toEqual([]);
+});

@@ -1,6 +1,7 @@
 import { balloon, bear, cat, deer, duck, eagle, finery, fox, gift, goat, heron, leaper, manta, meerkat, octopus, owl, rabbit, skyLamp, sleigh, toucan, yacht } from "./creatures";
 import { at, clamp, cloud, dot, down, fade, glow, H, lerp, mix, oval, TAU, type Ctx, type G, type Part } from "./kit";
 import type { M } from "./parts";
+import { near as close, stage } from "./story";
 import { wet as weather } from "../weather";
 
 /** What happens by itself in a scene: something small often, something big now and then, and a change in the weather.
@@ -14,8 +15,8 @@ function comes(kind: "small" | "big", life: (c: Ctx) => number, draw: (c: Ctx, v
   let wait = within(FIRST[kind]), v: Visit | null = null;
   return (c: Ctx) => {
     if (c.still) return false;
-    if (!v) { wait -= c.dt; if (wait > 0 || !when(c)) return false; v = { age: 0, life: life(c), f: 0, dir: Math.random() < 0.5 ? 1 : -1, r: Math.random(), q: Math.random() }; wait = within(GAP[kind]); }
-    v.age += c.dt; v.f = v.age / v.life; if (v.f >= 1) { v = null; return false; }
+    if (!v) { wait -= c.dt; if (wait > 0 || close(c.t, stage.story) || !when(c)) return false; v = { age: 0, life: life(c), f: 0, dir: Math.random() < 0.5 ? 1 : -1, r: Math.random(), q: Math.random() }; wait = within(GAP[kind]); }
+    stage.visit = c.t; v.age += c.dt; v.f = v.age / v.life; if (v.f >= 1) { v = null; return false; }
     c.g.save(); draw(c, v); c.g.restore(); return true;
   };
 }
@@ -41,7 +42,7 @@ function walk(c: Ctx, v: Visit, w: Walk, stop: number) {
 }
 const stand = (c: Ctx, x: number, y: number, k: number, dir: number, draw: (g: G) => void, wide = 22, dark = "rgba(20,24,50,.24)") => { const { g } = c; g.save(); g.translate(x, y); g.fillStyle = dark; oval(g, 2, 0.5, wide * k, 2.6 * k); g.scale(dir * k, k); draw(g); g.restore(); };
 /** A place with room, between two of your habits. */
-const gapAt = (c: Ctx, r: number) => { const s = c.spots; if (s.length < 2) return at(c, s.length ? (r < 0.5 ? 0.25 : 0.75) : 0.3 + r * 0.4); const i = Math.min(s.length - 2, Math.floor(r * (s.length - 1))); return (s[i].x + s[i + 1].x) / 2; };
+export const gapAt = (c: Ctx, r: number) => { const s = c.spots; if (s.length < 2) return at(c, s.length ? (r < 0.5 ? 0.25 : 0.75) : 0.3 + r * 0.4); const i = Math.min(s.length - 2, Math.floor(r * (s.length - 1))); return (s[i].x + s[i + 1].x) / 2; };
 const soft = (c: Ctx, x: number, y: number, w: number, h: number, color: string, a: number) => { const g = c.g; g.save(); g.translate(x, y); g.scale(w / h, 1); glow(g, 0, 0, h, color, a); g.restore(); };
 const frac = (x: number) => x - Math.floor(x), noise = (i: number, k = 1) => frac(Math.sin(i * 12.9898 * k + k * 4.1) * 43758.5453);
 
