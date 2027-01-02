@@ -50,7 +50,7 @@ ul{list-style:none;margin:0;padding:0}
 .box{width:26px;height:26px;border-radius:9px;border:2px solid var(--rim);background:var(--s3);flex:none;display:grid;place-items:center}
 .box svg{width:16px;height:16px;fill:none;stroke:#fff;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
 [aria-pressed=true]>.box,[aria-checked=true]>.box{background:var(--coral);border-color:var(--coral)}
-.todo [aria-checked=true] .t{text-decoration:line-through;color:var(--soft)}
+.todo [aria-checked=true] .t{text-decoration:line-through;color:var(--soft)}.kept .todo [aria-checked=true] .t{text-decoration:none;color:var(--ink)}.kept .t small{color:var(--soft)}
 .t small{display:block;font-size:13px;color:var(--soft)}
 .empty{padding:18px 4px 6px;color:var(--soft)}
 details{margin-top:10px}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--soft);font-weight:600;font-size:14px}

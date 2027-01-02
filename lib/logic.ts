@@ -1,6 +1,6 @@
 "use client";
 import type { Doc } from "./collections";
-import { monday, period, plural, shift, type Scope } from "./dates";
+import { key, monday, period, plural, shift, type Scope } from "./dates";
 import { getVersion, make, now, S, save } from "./store";
 import { confetti, toast } from "./ui";
 
@@ -21,9 +21,12 @@ const memo = <T>(f: () => T) => {
 };
 
 /* ---------- to-dos ---------- */
+/** The day a to-do was finished. Very old ones may not know, so they use the day they were added. */
+export const doneDay = (t: Item): string => t.doneOn || (t.at ? key(new Date(t.at)) : now);
+/** What is on the list on a day: everything still open, and what was ticked that same day. */
 export function visible(s: Scope, k = now) {
   const p = period(s, k);
-  return list("todos").filter((t) => t.scope === s && (t.done ? t.period === p || (t.doneOn && period(s, t.doneOn) === p) : t.period <= p));
+  return list("todos").filter((t) => t.scope === s && (t.done ? doneDay(t) === k : t.period <= p));
 }
 export const addTodo = (text: string, scope: Scope = "daily", more: Doc = {}) => {
   make("todos", { text, scope, period: period(scope, now), done: false, ...more });

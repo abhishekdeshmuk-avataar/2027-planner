@@ -519,3 +519,36 @@ test("the glass pours, fills to the right mark, and its level can be dragged", a
   await saved(page);
   expect((await data(page)).days[today].water).toBe(6);
 });
+
+test("finished to-dos leave Today the next day and are kept by date", async ({ page }) => {
+  const ago = (n: number) => { const d = new Date(); d.setDate(d.getDate() - n); return local(d); }, y = ago(1), old = ago(40), at = Date.now();
+  const todo = (id: string, text: string, more: object) => ({ c: "todos", id, kind: "set", data: { text, scope: "daily", period: today, done: false, at, ...more } });
+  await post(page, [
+    todo("a", "Ticked yesterday", { period: ago(3), done: true, doneOn: y }), todo("b", "Still open", { period: y }), todo("c", "Ticked today", { done: true, doneOn: today }),
+    todo("d", "Weekly one from yesterday", { scope: "weekly", period: "2020-W01", done: true, doneOn: y }), todo("e", "Long ago", { period: old, done: true, doneOn: old }),
+  ]);
+  await page.reload();
+  await expect(page.getByRole("checkbox", { name: /Ticked today/ })).toBeChecked();
+  await expect(page.getByRole("checkbox", { name: /Still open/ })).not.toBeChecked();
+  await expect(page.getByText("Ticked yesterday")).toHaveCount(0);
+  await page.getByRole("button", { name: "Weekly", exact: true }).click();
+  await expect(page.getByText("Weekly one from yesterday")).toHaveCount(0);
+  await page.getByRole("link", { name: "Finished to-dos" }).click();
+  await expect(page.locator("main .card", { hasText: "Ticked today" }).getByRole("heading")).toHaveText("Today");
+  const back = async (d: string) => { for (let i = (+today.slice(0, 4) - +d.slice(0, 4)) * 12 + +today.slice(5, 7) - +d.slice(5, 7); i > 0; i--) await page.getByRole("button", { name: "Previous month" }).click(); };
+  await back(y);
+  const card = page.locator("main .card", { hasText: "Ticked yesterday" });
+  await expect(card.getByRole("heading")).toHaveText("Yesterday");
+  await expect(card).toContainText("Planned for"); await expect(card).toContainText("Weekly one from yesterday"); await expect(card).toContainText("2 done");
+  await expect(page.getByText("Still open")).toHaveCount(0);
+  await card.getByRole("checkbox", { name: /Ticked yesterday/ }).click(); // put it back on the list, then change your mind
+  await expect(page.getByText("Ticked yesterday")).toHaveCount(0);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(card.getByRole("heading")).toHaveText("Yesterday");
+  await saved(page);
+  expect((await data(page)).todos.a).toMatchObject({ done: true, doneOn: y });
+  await page.getByRole("link", { name: "Today", exact: true }).last().click();
+  await page.getByRole("link", { name: "Finished to-dos" }).click();
+  await back(old);
+  await expect(page.getByText("Long ago")).toBeVisible();
+});

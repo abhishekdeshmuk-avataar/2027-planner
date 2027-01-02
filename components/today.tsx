@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { day, period, short, week, type Scope } from "@/lib/dates";
-import { addTodo, dayOf, list, settle, tasksLink, toggleTodo, visible, type Item } from "@/lib/logic";
+import { addTodo, dayOf, doneDay, list, markStep, settle, tasksLink, toggleTodo, visible, type Item } from "@/lib/logic";
 import { drop, now, S, save, useStore } from "@/lib/store";
 import { bounce, toast } from "@/lib/ui";
 import { editBook, editTodo } from "./dialogs";
@@ -18,7 +18,7 @@ import { Balance, Breathe, Consistency, Sleep, Tree, Water } from "./wellbeing";
 
 const HINT: Record<Scope, string> = { daily: "Something for today", weekly: "Something for this week", monthly: "Something for this month" };
 
-function Row({ t, scope, old }: { t: Item; scope: Scope; old?: boolean }) {
+export function Row({ t, scope, old }: { t: Item; scope: Scope; old?: boolean }) {
   const star = t.top === now, goal = t.goal && S.goals.get(t.goal), late = !old && !t.done && t.period < period(scope, now);
   const pin = () => {
     if (!star && list("todos").filter((x) => x.top === now).length >= 3) return toast("You already have three. Take one off first");
@@ -26,9 +26,9 @@ function Row({ t, scope, old }: { t: Item; scope: Scope; old?: boolean }) {
   };
   return (
     <li className="todo">
-      <button className="tick" role="checkbox" aria-checked={!!t.done} onClick={(e) => (bounce(e.currentTarget.querySelector(".box")), toggleTodo(t.id))}>
+      <button className="tick" role="checkbox" aria-checked={!!t.done} onClick={(e) => { bounce(e.currentTarget.querySelector(".box")); toggleTodo(t.id); if (old) toast("Back on your to-do list", () => toggleBack(t)); }}>
         <Check />
-        <span className="t">{t.text}{goal && <small>{goal.title}</small>}{old && t.doneOn && <small>Finished {short(t.doneOn)}</small>}{late && <small>Carried over from {scope === "daily" ? short(t.period) : scope === "weekly" ? "an earlier week" : "an earlier month"}</small>}</span>
+        <span className="t">{t.text}{goal && <small>{goal.title}</small>}{old && scope !== "daily" && <small>{scope === "weekly" ? "Weekly" : "Monthly"}</small>}{old && scope === "daily" && t.period < doneDay(t) && <small>Planned for {short(t.period)}</small>}{late && <small>Carried over from {scope === "daily" ? short(t.period) : scope === "weekly" ? "an earlier week" : "an earlier month"}</small>}</span>
       </button>
       {!old && !t.done && <IconButton name="star" className={`star${star ? " y" : ""}`} pressed={star} label={`Top 3: ${t.text}`} onClick={pin} />}
       <IconButton name="pen" label={`Edit ${t.text}`} onClick={() => editTodo(t)} />
@@ -37,10 +37,12 @@ function Row({ t, scope, old }: { t: Item; scope: Scope; old?: boolean }) {
   );
 }
 
+/** Undo for a tick taken off in the record: it goes back to the day it was really finished. */
+const toggleBack = (t: Item) => { save("todos", t.id, { done: true, doneOn: t.doneOn ?? null }); if (t.goal && t.step) markStep(t.goal, t.step, true); tasksLink(); };
+
 function Todos() {
   const [scope, setScope] = useState<Scope>("daily"), [text, setText] = useState("");
-  const l = visible(scope), shown = new Set(l.map((t) => t.id));
-  const old = list("todos").filter((t) => t.scope === scope && t.done && !shown.has(t.id)).reverse();
+  const l = visible(scope);
   const add = (e: React.FormEvent) => {
     e.preventDefault();
     if (!text.trim()) return;
@@ -49,11 +51,10 @@ function Todos() {
   };
   return (
     <div className="card c7">
-      <h2>To-do</h2>
+      <div className="row" style={{ alignItems: "baseline" }}><h2>To-do</h2><Link className="link small" href="/done">Finished to-dos</Link></div>
       <div className="tabs">{(["daily", "weekly", "monthly"] as Scope[]).map((s) => <button key={s} aria-pressed={s === scope} onClick={() => setScope(s)}>{s[0].toUpperCase() + s.slice(1)}</button>)}</div>
       <form className="add" onSubmit={add}><input value={text} onChange={(e) => setText(e.target.value)} maxLength={300} autoComplete="off" placeholder={HINT[scope]} aria-label="New to-do" /><button className="btn">Add</button></form>
       {l.length ? <ul style={{ marginTop: 8 }}>{l.map((t) => <Row key={t.id} t={t} scope={scope} />)}</ul> : <p className="empty">Nothing here yet. Add your first one above.</p>}
-      {!!old.length && <details><summary>Finished earlier ({old.length})</summary><ul>{old.slice(0, 200).map((t) => <Row key={t.id} t={t} scope={scope} old />)}</ul></details>}
     </div>
   );
 }
