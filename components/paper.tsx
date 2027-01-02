@@ -2,7 +2,7 @@
 import { useEffect, useRef, type MouseEvent, type ReactNode } from "react";
 import { calm } from "@/lib/ui";
 import { AutoText } from "./auto";
-import Hand from "./hand";
+import Pencil from "./pencil";
 
 const LINE = 34, LEAST = 9, SPARE = 2; // one ruled line in px (the same as in the stylesheet), lines on a fresh page, empty lines kept under the writing
 type Box = HTMLTextAreaElement | HTMLInputElement;
@@ -45,11 +45,11 @@ export function Lines({ value, onSave, ...rest }: { id: string; value: string; p
   return <AutoText {...rest} className="lined" maxLength={20000} value={value} onClick={start} onSave={(v) => onSave(v.trimEnd())} />;
 }
 
-/** A sheet of paper with a hand that writes wherever you type on it. It only draws: clicks go through it. */
+/** A sheet of paper with a pencil that writes wherever you type on it. It only draws: clicks go through it. */
 export function Sheet({ children }: { children: ReactNode }) {
-  const sheet = useRef<HTMLDivElement>(null), hand = useRef<HTMLDivElement>(null);
+  const sheet = useRef<HTMLDivElement>(null), pen = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const el = sheet.current!, h = hand.current!, arm = h.firstElementChild as HTMLElement;
+    const el = sheet.current!, h = pen.current!, arm = h.firstElementChild as HTMLElement;
     let at: Box | null = null, last = -1, pause: ReturnType<typeof setTimeout> | undefined, frame = 0;
     const put = (x: number, y: number) => {
       if (last >= 0 && Math.abs(y - last) > 20 && !calm()) arm.animate([{ translate: "0 0" }, { translate: "5px -16px" }, { translate: "0 0" }], { duration: 300, easing: "cubic-bezier(.77,0,.175,1)" });
@@ -60,7 +60,7 @@ export function Sheet({ children }: { children: ReactNode }) {
       if (!page.width) return;
       if (!at) { // waiting near the foot of the page
         const t = el.querySelector("textarea")!, r = t.getBoundingClientRect();
-        h.dataset.at = "rest"; return put(r.width * 0.64, r.bottom - page.top - LINE * 1.3);
+        h.dataset.at = "rest"; return put(r.width * 0.64, r.bottom - page.top - LINE * 3.3);
       }
       const r = at.getBoundingClientRect(), i = at.selectionEnd ?? at.value.length, m = measure(at, i), wrap = at.tagName === "TEXTAREA";
       const x = r.left - page.left + Math.min(m.x, r.width - 8), y = r.top - page.top + (wrap ? m.y + 24 : r.height / 2 + 8);
@@ -70,7 +70,7 @@ export function Sheet({ children }: { children: ReactNode }) {
     const soon = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(follow); };
     const wrote = () => {
       soon(); h.classList.add("writing"); clearTimeout(pause); pause = setTimeout(() => h.classList.remove("writing"), 700);
-      if (!calm() && !arm.getAnimations().length) arm.animate([{ translate: "0 0" }, { translate: "-1px -6px" }, { translate: "3px 1px" }, { translate: "4px -5px" }, { translate: "1px 2px" }, { translate: "0 0" }], { duration: 230 });
+      if (!calm() && !arm.getAnimations().length) arm.animate([{ translate: "0 0", rotate: "0deg" }, { translate: "-1px -7px", rotate: "-3deg" }, { translate: "2px 1px", rotate: "1.5deg" }, { translate: "4px -6px", rotate: "-2.5deg" }, { translate: "1px 2px", rotate: "1deg" }, { translate: "0 0", rotate: "0deg" }], { duration: 230 });
     };
     const into = (e: FocusEvent) => { const t = e.target as HTMLElement; at = t.matches("textarea,input") ? (t as Box) : null; soon(); }, out = () => { at = null; soon(); }, moved = () => at && soon();
     const ro = new ResizeObserver(soon); ro.observe(el);
@@ -79,5 +79,5 @@ export function Sheet({ children }: { children: ReactNode }) {
     follow(); requestAnimationFrame(() => h.classList.add("ready")); // in place first, then it may glide
     return () => { ro.disconnect(); clearTimeout(pause); cancelAnimationFrame(frame); list.forEach(([t, k, f]) => t.removeEventListener(k, f)); };
   }, []);
-  return <div className="jot" ref={sheet}>{children}<div className="scribe" ref={hand} aria-hidden="true"><div><Hand /></div></div></div>;
+  return <div className="jot" ref={sheet}>{children}<div className="scribe" ref={pen} aria-hidden="true"><div><Pencil /></div></div></div>;
 }

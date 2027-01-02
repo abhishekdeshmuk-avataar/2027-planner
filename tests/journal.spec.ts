@@ -84,15 +84,15 @@ test("a photo can be added to a day, captioned and removed", async ({ page }) =>
   await expect.poll(async () => (await page.request.get(`/api/photos/${asset}`)).status()).toBe(404);
 });
 
-for (const width of [1360, 390]) test(`write on any line of the page, with the hand at your words, ${width} wide`, async ({ page }) => {
+for (const width of [1360, 390]) test(`write on any line of the page, with the pencil at your words, ${width} wide`, async ({ page }) => {
   await page.setViewportSize({ width, height: 900 });
   await page.goto("/journal");
-  const e = note(page), hand = page.locator(".scribe"), on = (n: number) => e.click({ position: { x: 120, y: 34 * (n - 1) + 15 } });
-  await expect(hand).toHaveAttribute("data-at", "rest");
+  const e = note(page), pen = page.locator(".scribe"), on = (n: number) => e.click({ position: { x: 120, y: 34 * (n - 1) + 15 } });
+  await expect(pen).toHaveAttribute("data-at", "rest");
   await on(3);
   await page.keyboard.type("Third line");
-  await expect(hand).toHaveAttribute("data-at", "page");
-  const tip = async () => { const h = (await hand.boundingBox())!, b = (await e.boundingBox())!; return [h.x - b.x, h.y - b.y]; };
+  await expect(pen).toHaveAttribute("data-at", "page");
+  const tip = async () => { const h = (await pen.boundingBox())!, b = (await e.boundingBox())!; return [h.x - b.x, h.y - b.y]; };
   await expect.poll(async () => Math.floor((await tip())[1] / 34)).toBe(2); // the pencil is on the third line
   const x = (await tip())[0];
   await page.keyboard.type(" and on");
@@ -103,7 +103,7 @@ for (const width of [1360, 390]) test(`write on any line of the page, with the h
   await on(1);
   await page.keyboard.type("First");
   await expect(e).toHaveValue("First\n\nThird line and on\n\n\nSixth"); // a line above is used as it is
-  await expect(hand).toHaveAttribute("data-at", "away"); // not in front of the words below
+  await expect(pen).toHaveAttribute("data-at", "away"); // not in front of the words below
   await on(9); // opened but left empty
   await page.getByLabel("First thing").fill("Tea");
   await saved(page);

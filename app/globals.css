@@ -604,10 +604,10 @@ background:linear-gradient(90deg,transparent calc(var(--gut) - 14px),#e7a3a0 cal
 .jot textarea.lined{display:block;resize:none;overflow:hidden;min-height:306px;padding:0 20px 0 var(--gut);font:400 21px/34px var(--hand),var(--serif),cursive;color:#3c3a3b;caret-color:#3c3a3b;background:repeating-linear-gradient(transparent 0 33px,var(--line) 33px 34px);cursor:text}
 .jot textarea.lined,.jot .glad input{outline:0}.jot ::placeholder{color:#776a5c;opacity:1}
 .jot .glad{gap:8px;padding:0 20px 0 var(--gut)}.jot .glad:focus-within{border-color:#7f8da3}.jot .glad input{min-height:44px;font:400 21px/24px var(--hand),var(--serif),cursive;color:#3c3a3b}
-.scribe{--hw:212px;position:absolute;left:0;top:0;z-index:2;width:0;height:0;pointer-events:none}.scribe.ready{transition:translate .16s cubic-bezier(.23,1,.32,1),opacity .2s ease}.scribe.ready[data-at=rest]{transition-duration:.5s,.2s}.scribe[data-at=away]{opacity:0}
-.scribe svg{position:absolute;display:block;width:var(--hw);max-width:none;left:calc(var(--hw)*-.0606);top:calc(var(--hw)*-.5758);overflow:visible;rotate:24deg;transform-origin:6.06% 57.58%}
+.scribe{--hw:172px;position:absolute;left:0;top:0;z-index:2;width:0;height:0;pointer-events:none}.scribe.ready{transition:translate .16s cubic-bezier(.23,1,.32,1),opacity .2s ease}.scribe.ready[data-at=rest]{transition-duration:.5s,.2s}.scribe[data-at=away]{opacity:0}
+.scribe svg{position:absolute;display:block;width:var(--hw);max-width:none;left:calc(var(--hw)*-.0526);top:calc(var(--hw)*-.0526);overflow:visible;transform-origin:5.26% 7.14%}
 .scribe>div>svg{transform:translate(3px,-5px);transition:transform .25s cubic-bezier(.23,1,.32,1)}.scribe.writing>div>svg{transform:none;transition-duration:.08s}
-@media(max-width:560px){.jot{--gut:42px}.scribe{--hw:158px}.jot>.row{padding-right:14px}}
+@media(max-width:560px){.jot{--gut:42px}.scribe{--hw:128px}.jot>.row{padding-right:14px}}
 @media(prefers-reduced-motion:reduce){.scribe.ready,.scribe>div>svg{transition:none}}
 .entry .strip{margin-bottom:0}
 .obook .oacts{display:flex;align-items:center;justify-content:flex-end}.oacts .btn{flex:1;min-height:48px}.oacts .ico{flex:none;width:48px;height:48px;border-radius:14px;background:#f2e5cf;color:var(--ink)}.oacts .ico.obin{color:#9c2f1b}
