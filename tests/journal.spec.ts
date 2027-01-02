@@ -51,7 +51,7 @@ test("questions can be changed and past entries searched and opened", async ({ p
   await page.locator(".past").click();
   await expect(page.getByLabel("First thing")).toHaveValue("Pineapple cake");
   await page.getByRole("button", { name: "Today", exact: true }).click();
-  const q = page.locator(".ask label"), before = await q.innerText();
+  const q = page.locator(".leafs > .entry .ask label"), before = await q.innerText();
   await page.getByRole("button", { name: "Ask me something else" }).click();
   await expect(q).not.toHaveText(before);
   const after = await q.innerText();

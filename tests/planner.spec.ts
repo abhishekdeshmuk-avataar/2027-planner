@@ -188,6 +188,7 @@ for (const [width, height] of [[1360, 860], [390, 844], [320, 640]]) test(`libra
   await page.getByRole("button", { name: /Big Trust, page 40/ }).click();
   const book = page.locator(".obook"), at = book.locator(".owhere .num");
   await expect(book.getByRole("button", { name: "Close the book" })).toBeFocused(); // no keyboard jumps up on a phone
+  await expect(page.locator(".obook[data-opening]")).toHaveCount(0); // it has finished opening
   const left = (await book.locator(".oleft").boundingBox())!, right = (await book.locator(".oright").boundingBox())!;
   width > 760 ? expect(left.x).toBeLessThan(right.x) : expect(right.y).toBeLessThan(left.y);
   expect(await book.evaluate((e) => [e, ...e.querySelectorAll("button,h2,h3,p,input,label")].filter((x) => x.scrollWidth > x.clientWidth + 1 && x.clientWidth).map((x) => x.className || x.tagName))).toEqual([]);

@@ -7,6 +7,7 @@ import { drop, now, S, save, useStore } from "@/lib/store";
 import { bounce, toast } from "@/lib/ui";
 import { editBook, editTodo } from "./dialogs";
 import { AutoText } from "./auto";
+import CrossOff from "./crossoff";
 import Habits from "./habits";
 import Hero from "./hero";
 import { MoodPicker } from "./moods";
@@ -79,6 +80,7 @@ export default function Today() {
         <Water />
         <Todos />
         <div className="card c5"><h2>Top 3 today</h2><TopThree /><h2 style={{ margin: "26px 0 12px" }}>How do you feel?</h2><MoodPicker value={d.mood} onPick={(mood) => save("days", now, { mood })} /></div>
+        <CrossOff />
         <Schedule />
         <div className="card c12"><div className="row"><h2><label htmlFor="journal">Journal</label></h2><Link className="ico" href="/journal" aria-label="Open the journal"><Icon name="go" /></Link></div><AutoText key={now} id="journal" maxLength={20000} placeholder="A few lines about today" value={d.journal ?? ""} onSave={((k) => (v: string) => { save("days", k, { journal: v }); if (k === now) settle("journal"); })(now)} /></div>
         <div className="card c8 shelf">

@@ -266,7 +266,7 @@ function BookForm({ b, color, back }: { b?: Item; color: string; back: boolean }
   );
 }
 /** Opens the book itself. Editing it comes back to the same open book. */
-export const openBook = (b: Item) => openDialog(<OpenBook id={b.id} onEdit={() => editBook({ ...S.books.get(b.id), id: b.id } as Item, true)} />);
+export const openBook = (b: Item, from?: Element) => openDialog(<OpenBook id={b.id} from={from?.getBoundingClientRect()} onEdit={() => editBook({ ...S.books.get(b.id), id: b.id } as Item, true)} />);
 export const bookTarget = () => {
   const t = cfg().bookTarget;
   openDialog(

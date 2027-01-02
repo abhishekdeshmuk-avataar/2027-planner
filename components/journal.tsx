@@ -1,11 +1,12 @@
 "use client";
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { Doc } from "@/lib/collections";
 import { fmt, monday, plural, shift, short } from "@/lib/dates";
-import { dayOf, hash, list, settle, type Item } from "@/lib/logic";
+import { cfg, dayOf, hash, list, settle, type Item } from "@/lib/logic";
 import { erase, photoUrl, upload } from "@/lib/photos";
 import { make, now, put, S, save, useStore } from "@/lib/store";
-import { openDialog, petals, toast } from "@/lib/ui";
+import { copyOf, turn } from "@/lib/turn";
+import { calm, openDialog, petals, toast } from "@/lib/ui";
 import { AutoInput, Energy } from "./auto";
 import { Face, MoodPicker, moodOf } from "./moods";
 import { Lines, Sheet } from "./paper";
@@ -72,7 +73,7 @@ function Entry({ k }: { k: string }) {
       <Lines id="entry" placeholder="Write on any line" value={d.journal ?? ""} onSave={write} />
       <h2>Three things I’m grateful for</h2>
       {GLAD.map(([g, icon, label]) => <div key={g} className="glad"><Icon name={icon} /><AutoInput aria-label={label} placeholder={label} maxLength={200} autoComplete="off" value={d.glad?.[g] ?? ""} onSave={(v) => save("days", k, { glad: { [g]: v } })} /></div>)}
-      <div className="row" style={{ marginTop: 18 }}><span className="soft small">Saves as you type</span><button className="btn done" onClick={(e) => { petals(e.currentTarget, "var(--plum)"); toast(words(dayOf(k)) ? "Entry saved" : "Nothing written yet"); }}>Save entry</button></div>
+      <div className="row" style={{ marginTop: 18 }}><span className="jfoot"><IconButton name={cfg().scratch ? "sound" : "mute"} tip label="Pencil sound" pressed={!!cfg().scratch} onClick={() => save("settings", "settings", { scratch: !cfg().scratch })} /><span className="soft small">Saves as you type</span></span><button className="btn done" onClick={(e) => { petals(e.currentTarget, "var(--plum)"); toast(words(dayOf(k)) ? "Entry saved" : "Nothing written yet"); }}>Save entry</button></div>
       </Sheet>
     </div>
   );
@@ -81,12 +82,19 @@ function Entry({ k }: { k: string }) {
 export default function Journal() {
   useStore();
   const [at, setAt] = useState<{ k: string | null; dir: number }>({ k: null, dir: 0 }), [find, setFind] = useState(""), [most, setMost] = useState(FIRST);
+  const host = useRef<HTMLDivElement>(null), leaving = useRef<{ page: HTMLElement; back: boolean } | null>(null);
   const k = at.k ?? now, d = dayOf(k), snaps = new Set(list("moments").map((m) => m.date as string));
   const go = (to: string, up = false) => {
-    if (to > now) return;
+    if (to > now || to === k) return;
+    if (!calm()) leaving.current = { page: copyOf(host.current!.querySelector<HTMLElement>(".entry")!), back: to < k };
     setAt({ k: to === now ? null : to, dir: to > k ? 1 : -1 });
     if (up) scrollTo({ top: 0, behavior: "smooth" });
   };
+  useLayoutEffect(() => {
+    const was = leaving.current;
+    leaving.current = null;
+    if (was) turn(host.current!, host.current!.querySelector<HTMLElement>(".entry")!, was.page, was.back);
+  }, [k]);
   const kept = (x: string) => !!words(dayOf(x)) || snaps.has(x);
   const first = shift(monday(now), -7 * (WEEKS - 1)), cells = Array.from({ length: WEEKS * 7 }, (_, i) => shift(first, i)), count = cells.filter(kept).length;
   const all = [...new Set([...S.days.keys(), ...snaps])].filter((x) => x <= now && kept(x)).sort().reverse(), q = find.trim().toLowerCase();
@@ -97,7 +105,7 @@ export default function Journal() {
         <button className="btn alt" onClick={() => go(shift(k, -1))} aria-label="Previous day"><Icon name="left" /></button><button className="btn alt" disabled={k === now} onClick={() => go(shift(k, 1))} aria-label="Next day"><Icon name="right" /></button><button className="btn alt" disabled={k === now} onClick={() => go(now)}>Today</button>
       </div></div>
       <div className="diary">
-        <div key={k} className="flip" style={{ "--dir": at.dir } as React.CSSProperties}><Entry k={k} /><Moments k={k} /></div>
+        <div><div className="leafs" ref={host}><Entry key={k} k={k} /></div><div key={k} className="flip" style={{ "--dir": at.dir } as React.CSSProperties}><Moments k={k} /></div></div>
         <div>
           <div className="card"><h2>Mood and energy</h2><MoodPicker value={d.mood} onPick={(mood) => save("days", k, { mood })} /><Energy key={k} value={d.energy} onSave={(energy) => save("days", k, { energy })} /></div>
           <div className="card"><h2>Reflection days</h2><p className="soft small">{short(first)} to {short(now)}</p>

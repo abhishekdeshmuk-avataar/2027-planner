@@ -15,7 +15,7 @@ function Reading({ b }: { b: Item }) {
   const page = b.page || 0, step = Math.min(stepPages(), b.pages - page);
   return (
     <div className="nowb">
-      <button className="face" style={tint(b)} onClick={() => openBook(b)} aria-label={`${b.title}, page ${page} of ${b.pages}`}><Cover b={b} /><i className="rib" style={{ height: `${14 + Math.min(1, page / b.pages) * 80}%` }} /></button>
+      <button className="face" style={tint(b)} onClick={(e) => openBook(b, e.currentTarget)} aria-label={`${b.title}, page ${page} of ${b.pages}`}><Cover b={b} /><i className="rib" style={{ height: `${14 + Math.min(1, page / b.pages) * 80}%` }} /></button>
       <div className="rinfo"><b>{b.title}</b><span>Page {page} of {b.pages}</span><button onClick={() => setPage(b.id, page + step)} aria-label={`Read ${plural(step, "page")} of ${b.title}`}>Read {plural(step, "page")}</button></div>
     </div>
   );
@@ -53,7 +53,7 @@ export default function Shelf({ mini }: { mini?: boolean }) {
   const spine = (b: Item, note: string) => {
     const w = thick(b), h = hash(b.id);
     place(w, (x) => (
-      <button key={b.id} className={`bk k${h % 3}${x + w + COVER > width ? " flip" : ""}`} style={{ ...tint(b), "--w": `${w}px`, "--h": `${Math.max(150 + ((h >> 4) % 30), Math.min(200, b.title.length * 7.4 + 58))}px` } as CSSProperties} onClick={() => openBook(b)} aria-label={`${b.title}, ${note}`}>
+      <button key={b.id} className={`bk k${h % 3}${x + w + COVER > width ? " flip" : ""}`} style={{ ...tint(b), "--w": `${w}px`, "--h": `${Math.max(150 + ((h >> 4) % 30), Math.min(200, b.title.length * 7.4 + 58))}px` } as CSSProperties} onClick={(e) => openBook(b, e.currentTarget)} aria-label={`${b.title}, ${note}`}>
         <span className="sp"><span>{b.title}</span></span><span className="cov"><Cover b={b} /></span>
       </button>
     ));

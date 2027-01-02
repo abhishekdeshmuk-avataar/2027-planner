@@ -21,6 +21,7 @@ export function SoundSettings() {
     <div className="sounds">
       <label className="tickrow"><input type="checkbox" checked={!!cfg().sound} onChange={flip} />Play the sounds of the scene on Today</label>
       <label>Volume<input type="range" min={5} max={100} step={5} value={loud()} disabled={!cfg().sound} onChange={(e) => save("settings", "settings", { loud: +e.target.value })} /></label>
+      <label className="tickrow"><input type="checkbox" checked={!!cfg().scratch} onChange={() => save("settings", "settings", { scratch: !cfg().scratch })} />Play the sound of the pencil in the journal</label>
     </div>
   );
 }

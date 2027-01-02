@@ -63,7 +63,7 @@ dialog::backdrop{opacity:0;transition:opacity .2s ease,display .2s allow-discret
 #views{opacity:0;scale:.96;transform-origin:100% 0;transition:opacity .2s var(--ease-out),scale .2s var(--ease-out),display .2s allow-discrete,overlay .2s allow-discrete}#views:popover-open{opacity:1;scale:1}@starting-style{#views:popover-open{opacity:0;scale:.96}}
 @media(hover:hover) and (pointer:fine){.vart .view{transition:scale .3s var(--ease-out)}.vtile:hover .view{scale:1.06}}
 .ph{animation:pin .4s var(--ease-out) backwards;animation-delay:calc(var(--i,0)*50ms)}@keyframes pin{from{opacity:0;scale:1.07}}
-.diary .card{animation:rise .42s var(--ease-out) backwards}.diary .card+.card{animation-delay:.07s}.diary .card:nth-child(3){animation-delay:.14s}.flip .card{animation:none}
+.diary .card{animation:rise .42s var(--ease-out) backwards}.diary .card+.card{animation-delay:.07s}.diary .card:nth-child(3){animation-delay:.14s}.diary :is(.flip,.leafs) .card{animation:none}
 .refl .on{animation:pop .32s var(--ease-out) backwards;animation-delay:calc(var(--i,0)*18ms + .1s)}.snap{animation:pin .4s var(--ease-out) backwards;animation-delay:calc(var(--i,0)*50ms)}.rise-sun{animation:sunup .9s var(--ease-out) .1s backwards}@keyframes sunup{from{opacity:0;transform:translateY(46px)}}
 @media(hover:hover) and (pointer:fine){.snap:hover{rotate:0deg!important;scale:1.03}}
 .pc{animation:rise .4s var(--ease-out) backwards;animation-delay:calc(var(--i,0)*60ms + .15s);transition:background-color .25s ease,box-shadow .25s ease}.stem{animation:filly .45s var(--ease-out) backwards;animation-delay:calc(var(--i,0)*60ms + .35s)}.tsun,.tmoon.up{animation:sunup .9s var(--ease-out) .1s backwards}.skyart .tw{animation:twinkle 4s ease-in-out infinite}
@@ -91,6 +91,3 @@ dialog,#toast{scale:1!important;translate:none!important;transition:opacity .15s
 .lan,.fly{display:none}
 }
 .petal{position:absolute;left:50%;top:50%;width:9px;height:9px;border-radius:50% 0;pointer-events:none;z-index:5}
-
-/* the cover swings open from the spine */
-@media(prefers-reduced-motion:no-preference) and (min-width:761px){.oleft{animation:unfold .48s var(--ease-out) backwards}@keyframes unfold{from{transform:rotateY(86deg)}}}

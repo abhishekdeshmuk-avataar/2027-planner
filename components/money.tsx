@@ -6,6 +6,7 @@ import { addFlow, byCategory, byDay, ceiling, dayId, daysCounted, look, names, p
 import { drop, make, now, put, useStore } from "@/lib/store";
 import { toast } from "@/lib/ui";
 import { editFlow, editJar, editSaving } from "./dialogs";
+import Slip, { Barcode } from "./slip";
 import { Bar, Icon, IconButton, Rupees } from "./ui";
 
 const IN = "var(--in)", OUT = "var(--out)"; // checked for contrast and colour blindness
@@ -16,7 +17,7 @@ const nice = (k: string) => fmt(k, { weekday: "long", day: "numeric", month: "lo
 
 /** The quick way in: an amount, one tap for the category, done. */
 function Logger({ onAdded }: { onAdded: (k: string) => void }) {
-  const [kind, setKind] = useState("expense"), [amount, setAmount] = useState(""), [cat, setCat] = useState(""), [own, setOwn] = useState(""), [date, setDate] = useState(""), [note, setNote] = useState(""), [ask, setAsk] = useState("");
+  const [kind, setKind] = useState("expense"), [amount, setAmount] = useState(""), [cat, setCat] = useState(""), [own, setOwn] = useState(""), [date, setDate] = useState(""), [note, setNote] = useState(""), [ask, setAsk] = useState(""), [slip, setSlip] = useState("");
   const box = useRef<HTMLInputElement>(null), k = date || now, turn = (to: string) => (setKind(to), setCat(""), setOwn(""), setAsk(""));
   const add = (e: FormEvent) => {
     e.preventDefault();
@@ -24,7 +25,7 @@ function Logger({ onAdded }: { onAdded: (k: string) => void }) {
     if (!(n > 0)) return setAsk("Type an amount first."), box.current?.focus();
     if (!name) return setAsk(cat === "+" ? "Give the new category a name." : "Pick a category.");
     const id = addFlow(kind, name, n, k, note.trim());
-    setAmount(""); setNote(""); setOwn(""); setCat(""); setAsk("");
+    setAmount(""); setNote(""); setOwn(""); setCat(""); setAsk(""); setSlip(id);
     toast(`${money(n)} ${kind === "income" ? "from" : "on"} ${name} added`, () => put({ c: "money", id, kind: "del" }));
     onAdded(k); box.current?.focus();
   };
@@ -40,7 +41,7 @@ function Logger({ onAdded }: { onAdded: (k: string) => void }) {
       <input aria-label="Note" placeholder={kind === "income" ? "Where from? (optional)" : "What was it? (optional)"} maxLength={160} value={note} onChange={(e) => setNote(e.target.value)} />
       <div className="when"><button type="button" className="btn alt" aria-pressed={k === now} onClick={() => setDate("")}>Today</button><button type="button" className="btn alt" aria-pressed={k === shift(now, -1)} onClick={() => setDate(shift(now, -1))}>Yesterday</button><input type="date" aria-label="Day" max={now} value={k} onChange={(e) => setDate(e.target.value && e.target.value <= now ? e.target.value : "")} /></div>
       {ask && <p className="small late" role="alert">{ask}</p>}
-      <button className="btn">Add {kind}</button>
+      <div className="print"><button className="btn">Add {kind}</button>{slip && <Slip key={slip} id={slip} onDone={() => setSlip("")} />}</div>
     </form>
   );
 }
@@ -91,6 +92,7 @@ function Log({ month, cat, day, onAll }: { month: string; cat: string; day: stri
         {days.length > some.length && <button className="btn alt more-days" onClick={() => setAll(true)}>Show {plural(days.length - some.length, "earlier day")}</button>}
         {!!whole.length && <div>{head("Whole month", whole)}{lines(whole)}</div>}
         {!l.length && <p className="soft" style={{ padding: "12px 0" }}>{day ? "Nothing logged on this day." : `Nothing logged in ${monthName(month)} yet.`}</p>}
+        {!!l.length && <div className="tot">{total(l.filter((x) => x.kind === "income")) > 0 && <p><span>In</span><span>{money(total(l.filter((x) => x.kind === "income")))}</span></p>}<p><b>Total spent</b><b>{money(total(l.filter((x) => x.kind === "expense")))}</b></p><Barcode of={month + cat + day} /></div>}
       </div>
     </div>
   );

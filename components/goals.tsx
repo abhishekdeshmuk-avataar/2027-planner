@@ -1,15 +1,16 @@
 "use client";
-import { useEffect, useState } from "react";
-import { tone } from "@/lib/art";
+import { useEffect, useState, type CSSProperties } from "react";
 import type { Doc } from "@/lib/collections";
 import { fmt, plural, short } from "@/lib/dates";
-import { addTodo, goalNow, howOf, list, pct, toggleStep, unitOf, type Item } from "@/lib/logic";
+import { addTodo, goalNow, hash, howOf, list, pct, toggleStep, unitOf, type Item } from "@/lib/logic";
 import { now, save, useStore } from "@/lib/store";
 import { bounce, toast } from "@/lib/ui";
 import { CATS, editGoal, editStep } from "./dialogs";
 import { Bar, Check, IconButton, Num } from "./ui";
 
 const COLOR: Record<string, string> = { Career: "#5f4390", Skills: "#33599b", YouTube: "#b34a24", Money: "#33704f", Health: "#a8452f", Mind: "#71409a", Learning: "#2f6f62", Family: "#9c3a68", Life: "#85570a" };
+/** The paper of each note, and how much of the category's ink goes on it. */
+const PAPER: Record<string, string> = { Career: "#e5daf8", Skills: "#d2e5f9", YouTube: "#ffd9c6", Money: "#d8eec6", Health: "#ffd6d0", Mind: "#ecd8f5", Learning: "#caeee0", Family: "#fcd4e2", Life: "#fff0a8" };
 
 function Step({ g, s }: { g: Item; s: Doc }) {
   const late = !s.done && s.due && s.due < now;
@@ -28,12 +29,12 @@ function Step({ g, s }: { g: Item; s: Doc }) {
 }
 
 function Goal({ g }: { g: Item }) {
-  const p = pct(g), how = howOf(g), color = tone(COLOR[g.cat] ?? "#5f4390"), late = g.due && g.due < now && p < 100;
+  const p = pct(g), how = howOf(g), color = `color-mix(in srgb,${COLOR[g.cat] ?? "#85570a"} 82%,#1d1206)`, late = g.due && g.due < now && p < 100;
   const steps = [...(g.steps ?? [])].sort((a: Doc, b: Doc) => ((a.due || "9") < (b.due || "9") ? -1 : (a.due || "9") > (b.due || "9") ? 1 : 0));
   const nudge = (s: 1 | -1) => save("goals", g.id, how === "count" ? { count: Math.round(((g.count || 0) + s * (g.by || 1)) * 1000) / 1000 } : { progress: Math.max(0, Math.min(100, p + s * 5)) });
   const n = goalNow(g).toLocaleString("en-IN");
   return (
-    <div className="card goal" id={`g-${g.id}`}>
+    <div className="card goal" id={`g-${g.id}`} style={{ "--note": PAPER[g.cat] ?? "#fff0a8", "--lean": `${(hash(g.id) % 5) * 0.35 - 0.7}deg` } as CSSProperties}><i className="nsh" aria-hidden="true" /><div className="npaper">
       <div className="row" style={{ alignItems: "start" }}>
         <div style={{ flex: 1 }}>
           <p className="meta">{g.cat && <span style={{ color }}>{g.cat} </span>}{g.due && <span className={late ? "late" : ""}>{late ? "was due" : "by"} {fmt(g.due, { day: "numeric", month: "short", year: "numeric" })}</span>}</p>
@@ -51,7 +52,7 @@ function Goal({ g }: { g: Item }) {
       <Bar value={p} color={color} />
       {steps.length ? <><ul style={{ marginTop: 10 }}>{steps.map((s: Doc) => <Step key={s.id} g={g} s={s} />)}</ul><button className="link" onClick={() => editStep(g.id)}>Add a milestone</button></>
         : p < 100 && <div className="need">This goal has no plan yet. What is the first milestone?<br /><button className="link" style={{ padding: 0 }} onClick={() => editStep(g.id)}>Add a milestone</button></div>}
-    </div>
+    </div><i className="ncurl" aria-hidden="true" /></div>
   );
 }
 
