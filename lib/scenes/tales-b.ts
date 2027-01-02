@@ -1,3 +1,4 @@
+import { desertMore, festivalMore, fujiMore, jungleMore, savannaMore, treeMore } from "./more-b";
 import { acorn, bough, chameleon, child, egret, hippo, kite, macaque, mango, mound, persimmon, pie, raccoon, rope, sloth, squirrel, toyBalloon, woodpecker, type Dress } from "./cast";
 import { fox, leaper, meerkat, owl, toucan } from "./creatures";
 import { at, clamp, dot, fade, glow, lerp, mix, oval, TAU, type Ctx, type G } from "./kit";
@@ -47,7 +48,7 @@ export function fujiTales(p: Shrine & Climb) {
       stroller(c, s.m, x, y, k, back > 0 ? -1 : 1, a * 5, b < 0 || back > 0 ? 1 : 0, "#3f7f86", "#f1d9a0", meBow); const biscuit = (X: number, Y: number, r = 2.5) => { g.fillStyle = s.m("#e0a95c"); oval(g, X, Y, r, r * 0.82); g.fillStyle = s.m("#b97f3c"); dot(g, X - 0.7, Y - 0.3, 0.45); dot(g, X + 0.8, Y + 0.5, 0.4); };
       const give = soft(b, 6.2, 7); if (b > 5.8 && b < 9) biscuit(lerp(x + 7 * k, q.x - 15.5 * q.k, give), lerp(y - 11 * k, q.y - 17 * q.k, give), 2.6 * (1 - part(b, 7.4, 9) * 0.9)); if (b > 7.4 && b < 9.2) { g.fillStyle = s.m("#e0a95c"); for (let i = 0; i < 6; i++) { const f = frac(b * 1.4 + i / 6); dot(g, q.x - 15 * q.k + (noise(i) - 0.5) * 6, q.y - 15 * q.k + f * 13, 0.6); } }
     } },
-    ...fujiDays(p),
+    ...fujiDays(p), ...fujiMore(p),
   ]);
 }
 
@@ -79,7 +80,7 @@ export function desertTales(p: Sands) {
       if (s.end === 0) { if (b < 2) { const q = q0 + b * 46 * (1 - b * 0.2), x = X(q), y = Y(x), hop = Math.abs(Math.sin(b * 4.5)) * 7; g.fillStyle = dark; oval(g, x, y + 1, 17 * k, 2.4); g.save(); g.translate(x, y - 14 * k - hop); g.rotate(d * b * 7.5); p.weed(g, 0, 0, R * 0.95, 0, brush); g.scale(d * k * 0.9, k * 0.9); g.translate(-4, 15); fox(g, 2, 0.8, t, s.m, true); g.restore(); cloudlet(c, x - d * 14, y, frac(b * 1.6) * 1.4, 18, s.m("#f3d3a0"), 7); } else { const q1 = q0 + 2 * 46 * 0.6, go = Math.max(0, b - 5.4), x = X(q1 + go * 60), shake = b > 3.6 && b < 4.6 ? Math.sin(b * 40) * 0.07 : 0; put(c, x, Y(x), k, d, (z) => { z.rotate(shake); fox(z, go * 12, go ? 1 : 0, t, s.m, true); if (b < 4.1) { p.weed(z, 21, -29, 9, 0.4, brush); } }, 15, 0, dark); if (b > 4.1) { const f = Math.min(b - 4.1, 1.6), q = q1 + 26 * k + f * 34; ball(X(q), Math.abs(Math.sin(f * 5)) * 7 * (1 - f / 1.7) + 24 * k * (1 - part(f, 0, 0.3)), f * 6, 9 * k); } } }
       else { const q = q0 + b * V * 1.7, h = bounce(a) + b * b * 26; if (X(q) > c.L - 60 && X(q) < c.R + 60) ball(X(q), h, d * q / R * 0.8); const s0 = q0 + 30 * (1 - Math.exp(-b * 2)), home = Math.max(0, b - 5); if (b < 0.35) cloudlet(c, X(s0), Y(X(s0)), b, 14, s.m("#f3d3a0"), 6); const x = X(s0 - home * 56); put(c, x, Y(x), k, home ? -d : d, (z) => { z.rotate(b > 0.6 && !home ? -0.08 : 0); fox(z, a * 12, home ? 1 : b < 0.5 ? 0.8 : 0, t, s.m, true); }, 15, b < 0.45 ? arc(b / 0.45, 13) : 0, dark); }
     } },
-    ...desertDays(p),
+    ...desertDays(p), ...desertMore(p),
   ]);
 }
 
@@ -114,7 +115,7 @@ export function festivalTales(p: Ghat) {
       const burst = (b: number, cx: number, cy: number, size: number, cols: string[]) => { if (b < 0 || b > 4.6) return; const f = 1 - Math.exp(-b * 1.9), al = clamp(1.25 - b / 3.5); if (b < 0.35) glow(g, cx, cy, size * 1.9, "#fff3d0", (0.35 - b) * 2.8); glow(g, cx, cy, size * 1.5, cols[0], 0.3 * al); g.lineCap = "round"; [[46, 1, 0], [34, 0.72, 1], [22, 0.44, 2]].forEach(([n, z, j]) => { g.strokeStyle = cols[j]; for (let i = 0; i < n; i++) { const w = (i / n) * TAU + j * 0.4, l = size * z * f * (0.94 + noise(i, j + 1) * 0.1), q = (v: number, e: number) => [cx + Math.cos(w) * l * v, cy + Math.sin(w) * l * v + 9 * e * e * v]; g.globalAlpha = al * (b > 1.8 ? 0.4 + 0.6 * Math.abs(Math.sin(b * 13 + i * 2)) : 1); g.lineWidth = 1.7; g.beginPath(); g.moveTo(...(q(0.62, b * 0.8) as [number, number])); g.quadraticCurveTo(...(q(0.84, b * 0.92) as [number, number]), ...(q(1, b) as [number, number])); g.stroke(); const [hx, hy] = q(1, b); g.fillStyle = "#fffbe8"; dot(g, hx, hy, 1.6); if (i % 3 === 0) { g.globalAlpha = al * 0.25; g.fillStyle = cols[j]; oval(g, hx + Math.sin(t * 3 + i) * 2, 268 + (262 - Math.min(hy, 262)) * 0.4, 5, 1.1); } } }); g.globalAlpha = 1; };
       const b = a - go - 1.15; burst(b, X, T, R, ["#ffcf5a", "#ff7a6a", "#fff3c4"]); if (s.end) { burst(b - 0.9, X - R * 0.95, T + 26, R * 0.55, ["#7fe3ff", "#b58bff", "#ffffff"]); burst(b - 1.5, X + R * 0.95, T + 20, R * 0.55, ["#ff9ad5", "#7df0a5", "#ffffff"]); }
     } },
-    ...festivalDays(),
+    ...festivalDays(), ...festivalMore(),
   ]);
 }
 
@@ -146,7 +147,7 @@ export function treeTales(nooks: () => Nest[], ground: (x: number) => number) {
         else if (!bad) { const run = Math.max(0, a - 14.6) * 62; if (run < 180) { g.globalAlpha = show * (1 - part(run, 110, 170)); beast(lx + e * run, e, run ? 1.1 : 0, true); } }
         else { const f = part(a, 11.8, 12.7), sit = a > 12.7, lick = a > 14 && a < 18.6, go = Math.max(0, a - 19.2) * 44, X = lx + e * (12 * f + go); g.globalAlpha = show * (1 - part(go, 90, 150)); if (!sit) { g.save(); g.translate(lerp(lx, lx + e * 12, f), lerp(hold, gy - 8, f * f)); g.rotate(-PI / 2 + f * (e > 0 ? PI / 2 : -PI / 2)); g.scale(k, k * 1); raccoon(g, a * 9, 1, t, s.m); g.restore(); PIE(px - 6 * f, lerp(py - 4, gy - 40, f * f) - arc(f, 16), 0.95, 0, f * 5); } else { put(c, X, gy, k, e, (z) => { if (!go) z.rotate(-0.22); raccoon(z, go * 0.3, go ? 1 : 0, t, s.m); const slip = part(a, 13.3, 15.4); if (slip < 1) { z.save(); z.translate(13 + slip * 9, -21 + slip * 20); z.rotate(PI + 0.25 + slip * 1.2); z.scale(0.76, 0.76); pie(z, s.m, t, 0); z.restore(); } if (a < 19) { z.fillStyle = s.m("#b53a4e"); for (const [x, y, r] of [[16, -15, 1.7], [20, -12, 1.3], [12, -19, 1.5]]) dot(z, x, y, r * (1 - part(a, 15, 18.6))); z.fillStyle = s.m("#e8be74"); dot(z, 17, -18, 1.3 * (1 - part(a, 15, 18.6))); } if (lick && Math.sin(a * 9) > 0) { z.fillStyle = s.m("#f0798a"); oval(z, 24, -10, 2.2, 1.2, 0.4); } }, 13, 0, shade); if (a > 15.4) { g.globalAlpha = show * (1 - part(a, 20, 22)); PIE(lx + e * 30, gy + 1, 0.95, 0, 0); } cloudlet(c, lx + e * 12, gy, a - 12.7, 15, s.m("#e6d7ae"), 7); } } } g.restore();
     } },
-    ...treeDays(nooks, ground),
+    ...treeDays(nooks, ground), ...treeMore(nooks, ground),
   ]);
 }
 
@@ -177,7 +178,7 @@ export function savannaTales(p: Plain) {
       const arrive = soft(a, 3.4, 6), leave = a > 14.5 ? part(a, 14.5, s.end ? 15.6 : 19) : 0, home = s.end ? soft(a, 18.2, 19.6) : 0; if (up > 0.02) { g.save(); g.beginPath(); g.rect(x - 70, y - 80, 140, 80); g.clip(); g.translate(x, y + deep); g.scale(k, k); hippo(g, t, s.m, yawn); if (again > 0) { g.fillStyle = s.m("#4f9a58"); oval(g, 9, -17, 7, 1.9); g.fillStyle = s.m("#ff9dbb"); for (const e of [-1, 0, 1]) oval(g, 9 + e * 2.4, -20, 1.6, 3.2, e * 0.5); g.fillStyle = s.m("#ffe08a"); dot(g, 9, -19, 1.1); } g.restore(); g.strokeStyle = fade("#ffffff", 0.5 * up); g.lineWidth = 0.9; g.beginPath(); g.ellipse(x - 8 * k, y + 0.5, 34 * k, 2.6, 0, 0.1, PI - 0.1); g.stroke(); } rings(c, x - 8 * k, y, a - 1, 18, 0.16); rings(c, x - 8 * k, y, a - 14.2, 18, 0.16); if (sink > 0.5 && a < 17) for (let i = 0; i < 5; i++) { const f = frac(a * 0.8 + i / 5); g.fillStyle = `rgba(255,255,255,${0.7 * (1 - f)})`; dot(g, x + 10 * k + (noise(i) - 0.5) * 16, y - 0.5 - f * 2, 0.8 + f * 1.3); }
       if (a > 3.4 && !(leave >= 1 && !s.end)) { const seatY = y - 15 * k + deep * (a < 16 ? 1 : 1), side = o.x - 150, wait = [x + 24 * k, y - 44 * k], ride = Math.min(seatY, y - 1 + 5 * k); let X = x - 12 * k, Yy = ride, fly = 0, way = 1, clip = 999; if (arrive < 1) { X = lerp(side, x - 12 * k, arrive); Yy = lerp(y - 92, y - 15 * k, arrive) - Math.sin(arrive * PI) * 9; fly = arrive < 0.94 ? 1 : 0; } else if (leave > 0 && !s.end) { X = x - 12 * k + leave * 190; Yy = ride - leave * 130; fly = 1; } else if (s.end && a > 14.5) { if (home < 1) { X = lerp(lerp(x - 12 * k, wait[0], ease(leave)), x - 12 * k, home); Yy = lerp(lerp(y + 2, wait[1], ease(leave)), y - 15 * k, home) + Math.sin(a * 5) * 1.5 * (1 - home); fly = home < 0.95 ? 1 : 0; way = home > 0 ? -1 : 1; } else { const off = part(a, 22, 24); X = x - 12 * k - off * 150; Yy = y - 15 * k + (off ? 0 : deep) - off * 110; fly = off ? 1 : 0; way = -1; } } else clip = y; g.save(); if (clip < 900) { g.beginPath(); g.rect(X - 30, Yy - 50, 60, clip - Yy + 50); g.clip(); } g.translate(X, Yy); g.scale(way * k * 0.92, k * 0.92); egret(g, t, fly, s.m); g.restore(); if (leave > 0 && leave < 0.5) spray(c, x - 12 * k, y, a - 14.5, 9, 18, "#ffffff"); }
     } },
-    ...savannaDays(p),
+    ...savannaDays(p), ...savannaMore(p),
   ]);
 }
 
@@ -205,6 +206,6 @@ export function jungleTales(p: Falls) {
       const fly = s.end === 1 && a > 15.5, snap = a > 18.2 && a < 18.75 ? Math.sin(part(a, 18.2, 18.75) * PI) : 0, caught = a > 18.47, fx = x - 23 - 34 + Math.sin(a * 2.1) * 4 * (1 - part(a, 17.4, 18)), fy = Yb(x / full) - 15 + Math.cos(a * 2.7) * 4 * (1 - part(a, 17.4, 18)); g.save(); g.translate(x + Math.sin(a * 5) * (walk > 0 && walk < 1 ? 1.2 : 0), Yb(x / full) - 1); g.rotate(-0.06); chameleon(g, a * 4, walk > 0 && walk < 1 ? 1 : 0, t, skin, mark, snap * 33, dots); g.restore();
       if (fly && !(caught && snap <= 0)) { const inn = soft(a, 15.5, 17.4), X = caught ? lerp(x - 25, fx, snap) : lerp(-80, fx, inn), Yy = lerp(fy - 50, fy, inn); g.fillStyle = "rgba(255,255,255,.7)"; const w = Math.abs(Math.sin(t * 40)); oval(g, X - 1.4, Yy - 2, 2.4, 1 + w, -0.6); oval(g, X + 1.4, Yy - 2, 2.4, 1 + w, 0.6); g.fillStyle = s.m("#2f2a3a"); oval(g, X, Yy, 1.8, 1.3); } g.restore();
     } },
-    ...jungleDays(p),
+    ...jungleDays(p), ...jungleMore(p),
   ]);
 }

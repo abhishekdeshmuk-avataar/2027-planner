@@ -91,3 +91,6 @@ dialog,#toast{scale:1!important;translate:none!important;transition:opacity .15s
 .lan,.fly{display:none}
 }
 .petal{position:absolute;left:50%;top:50%;width:9px;height:9px;border-radius:50% 0;pointer-events:none;z-index:5}
+
+/* the cover swings open from the spine */
+@media(prefers-reduced-motion:no-preference) and (min-width:761px){.oleft{animation:unfold .48s var(--ease-out) backwards}@keyframes unfold{from{transform:rotateY(86deg)}}}

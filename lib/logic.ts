@@ -158,6 +158,15 @@ export const pagesOn = (k: string) => Object.values(dayOf(k).read ?? {}).reduce<
 export const bookYear = () => now.slice(0, 4);
 export const finished = (y = now.slice(0, 4)) => list("books").filter((b) => b.status === "done" && (b.doneOn || "").startsWith(y));
 export const stepPages = () => cfg().readStep || 10;
+/** Finished without logging the pages that were left: you may have read them on other days. */
+export function finishBook(id: string) {
+  const b = S.books.get(id);
+  if (!b || b.status === "done") return;
+  const { page = 0, status, doneOn = null } = b;
+  save("books", id, { status: "done", doneOn: now, ...(b.pages ? { page: b.pages } : {}) });
+  confetti(160);
+  toast(`You finished ${b.title}`, () => save("books", id, { page, status, doneOn }));
+}
 export function setPage(id: string, to: number) {
   const b = S.books.get(id);
   if (!b?.pages) return;

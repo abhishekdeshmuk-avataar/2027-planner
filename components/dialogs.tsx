@@ -9,8 +9,9 @@ import { addFlow, named, names, round } from "@/lib/money";
 import { parse, type Parsed } from "@/lib/quick";
 import { drop, make, now, put, S, save } from "@/lib/store";
 import { closeDialog, openDialog, toast } from "@/lib/ui";
-import { Bar, Field, FormDialog, Pick, type Values } from "./ui";
+import { Field, FormDialog, Pick, type Values } from "./ui";
 import { MoodPicker } from "./moods";
+import OpenBook from "./open-book";
 
 const PLAN_MINUTES = 60;
 
@@ -79,7 +80,7 @@ function HabitForm({ h }: { h?: Item }) {
       {(KIND_NOTE[kind] || TARGET[kind]) && <p className="soft small">{KIND_NOTE[kind]} {TARGET[kind] && "Without a target, any amount counts as done."}</p>}
       <div className="two">
         <Pick label="How often" name="per" value={String(h?.per || 7)} options={[["7", "Every day"], ...[6, 5, 4, 3, 2, 1].map((n): [string, string] => [String(n), n === 1 ? "Once a week" : `${n} days a week`])]} />
-        <Pick label="Area" name="area" value={h ? area(h) : ""} options={[...(h ? [] : [["", "Choose for me"] as [string, string]]), ["Body", "Body"], ["Mind", "Mind"], ["Life", "Life"]]} />
+        <Pick label="Area" name="area" value={h ? area(h) : ""} options={[...(h ? [] : [["", "Automatic"] as [string, string]]), ["Body", "Body"], ["Mind", "Mind"], ["Life", "Life"]]} />
       </div>
       <p className="soft small">With fewer than 7 days, rest days never break your streak. It counts in weeks.</p>
     </FormDialog>
@@ -234,11 +235,11 @@ export function editStep(gid: string, s?: Doc) {
 }
 
 /* ---------- library ---------- */
-export function editBook(b?: Item) {
+export function editBook(b?: Item, back = false) {
   const color = b?.color || BOOKC[S.books.size % BOOKC.length];
-  openDialog(<BookForm b={b} color={color} />);
+  openDialog(<BookForm b={b} color={color} back={back} />);
 }
-function BookForm({ b, color }: { b?: Item; color: string }) {
+function BookForm({ b, color, back }: { b?: Item; color: string; back: boolean }) {
   const [shelf, setShelf] = useState<string>(b?.status || "reading");
   const onSave = (v: Values): false | void => {
     const title = v.title.trim(), pages = Math.round(+v.pages) || null;
@@ -249,6 +250,7 @@ function BookForm({ b, color }: { b?: Item; color: string }) {
     if (status === "done" || (pages && page >= pages)) (status = "done"), (page = pages!);
     const d = { title, author: v.author.trim(), pages, page, status, color: v.color || color, doneOn: status === "done" ? b?.doneOn || now : null };
     b ? save("books", b.id, d) : make("books", d);
+    if (b && back) openBook(b);
   };
   return (
     <FormDialog title={b ? "Edit book" : "Add a book"} onSave={onSave} onDelete={b && (() => drop("books", b.id, "Book"))}>
@@ -263,22 +265,8 @@ function BookForm({ b, color }: { b?: Item; color: string }) {
     </FormDialog>
   );
 }
-export function openBook(b: Item) {
-  if (b.status !== "reading" || !b.pages) return editBook(b);
-  const onSave = (v: Values) => {
-    const by = +v.page - (b.page || 0);
-    if (by > 0 && by <= 60) save("settings", "settings", { readStep: by });
-    setPage(b.id, +v.page);
-  };
-  openDialog(
-    <FormDialog title={b.title} onSave={onSave}>
-      {b.author && <p className="soft">{b.author}</p>}
-      <Bar value={((b.page || 0) / b.pages) * 100} />
-      <Field label={`Page you’re on, of ${b.pages}`} name="page" type="number" min="0" max={b.pages} inputMode="numeric" value={b.page || 0} required />
-      <button type="button" className="link" style={{ justifySelf: "start" }} onClick={() => editBook(b)}>Edit book details</button>
-    </FormDialog>,
-  );
-}
+/** Opens the book itself. Editing it comes back to the same open book. */
+export const openBook = (b: Item) => openDialog(<OpenBook id={b.id} onEdit={() => editBook({ ...S.books.get(b.id), id: b.id } as Item, true)} />);
 export const bookTarget = () => {
   const t = cfg().bookTarget;
   openDialog(

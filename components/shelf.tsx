@@ -34,7 +34,7 @@ function Frame() {
 
 type Row = { nodes: ReactNode[]; used: number };
 export default function Shelf({ mini }: { mini?: boolean }) {
-  const ref = useRef<HTMLDivElement>(null), [width, setWidth] = useState(600), [open, setOpen] = useState<string | null>(null);
+  const ref = useRef<HTMLDivElement>(null), [width, setWidth] = useState(600);
   useEffect(() => {
     const o = new ResizeObserver(([e]) => setWidth(Math.max(236, e.contentRect.width - 20)));
     o.observe(ref.current!);
@@ -49,16 +49,11 @@ export default function Shelf({ mini }: { mini?: boolean }) {
     row.nodes.push(typeof node === "function" ? node(row.used) : node);
     row.used += w + GAP;
   };
-  const tap = (b: Item) => (e: React.MouseEvent<HTMLButtonElement>) => {
-    // With a mouse the cover is already out, so one click opens it. On a phone the first tap slides it out.
-    if (open === b.id || (matchMedia("(hover:hover)").matches && e.currentTarget.matches(":hover"))) return openBook(b);
-    setOpen(b.id);
-  };
   const thick = (b: Item) => 36 + Math.min(12, Math.floor((b.pages || 240) / 50));
   const spine = (b: Item, note: string) => {
     const w = thick(b), h = hash(b.id);
     place(w, (x) => (
-      <button key={b.id} className={`bk k${h % 3}${open === b.id ? " open" : ""}${x + w + COVER > width ? " flip" : ""}`} style={{ ...tint(b), "--w": `${w}px`, "--h": `${Math.max(150 + ((h >> 4) % 30), Math.min(200, b.title.length * 7.4 + 58))}px` } as CSSProperties} onClick={tap(b)} aria-label={`${b.title}, ${note}`}>
+      <button key={b.id} className={`bk k${h % 3}${x + w + COVER > width ? " flip" : ""}`} style={{ ...tint(b), "--w": `${w}px`, "--h": `${Math.max(150 + ((h >> 4) % 30), Math.min(200, b.title.length * 7.4 + 58))}px` } as CSSProperties} onClick={() => openBook(b)} aria-label={`${b.title}, ${note}`}>
         <span className="sp"><span>{b.title}</span></span><span className="cov"><Cover b={b} /></span>
       </button>
     ));

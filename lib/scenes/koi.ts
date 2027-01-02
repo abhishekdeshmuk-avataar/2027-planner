@@ -141,11 +141,14 @@ export function koi(): Scene {
       g.fillStyle = down(g, c.T, H, POOL[p]); g.fillRect(c.L, 0, c.w, H);
       for (let i = 0; i < 90; i++) { g.fillStyle = fade(m(["#5b8f94", "#8fb7a8", "#3f7f8c", "#a8bfae"][i % 4]), 0.2 + q() * 0.14); oval(g, at(c, q()), 170 + q() * 210, 5 + q() * 12, 3 + q() * 7, q() * 3); }
       for (const u of [0.02, 0.5, 0.98]) glow(g, at(c, u), 370, 170, m("#1b6f80"), 0.35);
+      { const r = rnd(111), n = c.wide ? 620 : 300; for (let i = 0; i < n; i++) { const x = at(c, r()), y = c.T + 30 + r() ** 0.8 * (H - c.T - 30), k = (2 + r() ** 2 * 7) * (0.6 + 0.5 * (y / H)), a = (0.1 + r() * 0.16) * (0.35 + 0.75 * (y / H)), tilt = r() * 3; g.fillStyle = fade(m("#0e5266"), a); oval(g, x + k * 0.22, y + k * 0.26, k, k * 0.68, tilt); g.fillStyle = fade(m(["#7fb0a8", "#a9c4b4", "#5b98a0", "#c4c9ae", "#8fa8b4"][i % 5]), a * 1.25); oval(g, x, y, k * 0.95, k * 0.62, tilt); g.fillStyle = fade("#ffffff", a * 0.55); oval(g, x - k * 0.25, y - k * 0.2, k * 0.42, k * 0.2, tilt); }
+        for (let i = 0; i < (c.wide ? 26 : 12); i++) { const x = at(c, r()), y = 190 + r() * 180, q2 = r() * TAU, k = 4 + r() * 4; g.save(); g.translate(x, y); g.rotate(q2); g.fillStyle = fade(m(["#b88a4a", "#8a9a4f", "#a86a4a"][i % 3]), 0.34); g.beginPath(); g.moveTo(-k, 0); g.quadraticCurveTo(0, -k * 0.6, k, 0); g.quadraticCurveTo(0, k * 0.6, -k, 0); g.fill(); g.strokeStyle = fade("#ffffff", 0.16); g.lineWidth = 0.5; g.beginPath(); g.moveTo(-k, 0); g.lineTo(k, 0); g.stroke(); g.restore(); } } // pebbles and old leaves on the floor of the pond
       // the bank: smooth stones and moss at both corners
       for (const e of [0, 1]) for (let i = 0; i < 7; i++) {
         const x = at(c, e ? 1.005 - i * 0.021 : -0.005 + i * 0.021), y = 384 - (6 - i) * 7.5 + q() * 5, w = 17 + q() * 9;
         g.fillStyle = "rgba(8,50,70,.2)"; oval(g, x + 3, y + 5, w, w * 0.66);
         const v = g.createLinearGradient(0, y - w * 0.6, 0, y + w * 0.6); v.addColorStop(0, m(["#c9cfc8", "#b7bdb9", "#d3d1c4"][i % 3])); v.addColorStop(1, m("#7d8a8c")); g.fillStyle = v; oval(g, x, y, w, w * 0.64, (q() - 0.5) * 0.5);
+        { const r = rnd(112 + i + e * 9); for (let j = 0; j < 22; j++) { const a = r() * TAU, d = Math.sqrt(r()) * 0.85; g.fillStyle = fade(j % 2 ? "#ffffff" : m("#5d6a70"), 0.28); dot(g, x + Math.cos(a) * d * w, y + Math.sin(a) * d * w * 0.58, 0.4 + r() * 0.8); } g.strokeStyle = fade(m("#5d6a70"), 0.4); g.lineWidth = 0.6; g.beginPath(); g.moveTo(x - w * 0.5, y + r() * 4); g.lineTo(x - w * 0.1, y + 2); g.lineTo(x + w * 0.4, y - r() * 4); g.stroke(); }
         if (i % 2) { g.fillStyle = fade(m("#86b86a"), 0.85); oval(g, x - 4, y - w * 0.36, w * 0.5, w * 0.2, -0.1); }
       }
     },

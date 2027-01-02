@@ -83,3 +83,41 @@ test("a photo can be added to a day, captioned and removed", async ({ page }) =>
   await expect(page.locator(".snap")).toHaveCount(0);
   await expect.poll(async () => (await page.request.get(`/api/photos/${asset}`)).status()).toBe(404);
 });
+
+for (const width of [1360, 390]) test(`write on any line of the page, with the hand at your words, ${width} wide`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 900 });
+  await page.goto("/journal");
+  const e = note(page), hand = page.locator(".scribe"), on = (n: number) => e.click({ position: { x: 120, y: 34 * (n - 1) + 15 } });
+  await expect(hand).toHaveAttribute("data-at", "rest");
+  await on(3);
+  await page.keyboard.type("Third line");
+  await expect(hand).toHaveAttribute("data-at", "page");
+  const tip = async () => { const h = (await hand.boundingBox())!, b = (await e.boundingBox())!; return [h.x - b.x, h.y - b.y]; };
+  await expect.poll(async () => Math.floor((await tip())[1] / 34)).toBe(2); // the pencil is on the third line
+  const x = (await tip())[0];
+  await page.keyboard.type(" and on");
+  await expect.poll(async () => (await tip())[0]).toBeGreaterThan(x + 20);
+  await on(6);
+  await page.keyboard.type("Sixth");
+  await expect(e).toHaveValue("\n\nThird line and on\n\n\nSixth");
+  await on(1);
+  await page.keyboard.type("First");
+  await expect(e).toHaveValue("First\n\nThird line and on\n\n\nSixth"); // a line above is used as it is
+  await expect(hand).toHaveAttribute("data-at", "away"); // not in front of the words below
+  await on(9); // opened but left empty
+  await page.getByLabel("First thing").fill("Tea");
+  await saved(page);
+  expect((await data(page)).days[at(0)].journal).toBe("First\n\nThird line and on\n\n\nSixth");
+  // the page grows with the writing, and never scrolls inside itself
+  await e.fill("Line\n".repeat(30) + "End");
+  await expect.poll(() => e.evaluate((t) => t.clientHeight >= 33 * 34 && t.scrollHeight <= t.clientHeight)).toBe(true);
+});
+
+test("opening lines without writing saves nothing", async ({ page }) => {
+  await page.goto("/journal");
+  await note(page).click({ position: { x: 120, y: 34 * 5 + 15 } });
+  await page.waitForTimeout(800);
+  await page.getByLabel("First thing").focus();
+  await page.waitForTimeout(800);
+  expect((await data(page)).days?.[at(0)]?.journal).toBeFalsy();
+});

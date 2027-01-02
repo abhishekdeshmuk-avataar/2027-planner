@@ -1,3 +1,4 @@
+import { leaves } from "./detail";
 import { at, clamp, dot, down, fade, glow, H, mix, oval, TAU, type Ctx, type G, type Item, type Part } from "./kit";
 
 /** Pieces that several scenes share. */
@@ -52,4 +53,5 @@ export function puff(g: G, x: number, y: number, w: number, h: number, light: st
   g.fillStyle = dark; for (let i = 0; i < n; i++) { const a = (i / n) * TAU; oval(g, x + Math.cos(a) * w * 0.6, y + Math.sin(a) * h * 0.52, w * (0.36 + r() * 0.1), h * (0.4 + r() * 0.1)); } oval(g, x, y, w * 0.75, h * 0.75);
   g.fillStyle = mix(light, dark, 0.45); for (let i = 0; i < n; i++) oval(g, x - w * 0.1 + (r() - 0.5) * w * 1.1, y - h * 0.14 + (r() - 0.5) * h * 0.85, w * (0.16 + r() * 0.14), h * (0.15 + r() * 0.12));
   g.fillStyle = fade(light, 0.8); for (let i = 0; i < n; i++) oval(g, x - w * 0.2 + (r() - 0.5) * w * 0.95, y - h * 0.32 + (r() - 0.5) * h * 0.55, w * (0.09 + r() * 0.09), h * (0.08 + r() * 0.08));
+  if (w > 18) leaves(g, x, y, w, h, light, dark, Math.min(64, Math.round(w * h * 0.045)), Math.round(w * 13 + h * 7) + Math.round(x / 40) * 17);
 }

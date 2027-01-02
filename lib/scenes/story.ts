@@ -1,7 +1,7 @@
 import { at, clamp, dot, fade, glow, H, oval, TAU, type Ctx, type G } from "./kit";
 import type { M } from "./parts";
 
-/** Little stories. Each scene has six; now and then one of them is played, never one of the last three again, and each has two endings.
+/** Little stories. Each scene has eight; now and then one of them is played, never one of the last three again, and each has two endings.
     While one is on, or about to start, the other visitors wait, so nobody walks through it. Nothing here runs in calm mode. */
 const FIRST = [14, 24], GAP = [26, 46];
 /** Graces are the quiet, beautiful ones: two in each scene, slower and much rarer. They keep a clock of their own, and never share the stage with a little story or a big visitor. */

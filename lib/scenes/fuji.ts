@@ -1,3 +1,4 @@
+import { glitter, sward } from "./detail";
 import { rnd } from "../art";
 import { at, boing, clamp, cloud, dot, down, fade, glow, H, lamp, lerp, mix, moonAt, orb, oval, shade, TAU, wind, type Ctx, type G, type Item, type Part, type Scene } from "./kit";
 import { fujiGraces } from "./graces-b";
@@ -105,6 +106,10 @@ export function fuji(): Scene {
       const e = ((i + 0.5) / n) * 2 - 1 + (q() - 0.5) * 0.02, end = pass ? 0.34 + q() * 0.3 : 0.5 + q() ** 1.5 * 0.42, w = (pass ? 0.9 : 1.6) / n; g.fillStyle = fade(pass ? (q() < 0.42 + e * 0.3 ? shaded : snow) : mix(snow, shaded, 0.35 + q() * 0.4), pass ? 0.95 : 0.85);
       g.beginPath(); for (let j = 0; j <= 9; j++) { const f = (j / 9) * end; g.lineTo(X(e - w * (1 - (j / 9) ** 2.2), f), M.y - 1 + f * M.h); } for (let j = 9; j >= 0; j--) { const f = (j / 9) * end; g.lineTo(X(e + w * (1 - (j / 9) ** 2.2), f), M.y - 1 + f * M.h); } g.fill();
     }
+    for (let i = 0; i < 120; i++) { // ravines between the streaks, worn by water
+      const e = q() * 2 - 1, f0 = 0.26 + q() * 0.55, f1 = Math.min(1, f0 + 0.07 + q() * 0.22), lit = q() < 0.4 - e * 0.25; g.strokeStyle = fade(lit ? mix(rock, "#ffffff", 0.6) : mix(rock, "#1c2a66", 0.32), lit ? 0.26 : 0.18); g.lineWidth = 0.5 + q() * 0.7; g.beginPath(); for (let j = 0; j <= 5; j++) { const f = lerp(f0, f1, j / 5); g.lineTo(X(e + 0.002 * Math.sin(j + i), f), M.y + f * M.h); } g.stroke();
+    }
+    g.fillStyle = fade(mix(rock, "#1d4a4a", 0.45), 0.42); g.beginPath(); for (let i = 0; i < 420; i++) { const e = q() * 2 - 1, f = 0.8 + q() ** 0.7 * 0.2, x = X(e, f), y = M.y + f * M.h, k = 1.6 + q() * 2.6; g.moveTo(x - k * 0.45, y); g.lineTo(x, y - k * 1.6); g.lineTo(x + k * 0.45, y); } g.fill(); // the forest at its foot
     const v = g.createLinearGradient(M.x - M.w * 0.3, 0, M.x + M.w * 0.5, 0); v.addColorStop(0, "rgba(255,255,255,.1)"); v.addColorStop(0.45, "rgba(40,40,110,0)"); v.addColorStop(1, "rgba(40,40,110,.24)"); g.fillStyle = v; g.fillRect(c.L, 0, c.w, H);
     g.restore();
   };
@@ -145,6 +150,7 @@ export function fuji(): Scene {
       // the lake, with the mountain upside down in it
       g.fillStyle = down(g, hz, H, W); g.fillRect(c.L, hz, c.w, H - hz);
       g.save(); g.beginPath(); g.rect(c.L, hz, c.w, H - hz); g.clip(); g.globalAlpha = night ? 0.09 : 0.15; fujisan(c, true); g.restore(); g.fillStyle = down(g, hz, H, [fade(W[0], 0.1), fade(W[1], 0.55), fade(W[2], 0.9)]); g.fillRect(c.L, hz, c.w, H - hz); g.fillStyle = down(g, hz - 2, hz + 9, [fade("#ffffff", 0), fade("#ffffff", night ? 0.13 : 0.35), fade("#ffffff", 0)]); g.fillRect(c.L, hz - 2, c.w, 11);
+      glitter(c, hz + 4, 340, 190, "#ffffff", W[2], 71, night ? 0.14 : 0.34);
       for (const u of c.wide ? [0.157, 0.192, 0.247, 0.358, 0.672, 0.712, 0.783] : [0.1, 0.24, 0.76]) { // huts on the far shore
         const x = at(c, u), y = hz + 2; g.fillStyle = m("#5b4a66"); g.fillRect(x - 5, y - 5, 10, 5); g.fillStyle = m("#3d3658"); g.beginPath(); g.moveTo(x - 8, y - 4.5); g.lineTo(x - 4, y - 9); g.lineTo(x + 4, y - 9); g.lineTo(x + 8, y - 4.5); g.fill(); if (on) { glow(g, x, y - 2, 11, "#ffcf7a", 0.7); g.fillStyle = fade("#ffcf7a", 0.22); g.fillRect(x - 4, y + 1, 3, 9); g.fillRect(x + 1, y + 1, 3, 9); } g.fillStyle = on ? "#ffe39a" : m("#e8dccb"); g.fillRect(x - 3.8, y - 4, 2.8, 2.6); g.fillRect(x + 1, y - 4, 2.8, 2.6);
       }
@@ -152,6 +158,8 @@ export function fuji(): Scene {
       { const x = at(c, c.wide ? 0.487 : 0.5), k = c.wide ? 1.05 : 0.86, y = c.wide ? 296 : 300; g.save(); g.translate(x, y); g.scale(k, k); g.save(); g.scale(1, -0.6); g.globalAlpha = 0.2; torii(g, m); g.restore(); torii(g, m); g.restore(); }
       // the two banks
       for (const [a, b] of [[0, LEFT], [1, RIGHT]]) { g.fillStyle = m("#c9b48c"); slope(c, a, b + (a ? -0.006 : 0.006), 0, -1.5); g.fillStyle = down(g, 280, H, L); slope(c, a, b, 0, 1.5); g.fillStyle = fade(L[2], 0.32); slope(c, a, lerp(a, b, 0.96), 0, 30); }
+      const turfAt = (x: number) => { const b = bank((x - c.L) / c.w); return b === null ? H + 99 : b + 3; }; sward(c, turfAt, H, 300, mix(L[0], "#ffffff", 0.2), mix(L[2], "#12304a", 0.3), 72, night ? [] : ["#ffffff", "#ffd3e0", "#ffe79a"]);
+      { const r = rnd(73); for (let i = 0; i < 46; i++) { const side = i % 2, u = side ? RIGHT + 0.004 + r() ** 1.6 * 0.2 : LEFT - 0.004 - r() ** 1.6 * 0.2, b = bank(u); if (b === null || !c.wide && i % 3) continue; const x = at(c, u), k = 1.5 + r() * 3.2; g.fillStyle = m("#6f7686"); oval(g, x, b + 0.5, k * 1.3, k * 0.75); g.fillStyle = m("#aeb4bd"); oval(g, x - k * 0.2, b - k * 0.15, k, k * 0.48); if (i % 3 === 0) { g.strokeStyle = m("#5f9a5a"); g.lineWidth = 0.9; g.beginPath(); for (const e of [-2, -0.7, 0.6, 2]) { g.moveTo(x + e, b); g.quadraticCurveTo(x + e, b - 6, x + e * 2.2, b - 9 - r() * 5); } g.stroke(); } } } // stones and reeds along the water
       const path = (w: number, color: string) => { g.strokeStyle = color; g.lineWidth = w; g.lineCap = "round"; for (const [a, b] of [[-0.02, LEFT - 0.012], [1.02, RIGHT + 0.012]]) { g.beginPath(); for (let i = 0; i <= 20; i++) { const u = lerp(a, b, i / 20); g.lineTo(at(c, u), 361 - 6 * (i / 20) ** 3 + Math.sin(u * 14) * 2); } g.stroke(); } }; path(15, fade(m("#d8c49c"), 0.25)); path(10, fade(m("#e6d5ae"), night ? 0.42 : 0.7));
       for (let i = 0; i < 60; i++) { const u = q(), b = bank(u); if (b === null) continue; g.fillStyle = fade(q() < 0.5 ? L[0] : L[2], 0.35); oval(g, at(c, u), b + 6 + q() * (H - b), 6 + q() * 16, 1.5 + q() * 2); }
       for (const [u, k, i] of (c.wide ? [[0.015, 46, 1], [0.985, 40, 3]] : [])) { g.save(); g.translate(at(c, u), (bank(u) ?? 300) + 4); cherry(g, woods[i], k, 0.45, m("#5a3b48"), ["#ffd3e0", "#f3b3cb", "#ffeef4"].map((x) => mix(m(x), L[1], 0.25)), 0); g.restore(); } // two old trees at the far ends

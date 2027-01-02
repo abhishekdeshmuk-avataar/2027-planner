@@ -1,11 +1,11 @@
 "use client";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { flower, habitIcon, HUES } from "@/lib/art";
 import { pad } from "@/lib/dates";
 import { moved, useArrange } from "@/lib/arrange";
 import { arrangeHabits, did, goalOf, hues, kindOf, list, measured, setPage, setValue, span, startTimer, stepPages, streak, timerOf, toggleHabit, unitFor, valueOf, type Item } from "@/lib/logic";
 import { now, useStore } from "@/lib/store";
-import { closeDialog, confetti, openDialog, petals } from "@/lib/ui";
+import { confetti, petals } from "@/lib/ui";
 import { editHabit, logHabit, stopHabitTimer } from "./dialogs";
 import { Icon, IconButton } from "./ui";
 
@@ -73,27 +73,18 @@ function Card({ h, tone }: { h: Item; tone: number }) {
 
 const Bloom = ({ color }: { color: string }) => <svg viewBox="0 0 24 24">{[0, 72, 144, 216, 288].map((a) => <circle key={a} cx="12" cy="6.2" r="5" fill={color} transform={`rotate(${a} 12 12)`} />)}<circle cx="12" cy="12" r="3" fill="#fff6dc" /></svg>;
 
-/** The same as dragging, with buttons. */
-function Arrange() {
-  useStore();
-  const l = list("habits"), tone = hues(l), ids = l.map((h) => h.id), box = useRef<HTMLUListElement>(null), last = useRef("");
-  const go = (id: string, by: number) => { last.current = `${id} ${by}`; arrangeHabits(moved(ids, id, ids.indexOf(id) + by)); };
-  useEffect(() => { if (last.current) [...box.current!.querySelectorAll<HTMLElement>("button")].find((b) => b.dataset.go === last.current)?.focus(); }, [ids.join()]);
-  return (
-    <div className="stack">
-      <h2 id="dialog-title">Reorder habits</h2><p className="soft">You can also drag the cards on Today. On a phone, hold a card first.</p>
-      <ul className="order" ref={box}>{l.map((h, i) => (
-        <li key={h.id}><span className="oic" style={{ background: HUES[tone[i]][2], color: HUES[tone[i]][1] }}><Icon name={iconOf(h)} /></span><span className="t">{h.name}</span>
-          {([[-1, "up", i === 0], [1, "down", i === l.length - 1]] as const).map(([by, way, end]) => <button key={way} type="button" className="ico" data-go={`${h.id} ${by}`} aria-disabled={end} aria-label={`Move ${h.name} ${way}`} onClick={() => end || go(h.id, by)}><Icon name={way} /></button>)}
-        </li>))}</ul>
-      <div className="foot"><span style={{ marginRight: "auto" }} /><button type="button" className="btn" onClick={closeDialog}>Done</button></div>
-    </div>
-  );
-}
-
 export default function Habits() {
   const box = useRef<HTMLDivElement>(null);
   useArrange(box, arrangeHabits);
+  // Dragging needs a pointer, so Alt and an arrow key moves the habit you are on
+  const nudge = (e: KeyboardEvent) => {
+    const by = ({ ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 } as Record<string, number>)[e.key], on = e.target as HTMLElement, id = on.closest<HTMLElement>("[data-id]")?.dataset.id;
+    if (!e.altKey || !by || !id) return;
+    e.preventDefault();
+    const ids = list("habits").map((h) => h.id);
+    arrangeHabits(moved(ids, id, ids.indexOf(id) + by));
+    requestAnimationFrame(() => on.focus());
+  };
   const l = list("habits"), tone = hues(l), done = l.filter((h) => did(h.id, now)).length, was = useRef({ done, day: now });
   // The last habit of the day is worth a little party
   useEffect(() => {
@@ -105,10 +96,9 @@ export default function Habits() {
       <div className="row" style={{ marginBottom: 12 }}>
         <div><h2>Habits</h2>{!!l.length && <p className="soft small">{done} of {l.length} done</p>}</div>
         <div id="hstring" aria-hidden="true">{l.map((h, i) => <span key={h.id} className="link2"><i />{did(h.id, now) ? <Bloom color={HUES[tone[i]][0]} /> : <b style={{ background: HUES[tone[i]][3] }} />}</span>)}{!!l.length && <i />}</div>
-        {l.length > 1 && <IconButton name="order" label="Reorder habits" onClick={() => openDialog(<Arrange />)} />}
         <IconButton name="plus" label="Add a habit" onClick={() => editHabit()} />
       </div>
-      <div id="habits" ref={box} className={l.length < 5 ? "few" : ""}>
+      <div id="habits" ref={box} onKeyDown={nudge} className={l.length < 5 ? "few" : ""}>
         {l.map((h, i) => <Card key={h.id} h={h} tone={tone[i]} />)}
         {!l.length && <p className="empty">Add a habit you want to keep, and a flower grows for it.</p>}
       </div>

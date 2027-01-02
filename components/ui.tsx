@@ -7,10 +7,10 @@ const PATHS = {
   ...(I as Record<string, string>),
   pen: '<path d="M4 20l1-4L16 5l3 3L8 19z"/>', bin: '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>',
   left: '<path d="M15 5l-7 7 7 7"/>', right: '<path d="M9 5l7 7-7 7"/>', check: '<path d="M5 12.500l4.500 4.500L19 7.500"/>', menu: '<path d="M5 7h14M5 12h14M5 17h14"/>',
+  close: '<path d="M6 6l12 12M18 6L6 18"/>',
   words: '<path d="M5 7.500V5h14v2.500M12 5v14M9 19h6"/>', turn: '<path d="M19 12a7 7 0 1 1-2.200-5.100M19 3.500v4.200h-4.200"/>', grow: '<path d="M13.500 5H19v5.500M10.500 19H5v-5.500M19 5l-6 6M5 19l6-6"/>',
  sound: '<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9.500a3.600 3.600 0 0 1 0 5M18 7a7 7 0 0 1 0 10"/>', mute: '<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM16 9.500l5 5M21 9.500l-5 5"/>',
   fold: '<rect x="3.500" y="4.500" width="17" height="15" rx="3.500"/><path d="M9.500 4.500v15M16 9.500L13.500 12l2.500 2.500"/>', unfold: '<rect x="3.500" y="4.500" width="17" height="15" rx="3.500"/><path d="M9.500 4.500v15M13.500 9.500L16 12l-2.500 2.500"/>',
-  order: '<path d="M8 19V5M4.500 8.500L8 5l3.500 3.500M16 5v14M12.500 15.500L16 19l3.500-3.500"/>', up: '<path d="M5 15l7-7 7 7"/>', down: '<path d="M5 9l7 7 7-7"/>',
   large: '<path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/>', small: '<path d="M4 9h5V4M20 9h-5V4M4 15h5v5M20 15h-5v5"/>',
   dots: '<g fill="currentColor" stroke="none"><circle cx="5.500" cy="12" r="1.900"/><circle cx="12" cy="12" r="1.900"/><circle cx="18.500" cy="12" r="1.900"/></g>',
   play: '<path d="M8 5.500v13l10.500-6.500z" fill="currentColor" stroke-width="1.500"/>', pause: '<path d="M8.500 6v12M15.500 6v12" stroke-width="3.600"/>',
@@ -40,8 +40,8 @@ export const Icon = ({ name, className }: { name: string; className?: string }) 
 /** For the fixed drawings in lib/art.ts only, never for text someone typed. */
 export const Art = ({ html, ...rest }: { html: string; className?: string; style?: CSSProperties }) => <span {...rest} dangerouslySetInnerHTML={{ __html: html }} />;
 
-export const IconButton = ({ name, label, onClick, className = "", pressed }: { name: string; label: string; onClick: (e: React.MouseEvent<HTMLButtonElement>) => void; className?: string; pressed?: boolean }) => (
-  <button type="button" className={`ico ${className}`} aria-label={label} aria-pressed={pressed} onClick={onClick}><Icon name={name} /></button>
+export const IconButton = ({ name, label, onClick, className = "", pressed, tip }: { tip?: boolean; name: string; label: string; onClick: (e: React.MouseEvent<HTMLButtonElement>) => void; className?: string; pressed?: boolean }) => (
+  <button type="button" className={`ico ${className}`} aria-label={label} title={tip ? label : undefined} aria-pressed={pressed} onClick={onClick}><Icon name={name} /></button>
 );
 export const Check = () => <span className="box"><Icon name="check" /></span>;
 /** Big dotted numbers, with the unit in plain type because the dotted font draws symbols badly. */
@@ -98,7 +98,7 @@ export function Overlays() {
     const d = ref.current!;
     if (dialog && !d.open) d.showModal();
     if (!dialog && d.open) d.close();
-    if (dialog) d.querySelector<HTMLElement>("input:not([type=hidden]):not([type=radio]):not([type=checkbox]),textarea")?.focus();
+    if (dialog) d.querySelector<HTMLElement>(".obook .oshut,input:not([type=hidden]):not([type=radio]):not([type=checkbox]),textarea")?.focus();
   }, [dialog, k]);
   const note = toast && (
     <div id="toast" role="status" className={said ? undefined : "out"} style={toast.undo ? undefined : { paddingRight: 20 }}>

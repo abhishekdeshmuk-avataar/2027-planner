@@ -1,3 +1,4 @@
+import { chisel } from "./detail";
 import { rnd } from "../art";
 import { wind } from "../weather";
 import { moonlight, phased } from "./air";
@@ -79,6 +80,7 @@ export function pine(g: G, x: number, y: number, s: number, color: string, snow?
     const b = y - s * (0.08 + i * 0.21), w = s * (0.33 - i * 0.066), h = s * 0.36;
     g.fillStyle = mix(color, "#ffffff", i * 0.045);
     g.beginPath(); g.moveTo(x, b - h); g.quadraticCurveTo(x + w * 0.35, b - h * 0.3, x + w, b); g.quadraticCurveTo(x, b + h * 0.16, x - w, b); g.quadraticCurveTo(x - w * 0.35, b - h * 0.3, x, b - h); g.fill();
+    if (s > 15) { g.fillStyle = mix(color, "#12203a", 0.2); g.beginPath(); for (let j = 0; j < 5; j++) { const X = x + w * (j / 2.5 - 0.92), z = w * 0.2; g.moveTo(X - z, b + h * 0.03); g.lineTo(X + z * 0.2, b - h * (0.26 - Math.abs(j - 2) * 0.05)); g.lineTo(X + z, b + h * 0.05); } g.moveTo(x, b - h); g.lineTo(x + w * 0.35, b - h * 0.3); g.lineTo(x + w, b); g.lineTo(x + w * 0.4, b - h * 0.05); g.fill(); g.strokeStyle = fade(mix(color, "#ffffff", 0.35), 0.5); g.lineWidth = Math.max(0.4, s * 0.012); g.beginPath(); for (let j = 0; j < 4; j++) { const f = 0.35 + j * 0.16; g.moveTo(x - w * f * 0.35, b - h * (1 - f) + h * 0.05); g.lineTo(x - w * f * 0.85, b - h * (1 - f) + h * 0.2); } g.stroke(); }
     if (snow) { g.fillStyle = snow; g.beginPath(); g.moveTo(x, b - h); g.quadraticCurveTo(x - w * 0.3, b - h * 0.35, x - w * 0.82, b - h * 0.08); g.quadraticCurveTo(x - w * 0.3, b - h * 0.2, x - w * 0.05, b - h * 0.42); g.quadraticCurveTo(x + w * 0.2, b - h * 0.45, x, b - h); g.fill(); }
   }
 }
@@ -134,7 +136,9 @@ export function rays(g: G, x: number, y: number, r: number, len: number, color: 
 export function orb(g: G, x: number, y: number, r: number, light: string, color: string) { const v = g.createRadialGradient(x - r * 0.3, y - r * 0.35, r * 0.1, x, y, r); v.addColorStop(0, light); v.addColorStop(1, color); g.fillStyle = v; dot(g, x, y, r); }
 export function moonAt(g: G, x: number, y: number, r: number) { const shine = moonlight(); glow(g, x, y, r * 5.4, "#cfdcff", 0.42 * shine); glow(g, x, y, r * 2.3, "#fff6de", 0.75 * shine); phased(g, x, y, r, () => { orb(g, x, y, r, "#fffef6", "#ead9b8"); g.fillStyle = "rgba(170,150,140,.24)"; for (const [a, b, k] of [[-0.32, -0.2, 0.22], [0.3, 0.28, 0.27], [0.32, -0.42, 0.14], [-0.16, 0.5, 0.13], [-0.55, 0.22, 0.1]]) dot(g, x + a * r, y + b * r, k * r); }); }
 const PUFF = typeof Path2D === "undefined" ? null : new Path2D("M22 72a21 21 0 0 1-2-42 24 24 0 0 1 35-12 38 38 0 0 1 68-1 25 25 0 0 1 34 17 19.500 19.500 0 0 1 8 38z");
-export function cloud(g: G, x: number, y: number, s: number, top: string, base: string, a = 1) { g.save(); g.globalAlpha = a; g.translate(x, y); g.scale(s, s); g.fillStyle = down(g, 4, 72, [top, base]); g.fill(PUFF!); g.restore(); }
+export function cloud(g: G, x: number, y: number, s: number, top: string, base: string, a = 1) { g.save(); g.globalAlpha = a; g.translate(x, y); g.scale(s, s); g.fillStyle = down(g, 4, 72, [top, base]); g.fill(PUFF!); g.clip(PUFF!);
+  for (const [cx, cy, r] of [[72, 40, 40], [35, 43, 27], [124, 46, 28]]) { const v = g.createRadialGradient(cx - r * 0.35, cy - r * 0.5, r * 0.1, cx, cy, r); v.addColorStop(0, "rgba(255,255,255,.62)"); v.addColorStop(0.6, "rgba(255,255,255,.14)"); v.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = v; dot(g, cx, cy, r); }
+  g.fillStyle = down(g, 50, 74, ["rgba(110,130,190,0)", "rgba(110,130,190,.2)"]); g.fillRect(-20, 48, 240, 34); g.restore(); }
 /** A mountain with a sunny side, a shaded side and snow that runs down the gullies. */
 export function peak(g: G, x: number, base: number, w: number, h: number, seed: number, light: string, dark: string, snow: string, snowDark: string, line = 0.42) {
   const r = rnd(seed), top = base - h, n = 7, side = (e: number) => Array.from({ length: n + 1 }, (_, i) => { const f = i / n; return [x + e * w * (f + (i && i < n ? (r() - 0.5) * 0.09 : 0)), top + h * (f ** 0.9 + (i && i < n ? (r() - 0.5) * 0.07 : 0))]; });
@@ -143,7 +147,7 @@ export function peak(g: G, x: number, base: number, w: number, h: number, seed: 
   fill([...a, ...[...b].reverse()], light); fill([...mid, ...[...b].reverse()], dark);
   g.save(); g.beginPath(); [...a, ...[...b].reverse()].forEach(([X, Y]) => g.lineTo(X, Y)); g.clip();
   const edge = (e: number, color: string) => { const p = [[x, top - 4]], k = 6; for (let i = 0; i <= k; i++) p.push([x + e * w * line * 1.15 * (1 - i / k) + (i === k ? w * 0.03 : 0), top + h * line * ((i % 2 ? 0.62 : 1.06) + (r() - 0.5) * 0.2)]); fill(p, color); };
-  edge(1, snowDark); edge(-1, snow);
+  chisel(g, x, top, w, h, 46, seed + 70, "#ffffff", dark, 0.2, 0.3); edge(1, snowDark); edge(-1, snow); chisel(g, x, top, w * 0.7, h * line, 12, seed + 71, "#ffffff", snowDark, 0.4, 0.2);
   g.restore();
 }
 type Row = { y: (x: number) => number; gap: number; h: [number, number]; n: number; thick?: (x: number) => number; tips?: string[]; bloom?: number }; // bloom: the share of tufts that flower

@@ -1,3 +1,4 @@
+import { glitter, pebbles, ripples } from "./detail";
 import { rnd } from "../art";
 import { at, clamp, dot, down, fade, glow, H, lerp, mix, oval, TAU, type Ctx, type G, type Scene } from "./kit";
 import { wet as weather, wind, world } from "../weather";
@@ -114,9 +115,11 @@ export function sky(): Scene {
       g.fillStyle = down(g, EDGE, 345, W); g.fillRect(c.L, EDGE, c.w, H - EDGE);
       g.save(); g.beginPath(); g.rect(c.L, EDGE, c.w, H); g.clip(); glow(g, mx, EDGE + 14, 150, "#dfe6ff", 0.2); g.restore(); g.fillStyle = "rgba(225,238,255,.22)"; g.fillRect(c.L, EDGE - 0.4, c.w, 0.9);
       for (let i = 0; i < 130; i++) { const f = q() ** 1.3; g.fillStyle = fade(i % 3 ? W[0] : W[2], 0.35); oval(g, at(c, q()), EDGE + 3 + f * 62, (4 + q() * 14) * (0.5 + f), 0.4 + f * 0.8); }
+      glitter(c, EDGE + 2, 334, 260, "#dfeaff", W[2], 93, 0.24);
       // the sand
       g.fillStyle = down(g, 332, H, S); g.beginPath(); g.moveTo(c.L, H); for (let x = c.L; x <= c.R + 6; x += 6) g.lineTo(x, beach(c, x)); g.lineTo(c.R, H); g.fill();
       for (let i = 0; i < 44; i++) { g.fillStyle = fade(i % 2 ? mix(S[0], "#ffffff", 0.2) : S[1], 0.28); const x = at(c, q()); oval(g, x, beach(c, x) + 12 + q() * 34, 14 + q() * 34, 0.8 + q() * 1.6); }
+      ripples(c, (x) => beach(c, x) + 6, H, 5, mix(S[0], "#ffffff", 0.35), mix(S[1], "#10142e", 0.35), 91, 0.3); pebbles(c, (x) => beach(c, x) + 6, H, 46, [mix(S[0], "#ffffff", 0.25), S[0], mix(S[1], "#e8b0a0", 0.35)], "#10142e", 92, 0.6);
       for (let i = 0; i < 420; i++) { const x = at(c, q()); g.fillStyle = i % 2 ? "rgba(255,255,255,.2)" : "rgba(20,20,50,.2)"; dot(g, x, beach(c, x) + 9 + q() * 40, 0.3 + q() * 0.5); }
       for (const [u, y, k] of [[0.3, 366, 1], [0.47, 372, 0.8], [0.62, 365, 0.9]]) { const x = at(c, u); g.fillStyle = "rgba(20,20,50,.25)"; oval(g, x + 1, y + 1.6, 4.4 * k, 1.4 * k); g.fillStyle = mix(S[0], "#fff1e6", 0.55); g.beginPath(); g.moveTo(x, y + 2 * k); for (let i = 0; i <= 6; i++) { const a = Math.PI * (1.08 + 0.84 * (i / 6)); g.lineTo(x + Math.cos(a) * 4.6 * k, y + 1 + Math.sin(a) * 4.2 * k); } g.fill(); g.strokeStyle = fade(S[1], 0.6); g.lineWidth = 0.4; g.beginPath(); for (const a of [-0.5, -0.17, 0.17, 0.5]) { g.moveTo(x, y + 2 * k); g.lineTo(x + Math.sin(a * 1.5) * 4 * k, y - 2.4 * k); } g.stroke(); } // shells
       for (const [u, y, k, a, x] of [[0.483, 367, 0.95, 0.3, "#ee8a5f"], [0.125, 371, 0.85, 1.1, "#e27a8c"]] as [number, number, number, number, string][]) starfish(g, at(c, u), y, k, a, mix(x, S[1], 0.2), "rgba(255,240,225,.75)");

@@ -161,7 +161,8 @@ test("library: reading pages finishes a book; delete can be undone", async ({ pa
   await page.getByRole("button", { name: /Read 5 pages/ }).click();
   await expect(page.locator(".frame text")).toHaveText("1");
   await page.locator(".bk").click();
-  await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
+  await expect(page.locator(".obook")).toContainText("Finished on");
+  await page.getByRole("button", { name: "Delete book" }).click();
   await expect(page.locator(".bk")).toHaveCount(0);
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(page.locator(".bk")).toHaveCount(1);
@@ -172,10 +173,54 @@ test("library: a book waiting on the second shelf can be started", async ({ page
   await page.goto("/library");
   await expect(page.locator(".rowb").nth(1)).toContainText("Waiting");
   await page.getByRole("button", { name: /Waiting/ }).click();
+  await page.getByRole("button", { name: "Start reading" }).click(); // no page count yet, so it asks for one
   await page.getByLabel("Shelf").selectOption("reading");
   await page.getByLabel("Total pages").fill("200");
   await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
   await expect(page.locator(".rowb").first()).toContainText("Page 0 of 200");
+  await expect(page.locator(".obook .owhere")).toContainText("of 200 pages"); // and comes back to the open book
+});
+
+for (const [width, height] of [[1360, 860], [390, 844], [320, 640]]) test(`library: an open book takes pages and notes, ${width} wide`, async ({ page }) => {
+  await page.setViewportSize({ width, height });
+  await post(page, [{ c: "books", id: "b", kind: "set", data: { title: "Big Trust", author: "Shade Zahrai", status: "reading", pages: 300, page: 40, color: "#2f6096", at: 1 } }]);
+  await page.goto("/library");
+  await page.getByRole("button", { name: /Big Trust, page 40/ }).click();
+  const book = page.locator(".obook"), at = book.locator(".owhere .num");
+  await expect(book.getByRole("button", { name: "Close the book" })).toBeFocused(); // no keyboard jumps up on a phone
+  const left = (await book.locator(".oleft").boundingBox())!, right = (await book.locator(".oright").boundingBox())!;
+  width > 760 ? expect(left.x).toBeLessThan(right.x) : expect(right.y).toBeLessThan(left.y);
+  expect(await book.evaluate((e) => [e, ...e.querySelectorAll("button,h2,h3,p,input,label")].filter((x) => x.scrollWidth > x.clientWidth + 1 && x.clientWidth).map((x) => x.className || x.tagName))).toEqual([]);
+  await book.getByRole("button", { name: "Add 5 pages" }).click();
+  await expect(at).toHaveText("45");
+  await book.getByRole("button", { name: "Add 10 pages" }).click();
+  await book.getByRole("button", { name: "Add 25 pages" }).click();
+  await expect(at).toHaveText("80");
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(at).toHaveText("55");
+  await book.getByLabel("I’m on page").fill("60");
+  await book.getByRole("button", { name: "Set" }).click();
+  await expect(at).toHaveText("60");
+  await book.getByLabel("What stayed with you?").fill("Trust starts with small kept promises.");
+  await book.getByRole("button", { name: "Close the book" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await saved(page);
+  await page.reload();
+  await page.getByRole("button", { name: /Big Trust, page 60/ }).click();
+  await expect(book.getByLabel("What stayed with you?")).toHaveValue("Trust starts with small kept promises.");
+  const k = local(), read = async () => (await data(page)).days[k].read.b;
+  expect(await read()).toBe(20);
+  await book.getByRole("button", { name: "Edit book" }).click();
+  await page.getByLabel("Title").fill("Big Trust, again");
+  await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+  await expect(book.getByRole("heading", { level: 2 })).toHaveText("Big Trust, again");
+  await book.getByRole("button", { name: "Mark as finished" }).click();
+  await expect(book).toContainText("Finished on");
+  await book.getByRole("button", { name: "Close the book" }).click();
+  await saved(page);
+  const d = await data(page);
+  expect(d.books.b).toMatchObject({ status: "done", page: 300, notes: "Trust starts with small kept promises." });
+  expect(await read()).toBe(20); // marking it finished does not claim 240 pages were read today
 });
 
 const spend = async (page: Page, amount: string, cat: string, note = "") => {

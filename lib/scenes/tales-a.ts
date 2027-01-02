@@ -1,3 +1,4 @@
+import { koiMore, meadowMore, peakMore, reefMore, shoreMore, villageMore } from "./more-a";
 import { bottle, carrot, child, kitty, marmot, marshmallow, mole, mound, pup, shark, snowman, terrapin, trout, waddle, type Dress } from "./cast";
 import { duck, eagle, fox, goat, heron, octopus, rabbit } from "./creatures";
 import { KINDS } from "./guests";
@@ -37,7 +38,7 @@ export function meadowTales(hill: (x: number) => number) {
       const walking = !(s.end && mum === fl + late + v * 2.2); for (let i = 3; i >= 1; i--) one(mum - base - gap * (i - 1), 0.72, +walking, true, i); let last = Math.min(mum - base - gap * 3, fl), go = +walking, lift = 0, tip = 0; if (last === fl) { go = 0; tip = 0.28 * soft(s.age, when + 0.4, when + 1) * (1 - soft(s.age, when + 3.2, when + 3.6)); if (rush > 0) { const q = Math.min(mum - base - gap * 3, fl + rush * 86); if (q < mum - base - gap * 3 - 0.5) lift = Math.abs(Math.sin(rush * 15)) * 3; last = q; go = 1.3; } }
       one(last, 0.66, go, true, 9, lift, tip); const back = s.end && !walking ? -1 : 1, x = at2(mum); put(c, x, Y(x), k, d * back, (p) => waddle(p, mum / k * 0.42, +walking, s.m, () => duck(p, t, s.m), false), 15);
     } },
-    ...meadowDays(hill),
+    ...meadowDays(hill), ...meadowMore(hill),
   ]);
 }
 
@@ -68,7 +69,7 @@ export function koiTales(pond: Pond) {
       const moving = a < 7 || a > 15, turn = a < 7 ? 1 : a < 15 ? lerp(1, 0.55, soft(a, 7, 8.5)) : -1, under = on ? sink : 0.34, ang = a < 15 ? Math.atan2(q.y - far.y, q.x - far.x) + (turn - 1) * -0.6 * d : Math.atan2(far.y - 20 - q.y, far.x + d * 60 - q.x); g.fillStyle = `rgba(8,50,70,${0.24 * (1 - under)})`; oval(g, x + 4, y + 6, 15, 11); g.save(); g.globalAlpha = (1 - under * 0.62) * part(a, 0, 1) * (1 - part(a, 21.5, 23)); g.translate(x, y); g.rotate(ang); g.scale(1.02, 0.94); terrapin(g, a * 5, moving ? 1 : 0.06, s.m); g.restore(); if (under > 0.1 && on) { g.fillStyle = fade("#2f8a98", 0.2 * sink); oval(g, x, y, 24, 20); for (let j = 0; j < 6; j++) { const f = frac(t * 0.9 + j / 6); g.fillStyle = `rgba(255,255,255,${0.7 * (1 - f) * sink})`; dot(g, x + (noise(j) - 0.5) * 22, y - f * 12, 1 + f * 1.4); } }
       rings(c, q.x, q.y, a - 12.5, 24, 0.84); rings(c, q.x, q.y, a - 16.3, 26, 0.84); if (!on) rings(c, x - d * 4, y, frac(t * 0.7) * 1.5, 15, 0.84);
     } },
-    ...koiDays(pond),
+    ...koiDays(pond), ...koiMore(pond),
   ]);
 }
 
@@ -94,7 +95,7 @@ export function reefTales(sea: Sea) {
       hang(c, bx, hy + Math.sin(a * 1.2) * 3, big * k, face, (q) => KINDS.parrot.draw(q, t * (a > 9.4 ? 2.4 : 0.8), s.m, 0)); // the clownfish darts out three times, then chases
       const dart = (b: number) => { const f = part(a, b, b + 0.9); return f <= 0 || f >= 1 ? 0 : Math.sin(f * PI); }, out = Math.max(dart(6.3), dart(7.5), dart(8.7)), chase = a > 9.5 ? Math.min((a - 9.5) * 88, 120) * (1 - soft(a, 12, 15)) : 0, peep = soft(a, 4.6, 5.6), x = hx - d * (6 + peep * 9 + out * 32 * k + chase), y = hy + 7 - peep * 5 + Math.sin(a * 7) * 1.5, back = a > 12 && a < 15; if (a > 4.2 && a < 17) { c.g.globalAlpha = part(a, 4.2, 4.8) * (1 - part(a, 16.2, 17)); sea.clown(c.g, x, y, 12 * k + 0.5, back ? d * 40 : -d * 40, a > 5 && out > 0.2 ? Math.cos(a * 16) * 10 : 0, t * (out || chase ? 24 : 11)); if (s.end && a > 13) sea.clown(c.g, hx + d * (10 - soft(a, 13.4, 14.6) * 24), hy + 13 + Math.sin(a * 9) * 1.5, 7 * k + 0.5, -d * 40, 0, t * 17); c.g.globalAlpha = 1; }
     } },
-    ...reefDays(sea),
+    ...reefDays(sea), ...reefMore(sea),
   ]);
 }
 
@@ -136,7 +137,7 @@ export function villageTales(town: Town) {
       if (s.end === 0) { const q = b - 3.6; if (q > 0) { const x = c.L - 30 + q * 98; if (x < c.R + 40) kid(x, 1, 1.2, 0.8 + 0.2 * Math.sin(a * 9)); } if (a > 21) { const x = lerp(c.R + 30, man.x + 15 * k, back); if (a < 26.6) kid(x, -1, back < 1 ? 1 : 0, back < 1 ? 0.4 : 0.66, a < 24.6); else kid(x + (a - 26.6) * 70, 1, 1, 0.3); } }
       else if (a > 21) { if (a < 24.3) dog(lerp(c.R + 30, side, back), -1, back < 1 ? 1.1 : 0, 0, 0, bone); else if (a < 24.9) dog(side - 4 * k, -1, 0.8, arc(part(a, 24.3, 24.9), 21), 0, a < 24.6 ? bone : undefined); else if (a < 26) dog(side, -1, 0); else dog(side + (a - 26) * 88, 1, 1.1, Math.abs(Math.sin(a * 13)) * 2); if (a > 24.6) { g.save(); g.globalAlpha = seen * (1 - part(a, 29, 30)); g.translate(nx + 3, ny); g.scale(0.85 * k, 0.85 * k); bone(); g.restore(); } }
     } },
-    ...villageDays(town),
+    ...villageDays(town), ...villageMore(),
   ]);
 }
 
@@ -172,7 +173,7 @@ export function peakTales(place: { top: Top; gap: (r: number) => number }, lawn:
       if (a >= 4.2 && !held && !got) { const b = a - 5.3, bounce = b < 0 ? 0 : b < 0.5 ? arc(b / 0.5, 15) : b < 0.85 ? arc((b - 0.5) / 0.35, 6) : Math.abs(Math.sin(b * 7)) * 2.4 * clamp(3 - b); fish(x0, lerp(sky + 14, y0 - 4, f * f) - bounce, a < 5.3 ? f * 5 : Math.sin(b * 12) * 0.3 * clamp(3 - b)); cloudlet(c, x0, y0, b, 13, s.m("#d9e8b8"), 6); }
       if (bx > c.L - 80 && bx < c.R + 80) { g.save(); g.translate(bx, by); g.scale(e * 0.8 * k, 0.8 * k); g.rotate(a >= late && a < late + 1.5 ? 0.5 : -0.05); eagle(g, t, flap, s.m); g.restore(); if (held) { g.save(); g.translate(bx + e * 1, by + 11 * k); g.scale(e, 1); fish(0, 0, 0.15); g.restore(); } }
     } },
-    ...peakDays(place, lawn),
+    ...peakDays(place, lawn), ...peakMore(place, lawn),
   ]);
 }
 
@@ -202,6 +203,6 @@ export function shoreTales(beach: (c: Ctx, x: number) => number, strand: Strand)
       if (rider && on < 0.99) { g.save(); g.globalAlpha = part(a, 9, 9.8); put(c, lerp(cx, x, on), rest + 2 - on * 2, k * 0.62, -1, (q) => crab(q, t, on > 0 || a < 12.5 ? 1 : 0, a > 12.5 ? 0.7 : 0, s.m), 10, arc(on, 12) + on * 6.5 * k, dark); g.restore(); }
       if (!rider && !s.end && a > 8 && a < 15.6) { const q = a < 11.5 ? soft(a, 8, 10) : 1 - soft(a, 14.4, 15.6); g.save(); g.globalAlpha = part(a, 8, 8.6) * (1 - part(a, 15, 15.6)); put(c, x0 + 78 - q * 52, rest + 3, k * 0.62, -1, (p) => crab(p, t, q < 1 ? 1 : 0, a > 10 && a < 14.2 ? 0.5 + 0.5 * Math.sin(a * 4) : 0, s.m), 10, 0, dark); g.restore(); }
     } },
-    ...shoreDays(strand),
+    ...shoreDays(strand), ...shoreMore(beach, strand.edge),
   ]);
 }

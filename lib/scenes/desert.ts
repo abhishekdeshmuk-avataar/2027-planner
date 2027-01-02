@@ -1,3 +1,4 @@
+import { pebbles, ripples } from "./detail";
 import { gust, wind } from "../weather";
 import { rnd } from "../art";
 import { at, boing, clamp, cloud, dot, down, fade, glow, H, mix, moonAt, oval, rays, TAU, type Ctx, type G, type Item, type Part, type Scene } from "./kit";
@@ -20,7 +21,9 @@ function dune(g: G, x: number, top: number, base: number, a: number, b: number, 
   g.save(); g.beginPath(); g.moveTo(x, top);
   g.bezierCurveTo(x + a * 0.14, top + h * 0.3, x - a * 0.26, top + h * 0.52, x - a * 0.02, top + h * 0.74); g.bezierCurveTo(x + a * 0.14, top + h * 0.9, foot + a * 0.1, base, foot, base + 16);
   g.lineTo(x + b, base + 16); g.lineTo(x + b, base); g.bezierCurveTo(x + b * 0.5, base - h * 0.08, x + b * 0.2, top + h * 0.34, x, top); g.clip();
-  const s = g.createLinearGradient(x, top, x + b * 0.5, base + 16); s.addColorStop(0, dark); s.addColorStop(1, mix(dark, light, 0.55)); g.fillStyle = s; g.fillRect(x - a, top, a + b, h + 20); g.restore();
+  const s = g.createLinearGradient(x, top, x + b * 0.5, base + 16); s.addColorStop(0, dark); s.addColorStop(1, mix(dark, light, 0.55)); g.fillStyle = s; g.fillRect(x - a, top, a + b, h + 20); // the steep side, where sand has run
+  const q = rnd(seed + 40); g.lineWidth = 0.6; for (let i = 0; i < 26; i++) { const f = q(), sx = x + b * f * 0.5 - a * 0.1, sy = top + h * (0.08 + f * 0.5) + q() * h * 0.4; g.strokeStyle = fade(i % 2 ? light : mix(dark, "#3a2040", 0.3), 0.26); g.beginPath(); g.moveTo(sx, sy); g.quadraticCurveTo(sx + 4, sy + h * 0.1, sx + 3 + q() * 12, sy + h * (0.16 + q() * 0.16)); g.stroke(); } g.restore();
+  g.save(); g.fillStyle = "rgba(0,0,0,0)"; body(); g.clip(); for (let i = 0; i < 30; i++) { const f = q(), y = top + h * (0.2 + f * 0.95), X = x - a * (0.06 + f * 0.9 * q()) - 8, l = 14 + q() * a * 0.3; g.strokeStyle = fade(i % 3 ? dark : "#ffffff", i % 3 ? 0.26 : 0.3); g.lineWidth = 0.7; g.beginPath(); g.moveTo(X - l, y + l * 0.16); g.bezierCurveTo(X - l * 0.5, y - 1, X - l * 0.2, y + 2, X + l * 0.3, y - l * 0.07); g.stroke(); } g.strokeStyle = fade("#ffffff", 0.35); g.lineWidth = 1; g.beginPath(); g.moveTo(x - a * 0.3, top + h * 0.16); g.quadraticCurveTo(x - a * 0.14, top + h * 0.03, x, top + 0.4); g.stroke(); g.restore();
   g.lineCap = "round"; g.lineWidth = 0.8; // the wind's ripples on the sunny side
   for (let i = 0; i < 9; i++) { const f = 0.34 + i * 0.07, y = top + h * f, X = x - a * (0.1 + f * 0.42), w = a * (0.05 + 0.11 * f); g.strokeStyle = fade(dark, 0.16); g.beginPath(); g.moveTo(X - w, y + 3); g.quadraticCurveTo(X - w * 0.2, y - 2.5, X + w, y + 2); g.stroke(); }
 }
@@ -29,6 +32,8 @@ function pyramid(g: G, x: number, base: number, w: number, light: string, dark: 
   g.fillStyle = light; g.beginPath(); g.moveTo(x, base - h); g.lineTo(x - w / 2, base); g.lineTo(k, base); g.fill();
   g.fillStyle = dark; g.beginPath(); g.moveTo(x, base - h); g.lineTo(k, base); g.lineTo(x + w / 2, base); g.fill();
   g.lineWidth = 0.6; for (let i = 1; i < 9; i++) { const f = i / 9, y = base - h * (1 - f); g.strokeStyle = fade(dark, 0.3); g.beginPath(); g.moveTo(x - (w / 2) * f, y); g.lineTo(x + (k - x) * f, y); g.stroke(); g.strokeStyle = fade("#2a1838", 0.1); g.beginPath(); g.moveTo(x + (k - x) * f, y); g.lineTo(x + (w / 2) * f, y); g.stroke(); }
+  const q = rnd(Math.round(w)); g.lineWidth = 0.45; for (let i = 0; i < 17; i++) { const f = (i + 1) / 18, y = base - h * (1 - f), d = h / 18; g.strokeStyle = fade(dark, 0.42); g.beginPath(); for (let X = x - (w / 2) * f + q() * 4; X < x + (k - x) * f; X += 3 + q() * 5) { g.moveTo(X, y); g.lineTo(X, y + d); } g.stroke(); g.strokeStyle = fade("#2a1838", 0.15); g.beginPath(); for (let X = x + (k - x) * f + q() * 4; X < x + (w / 2) * f; X += 3 + q() * 5) { g.moveTo(X, y); g.lineTo(X, y + d); } g.stroke(); } // courses of stone, chipped by the years
+  for (let i = 0; i < w * 0.3; i++) { const f = 0.15 + q() * 0.85, X = x - (w / 2) * f + q() * (w / 2 + k - x) * f; g.fillStyle = fade(i % 2 ? dark : "#ffffff", 0.24); g.fillRect(X, base - h * (1 - f), 1.5 + q() * 3, h / 22); } g.strokeStyle = fade("#ffffff", 0.4); g.lineWidth = 0.7; g.beginPath(); g.moveTo(x, base - h); g.lineTo(k, base); g.stroke();
 }
 function palm(g: G, x: number, y: number, s: number, lean: number, t: number, m: (c: string) => string) {
   const X = x + lean * s * 0.34, Y = y - s; g.lineCap = "round";
@@ -141,11 +146,14 @@ export function desert(): Scene {
       const fill = (y: (x: number) => number, from: number, to: number, c0: string, c1: string) => { g.fillStyle = down(g, from, to, [c0, c1]); g.beginPath(); g.moveTo(c.L, H); for (let x = c.L; x <= c.R + 5; x += 5) g.lineTo(x, y(x)); g.lineTo(c.R, H); g.fill(); };
       fill(path, 262, 330, mix(L, "#ffffff", 0.14), mix(L, D, 0.34));
       g.lineCap = "round"; g.lineWidth = 1; for (let i = 0; i < 46; i++) { const x = at(c, q()), y = path(x) + 9 + q() * 34, w = 14 + q() * 34; g.strokeStyle = fade(i % 3 ? D : "#ffffff", i % 3 ? 0.17 : p === "night" ? 0.05 : 0.2); g.beginPath(); g.moveTo(x - w, y + 2); g.quadraticCurveTo(x, y - 3, x + w, y + 1); g.stroke(); }
+      ripples(c, path, 326, 5, mix(L, "#ffffff", 0.6), mix(D, L, 0.2), 81, p === "night" ? 0.16 : 0.3);
       // the oasis
       const o = pond(c); g.fillStyle = m("#8fb25f"); oval(g, o.x, o.y, o.w * 1.13, 11.5); g.fillStyle = m("#6c9a52"); oval(g, o.x + 3, o.y + 1.5, o.w * 1.05, 9.5); g.fillStyle = down(g, o.y - 8, o.y + 9, [mix(sky[1], "#3fb1c0", p === "night" ? 0.15 : 0.45), mix(sky[2], "#1c8a9c", p === "night" ? 0.2 : 0.62)]); oval(g, o.x, o.y + 1, o.w * 0.94, 7.5);
       // the near sand
       fill(front, 316, H, mix(L, "#ffffff", 0.08), mix(L, D, 0.42));
       for (let i = 0; i < 60; i++) { const x = at(c, q()), y = front(x) + 7 + q() * 50, w = 16 + q() * 44; g.strokeStyle = fade(i % 3 ? D : "#ffffff", i % 3 ? 0.2 : p === "night" ? 0.06 : 0.24); g.lineWidth = 1 + q() * 0.6; g.beginPath(); g.moveTo(x - w, y + 2.5); g.quadraticCurveTo(x - w * 0.1, y - 4, x + w, y + 1.5); g.stroke(); }
+      ripples(c, (x) => front(x) + 2, H, 6, mix(L, "#ffffff", 0.6), D, 82, p === "night" ? 0.17 : 0.34); pebbles(c, (x) => front(x) + 4, H, 90, [m("#b98a67"), m("#d3aa82"), m("#98705a"), m("#e6c79c")], D, 83, 0.8);
+      { const r = rnd(84); g.lineWidth = 0.8; for (let i = 0; i < (c.wide ? 15 : 6); i++) { const x = at(c, r()), y = front(x) + 10 + r() * 36; g.strokeStyle = fade(m(i % 2 ? "#b59a52" : "#8f9a55"), 0.85); g.beginPath(); for (let j = -3; j <= 3; j++) { g.moveTo(x + j * 0.5, y); g.quadraticCurveTo(x + j, y - 5, x + j * 2.3, y - 7 - r() * 4); } g.stroke(); } } // dry grass
       for (let i = 0; i < 26; i++) { const x = at(c, q()), y = front(x) + 8 + q() * 44, r = 1 + q() * 3; g.fillStyle = fade(D, 0.5); oval(g, x + r * 0.5, y + r * 0.4, r * 1.5, r * 0.5); g.fillStyle = m(["#b98a67", "#d3aa82", "#98705a"][i % 3]); oval(g, x, y, r * 1.2, r * 0.8); }
       if (c.wide) { const x = at(c, 0.045), y = 348; g.fillStyle = fade(D, 0.4); oval(g, x + 8, y + 9, 46, 6); for (const [dx, dy, w, h] of [[-18, 0, 27, 25], [14, 3, 22, 17]]) { const v = g.createLinearGradient(x + dx - w, 0, x + dx + w, 0); v.addColorStop(0, m("#e2a06d")); v.addColorStop(0.55, m("#c27850")); v.addColorStop(1, m("#8d5245")); g.fillStyle = v; g.beginPath(); g.moveTo(x + dx - w, y + dy + 8); g.bezierCurveTo(x + dx - w, y + dy - h * 0.8, x + dx - w * 0.3, y + dy - h * 1.2, x + dx + w * 0.2, y + dy - h); g.bezierCurveTo(x + dx + w * 0.9, y + dy - h * 0.8, x + dx + w, y + dy, x + dx + w, y + dy + 8); g.fill(); } }
     },

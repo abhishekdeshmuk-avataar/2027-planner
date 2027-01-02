@@ -42,10 +42,11 @@ const ctx = (g: CanvasRenderingContext2D, w: number, part: string, still: boolea
 test.beforeAll(() => { const G = globalThis as Record<string, unknown>; G.Path2D ??= class { constructor() { return new Proxy(this, { get: () => () => {} }); } }; G.document = { createElement: () => ({ width: 0, height: 0, getContext: () => paper().g }) }; });
 test.afterEach(() => { cue.tale = cue.end = cue.grace = -1; Object.assign(stage, { visit: -99, story: -99, tale: -99, grace: -99, sky: -99 }); });
 
-for (const [name, make] of Object.entries(ALL)) for (const w of [1000, 340]) test(`${name}: its six stories play to the end, both ways, ${w} wide`, () => {
-  for (let tale = 0; tale < 6; tale++) for (const end of [0, 1]) for (const part of ["day", "night"]) {
+for (const [name, make] of Object.entries(ALL)) for (const w of [1000, 340]) test(`${name}: its eight stories play to the end, both ways, ${w} wide`, () => {
+  for (let tale = 0; tale < 8; tale++) for (const end of [0, 1]) for (const part of ["day", "night"]) {
     if (w < 600 && name === "fuji" && tale === 0) continue; // no tea house on a phone
     if (w < 600 && name === "savanna" && tale === 2) continue; // the pond is behind a tree on a phone
+    if (w < 600 && name === "village" && tale === 7) continue; // no chapel on a phone
     if (name === "festival" && tale === 2 && part === "day") continue; // no fireworks by day
     cue.tale = tale; cue.end = end; Object.assign(stage, { visit: -99, story: -99, tale: -99, grace: -99, sky: -99 });
     const { g, log } = paper(), scene = make(), c = ctx(g, w, part, false); scene.back?.(c);

@@ -27,7 +27,7 @@ test("drag a habit with the mouse: it moves, keeps its colour, is not ticked, an
   await page.getByRole("checkbox", { name: /^Sketch/ }).click(); // and a plain click still works
   await expect(page.getByRole("checkbox", { name: /^Sketch/ })).toHaveAttribute("aria-checked", "true");
   await saved(page); await page.reload();
-  expect(await order(page)).toEqual(want);
+  await expect.poll(() => order(page)).toEqual(want); // the cards are drawn a moment after the page
   // a new habit goes last
   await page.getByRole("button", { name: "Add a habit" }).click();
   await page.getByLabel("Habit", { exact: true }).fill("Tidy up");
@@ -64,15 +64,15 @@ test("on a phone: hold and drag moves a habit, a swipe still scrolls", async ({ 
   expect((await order(page))[0]).toBe("Skincare");
 });
 
-test("the buttons do the same, and keep the focus for the keyboard", async ({ page }) => {
+test("the keyboard does the same: Alt and an arrow moves a habit and keeps the focus", async ({ page }) => {
   await signUp(page); await fill(page); await page.reload();
-  await page.getByRole("button", { name: "Reorder habits" }).click();
-  const up = page.getByRole("button", { name: "Move Sketch up" });
-  await up.click(); await up.press("Enter");
-  await expect(up).toBeFocused();
-  await expect(page.getByRole("button", { name: "Move Stretch up" })).toHaveAttribute("aria-disabled", "true");
-  await page.getByRole("button", { name: "Done", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Reorder habits" })).toHaveCount(0);
+  const it = page.getByRole("checkbox", { name: /^Sketch/ });
+  await it.press("Alt+ArrowLeft"); await expect(it).toBeFocused();
+  await it.press("Alt+ArrowUp"); await expect(it).toBeFocused();
   expect(await order(page)).toEqual(["Stretch", "Vitamins", "Sketch", "Skincare", "Call-home"]);
+  await page.getByRole("checkbox", { name: /^Stretch/ }).press("Alt+ArrowLeft"); // already first
+  expect((await order(page))[0]).toBe("Stretch");
 });
 
 test("choose another animal: it is remembered, and every one can be petted", async ({ page }) => {

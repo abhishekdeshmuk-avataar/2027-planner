@@ -1,3 +1,4 @@
+import { chisel, pebbles, sward } from "./detail";
 import { gust } from "../weather";
 import { rnd } from "../art";
 import { at, boing, clamp, cloud, dot, down, fade, glow, H, lerp, mix, moonAt, orb, oval, peak, pine, rays, ridge, shade, TAU, turf, wind, type Ctx, type G, type Item, type Part, type Scene } from "./kit";
@@ -80,10 +81,13 @@ export function peaks(): Scene {
       const mist = (y: number, h: number, k: number) => { g.fillStyle = down(g, y, y + h, [fade(mix(S[3], "#ffffff", 0.3), 0), fade(mix(S[3], "#ffffff", 0.3), k)]); g.fillRect(c.L, y, c.w, h); }; mist(226, 90, p === "night" ? 0.28 : 0.62);
       put(BODY, down(g, m.y, m.y + m.h, [mix(a, "#ffffff", 0.18), a, mix(a, S[3], 0.3)])); for (const r of RIBS) put(r, down(g, m.y, m.y + m.h, [b, b, mix(b, S[2], 0.4)])); put(CAP, w); put(LEE, d);
       g.save(); g.beginPath(); BODY.forEach(([x, y]) => g.lineTo(m.x + x * m.w, m.y + y * m.h)); g.clip(); // the grain of the rock
-      for (let i = 0; i < 520; i++) { const x = m.x + (q() - 0.5) * 1.5 * m.w, y = m.y + q() * m.h; g.fillStyle = i % 2 ? "rgba(255,255,255,.14)" : "rgba(70,60,130,.08)"; g.fillRect(x, y, 0.8 + q() * 1.6, 1 + q() * 5); } g.restore(); mist(262, 56, p === "night" ? 0.22 : 0.5);
+      for (let i = 0; i < 520; i++) { const x = m.x + (q() - 0.5) * 1.5 * m.w, y = m.y + q() * m.h; g.fillStyle = i % 2 ? "rgba(255,255,255,.14)" : "rgba(70,60,130,.08)"; g.fillRect(x, y, 0.8 + q() * 1.6, 1 + q() * 5); }
+      chisel(g, m.x, m.y, m.w * 0.74, m.h, c.wide ? 300 : 170, 61, mix(a, "#ffffff", 0.55), mix(b, S[0], 0.35), 0.24, 0.3); chisel(g, m.x, m.y, m.w * 0.42, m.h * 0.44, 46, 62, "#ffffff", mix(d, b, 0.35), 0.34, 0.12);
+      g.restore();
       const T = (x: string) => mix(x, "#1a2a5e", dim(c)); g.fillStyle = mix(L[0], S[3], 0.4); const r1 = ridge(c, 9, 306, 6, 120, 0); for (let x = c.L - 4; x < c.R + 6; x += (12 + q() * 26) * (c.wide ? 1 : 0.7)) pine(g, x, r1(x) + 5, 22 + q() * 30, mix(T("#4d9a8c"), S[2], 0.32));
       g.fillStyle = down(g, 306, H, [L[0], L[1], L[2]]); g.beginPath(); g.moveTo(c.L, H); for (let x = c.L; x <= c.R + 6; x += 6) g.lineTo(x, lawn(x)); g.lineTo(c.R, H); g.fill();
       g.fillStyle = fade(L[2], 0.35); g.beginPath(); g.moveTo(c.L, H); for (let x = c.L; x <= c.R + 6; x += 6) g.lineTo(x, 352 + Math.sin(x * 0.011 + 2) * 9); g.lineTo(c.R, H); g.fill();
+      sward(c, (x) => lawn(x) + 3, H, 260, mix(L[0], "#ffffff", 0.22), L[3], 64, p === "night" ? [] : ["#ffffff", "#ffe08a", "#f7b6cc"]); pebbles(c, (x) => lawn(x) + 12, H, 26, [mix(a, L[2], 0.3), mix(b, L[2], 0.35)], L[3], 65);
       const f = onTrail(c, 0), door = cabin(c); g.strokeStyle = fade(mix("#f3e2b8", L[1], p === "night" ? 0.6 : 0.2), 0.75); g.lineCap = "round"; for (const [w0, o] of [[9, 0], [6, 1]]) { g.lineWidth = w0; g.globalAlpha = o ? 1 : 0.5; g.beginPath(); g.moveTo(door.x, door.y + 2); g.bezierCurveTo(door.x - 20, 366, at(c, 0.6), 340, at(c, 0.52), 346); g.bezierCurveTo(at(c, 0.46), 350, f.x + 60, 334, f.x, f.y + 6); g.stroke(); } g.globalAlpha = 1; // the path from the door to the trail
       if (p === "night" || p === "evening") shade(c, S[0], p === "night" ? 0.4 : 0.5);
     },

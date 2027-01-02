@@ -1,3 +1,4 @@
+import { pebbles, ripples, strata } from "./detail";
 import { rnd } from "../art";
 import { at, caustics, clamp, dot, down, fade, glow, H, mix, oval, ridge, TAU, type Ctx, type G, type Item, type Scene } from "./kit";
 import { reefGraces } from "./graces-a";
@@ -125,7 +126,7 @@ export function reef(): Scene {
       g.fillStyle = down(g, c.T, H, WATER[p]); g.fillRect(c.L, 0, c.w, H);
       const deep = WATER[p][2];
       g.fillStyle = fade(mix(deep, WATER[p][0], 0.45), 0.55); ridge(c, 3, 268, 26, 74, 0.5);
-      g.fillStyle = mix(deep, WATER[p][3], 0.25); ridge(c, 8, 300, 22, 52, 0.4);
+      g.fillStyle = mix(deep, WATER[p][3], 0.25); ridge(c, 8, 300, 22, 52, 0.4); g.save(); g.clip(); strata(g, c.L, 282, c.R, 340, c.wide ? 110 : 50, mix(deep, WATER[p][0], 0.6), mix(deep, "#04143a", 0.5), 101); g.restore();
       g.globalAlpha = 0.5; // a far garden, only shapes
       for (let i = 0; i < 16; i++) { g.save(); g.translate(at(c, q()), 304 + q() * 8); g.scale(0.42, 0.42); coral(g, i, { c: mix(deep, "#d58aa8", 0.35), d: mix(deep, "#5a5fa0", 0.4), l: mix(deep, "#e9b5a0", 0.4), on: true, a: 1 }, 0, dim); g.restore(); }
       g.globalAlpha = 1;
@@ -134,10 +135,12 @@ export function reef(): Scene {
       g.strokeStyle = fade(mix(m(SAND[p]), "#7a6240", 0.5), 0.28); g.lineWidth = 1.3;
       for (let i = 0; i < 34; i++) { const x = at(c, q()), y = 342 + q() * 34, w = 14 + q() * 26; g.beginPath(); g.moveTo(x - w, y); g.quadraticCurveTo(x, y - 4, x + w, y); g.stroke(); }
       for (let i = 0; i < 26; i++) { g.fillStyle = m(["#c9b79a", "#f2e3cb", "#b59a86", "#e8b9a4"][i % 4]); oval(g, at(c, q()), 345 + q() * 30, 1.5 + q() * 3, 1 + q() * 2); }
+      ripples(c, floor, H, 6, mix(m(SAND[p]), "#ffffff", 0.4), mix(m(SAND[p]), "#5a4a6a", 0.5), 102, 0.36); pebbles(c, (x) => floor(x) + 4, H, 120, [m("#c9b79a"), m("#f2e3cb"), m("#b59a86"), m("#e8b9a4"), m("#9fb0b4")], mix(deep, "#04143a", 0.4), 103, 0.8);
+      { const r = rnd(104); for (let i = 0; i < (c.wide ? 20 : 9); i++) { const x = at(c, r()), y = floor(x) + 4 + r() * 12, n = 5 + Math.floor(r() * 5), col = m(["#4f9a7a", "#6fb06a", "#3f8a86"][i % 3]); g.strokeStyle = fade(col, 0.8); g.lineWidth = 1.2; g.lineCap = "round"; g.beginPath(); for (let j = 0; j < n; j++) { const e = (j - (n - 1) / 2) * 1.6; g.moveTo(x + e, y); g.quadraticCurveTo(x + e * 1.2 + 2, y - 7, x + e * 2 - 1, y - 9 - r() * 9); } g.stroke(); } } // sea grass
       // rocks that frame the view, with small corals living on them
       for (const [u, w, h] of c.wide ? [[-0.01, 78, 62], [1.01, 92, 78]] : [[-0.05, 40, 48], [1.05, 46, 62]]) {
         const x = at(c, u), v = g.createLinearGradient(0, floor(x) - h, 0, H); v.addColorStop(0, m("#5b6f8c")); v.addColorStop(1, m("#2b3b5e"));
-        g.fillStyle = v; g.beginPath(); g.moveTo(x - w, H); g.bezierCurveTo(x - w, floor(x) - h * 0.7, x - w * 0.35, floor(x) - h * 1.15, x, floor(x) - h * 0.85); g.bezierCurveTo(x + w * 0.5, floor(x) - h * 0.95, x + w, floor(x) - h * 0.35, x + w, H); g.fill();
+        g.fillStyle = v; g.beginPath(); g.moveTo(x - w, H); g.bezierCurveTo(x - w, floor(x) - h * 0.7, x - w * 0.35, floor(x) - h * 1.15, x, floor(x) - h * 0.85); g.bezierCurveTo(x + w * 0.5, floor(x) - h * 0.95, x + w, floor(x) - h * 0.35, x + w, H); g.fill(); g.save(); g.clip(); strata(g, x - w, floor(x) - h * 1.1, x + w, H, 64, m("#9fb4cf"), m("#1a2748"), 105 + Math.round(w), 0.12); { const r = rnd(106); for (let i = 0; i < 46; i++) { const X = x + (r() * 2 - 1) * w, Y = floor(x) - h + r() * (H - floor(x) + h), k = 1 + r() * 1.8; g.fillStyle = m(["#d9cfc0", "#a9c0a0", "#c79fb8"][i % 3]); dot(g, X, Y, k); g.fillStyle = m("#33405f"); dot(g, X, Y, k * 0.4); } } g.restore();
         for (let i = 0; i < 5; i++) { const e = (i - 2) / 2.4; g.save(); g.translate(x + e * w * 0.72, floor(x) - h * (0.82 - e * e * 0.5) + 6); g.scale(0.36, 0.36); g.rotate(e * 0.6); const k = [["#ff9b7a", "#c9533b", "#ffd2bd"], ["#c792ea", "#7b4bb0", "#e9d2fb"], ["#ffd166", "#c98a1f", "#fff0bd"], ["#ff8fb1", "#b8456f", "#ffd3df"], ["#74d3ae", "#2f8f74", "#c5f2df"]][(i + (u > 0 ? 2 : 0)) % 5]; coral(g, i + 1, { c: k[0], d: k[1], l: k[2], on: true, a: 1 }, 0, dim); g.restore(); }
       }
     },

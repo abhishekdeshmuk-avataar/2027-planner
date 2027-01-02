@@ -6,8 +6,9 @@ import { dayOf, hash, list, settle, type Item } from "@/lib/logic";
 import { erase, photoUrl, upload } from "@/lib/photos";
 import { make, now, put, S, save, useStore } from "@/lib/store";
 import { openDialog, petals, toast } from "@/lib/ui";
-import { AutoInput, AutoText, Energy } from "./auto";
+import { AutoInput, Energy } from "./auto";
 import { Face, MoodPicker, moodOf } from "./moods";
+import { Lines, Sheet } from "./paper";
 import { Field, FormDialog, Icon, IconButton } from "./ui";
 
 const ASKS = [
@@ -59,17 +60,20 @@ function Moments({ k }: { k: string }) {
 function Entry({ k }: { k: string }) {
   const d = dayOf(k), ask = d.ask || ASKS[hash(k) % ASKS.length];
   const write = (v: string) => {
+    if (v === (dayOf(k).journal ?? "")) return;
     save("days", k, { journal: v, ask });
     if (k === now) settle("journal");
   };
   return (
     <div className="card entry">
       <Strip k={k} />
+      <Sheet>
       <div className="row ask"><label htmlFor="entry">{ask}</label><IconButton name="reset" label="Ask me something else" onClick={() => save("days", k, { ask: ASKS[(ASKS.indexOf(ask) + 1) % ASKS.length] })} /></div>
-      <AutoText id="entry" className="lined" maxLength={20000} placeholder="Write a few lines" value={d.journal ?? ""} onSave={write} />
+      <Lines id="entry" placeholder="Write on any line" value={d.journal ?? ""} onSave={write} />
       <h2>Three things I’m grateful for</h2>
       {GLAD.map(([g, icon, label]) => <div key={g} className="glad"><Icon name={icon} /><AutoInput aria-label={label} placeholder={label} maxLength={200} autoComplete="off" value={d.glad?.[g] ?? ""} onSave={(v) => save("days", k, { glad: { [g]: v } })} /></div>)}
       <div className="row" style={{ marginTop: 18 }}><span className="soft small">Saves as you type</span><button className="btn done" onClick={(e) => { petals(e.currentTarget, "var(--plum)"); toast(words(dayOf(k)) ? "Entry saved" : "Nothing written yet"); }}>Save entry</button></div>
+      </Sheet>
     </div>
   );
 }
