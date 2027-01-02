@@ -1,7 +1,7 @@
 import { at, clamp, dot, fade, glow, H, oval, TAU, type Ctx, type G } from "./kit";
 import type { M } from "./parts";
 
-/** Little stories. Each scene has three; now and then one of them is played, never the same one twice in a row, and each has two endings.
+/** Little stories. Each scene has six; now and then one of them is played, never one of the last three again, and each has two endings.
     While one is on, or about to start, the other visitors wait, so nobody walks through it. Nothing here runs in calm mode. */
 const FIRST = [14, 24], GAP = [26, 46];
 /** Graces are the quiet, beautiful ones: two in each scene, slower and much rarer. They keep a clock of their own, and never share the stage with a little story or a big visitor. */
@@ -19,13 +19,13 @@ const pick = ([a, b]: number[]) => a + Math.random() * (b - a);
 export function teller(tales: Tale[], rare = false) {
   const first = rare ? RARE.first : FIRST, gap = rare ? RARE.gap : GAP, chosen = () => (rare ? cue.grace : cue.tale), other = () => (rare ? cue.tale : cue.grace);
   const show = (c: Ctx) => { stage.story = c.t; if (rare) stage.grace = c.t; }; // visitors keep away from both; stories keep away from graces
-  let wait = pick(first), seen = -1, last = -1, now = -1, s: Told | null = null;
+  let wait = pick(first), seen = -1, last: number[] = [], now = -1, s: Told | null = null;
   const step = (c: Ctx, m: M) => {
     if (!s) {
       wait -= c.dt; if (wait > 0 || other() >= 0) return; if (chosen() < 0 && (rare ? near(c.t, stage.tale) || near(c.t, stage.sky) : near(c.t, stage.grace))) return;
-      let can = tales.map((_, i) => i).filter((i) => !tales[i].when || tales[i].when!(c)); if (can.length > 1) can = can.filter((i) => i !== last); if (chosen() >= 0) can = [chosen()]; if (!can.length) { wait = 4; return; }
+      let can = tales.map((_, i) => i).filter((i) => !tales[i].when || tales[i].when!(c)); for (let n = 0; n < last.length && can.length > 1; n++) can = can.filter((i) => i !== last[n]); if (chosen() >= 0) can = [chosen()]; if (!can.length) { wait = 4; return; }
       show(c); if (near(c.t, stage.visit) && chosen() < 0) return;
-      now = last = can[Math.floor(Math.random() * can.length)]; const told: Told = { age: 0, life: 9, dir: Math.random() < 0.5 ? 1 : -1, r: Math.random(), q: Math.random(), end: cue.end >= 0 ? cue.end : Math.random() < 0.5 ? 0 : 1, k: c.wide ? 1 : 0.8, m, on: tales[now].on, mem: {}, passes: (x) => told.age >= x && told.age - c.dt < x }; s = told; s.life = tales[now].life(c, s);
+      now = can[Math.floor(Math.random() * can.length)]; last = [now, ...last].slice(0, tales.length > 4 ? 3 : 1); const told: Told = { age: 0, life: 9, dir: Math.random() < 0.5 ? 1 : -1, r: Math.random(), q: Math.random(), end: cue.end >= 0 ? cue.end : Math.random() < 0.5 ? 0 : 1, k: c.wide ? 1 : 0.8, m, on: tales[now].on, mem: {}, passes: (x) => told.age >= x && told.age - c.dt < x }; s = told; s.life = tales[now].life(c, s);
     }
     s.age += c.dt; s.passes = (x) => s!.age >= x && s!.age - c.dt < x; show(c); if (!rare) stage.tale = c.t; if (s.age >= s.life) { s = null; now = -1; wait = pick(gap); }
   };

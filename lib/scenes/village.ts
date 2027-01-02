@@ -46,7 +46,7 @@ export function village(): Scene {
   const life = inVillage(), town: Town = { roof: () => ({ x: 0, y: 0, s: 1, color: "#fff" }), man: null, snow: "#fff" }, tale = villageTales(town);
   const r = rnd(88), flakes = Array.from({ length: 170 }, (_, i) => ({ u: r(), y: r() * H, z: i < 90 ? 0.35 + r() * 0.3 : i < 150 ? 0.7 + r() * 0.35 : 1.3 + r() * 0.8, p: r() * TAU, x: 0 }));
   const pond = (c: Ctx) => ({ x: at(c, c.wide ? 0.385 : 0.32), y: 346, a: c.wide ? 74 : 50, b: 12 });
-  const grace = villageGraces({ homes, pond }); let skate = 1, lamp: number[] = [], shown: number[] = [], puffs: { x: number; y: number; age: number; p: number; s: number }[] = []; // lamp: 1 on, 0 off, empty follows the hour
+  let late = 0; const grace = villageGraces({ homes, pond }); let skate = 1, lamp: number[] = [], shown: number[] = [], puffs: { x: number; y: number; age: number; p: number; s: number }[] = []; // lamp: 1 on, 0 off, empty follows the hour
   const at_home = (c: Ctx, x: number, y: number) => homes(c).findIndex((h) => Math.abs(x - h.x) < 34 * h.s && y < h.y + 3 && y > h.y - 72 * h.s);
   return {
     hot: (c, x, y) => at_home(c, x, y) >= 0,
@@ -110,13 +110,14 @@ export function village(): Scene {
         }
         g.fillStyle = "#ffd98a"; dot(g, x, y, 3.2);
       }
-      // the evening train
-      { const trip = c.w + 700, x = c.L - 90 + ((t * 27 + c.w * 0.3) % trip), y = 303, ink = mix("#7d2f3c", "#1a2750", dark * 0.35);
+      // the evening train, which can be held up by snow
+      if (town.rail?.hold && !tale.now(5)) town.rail.hold = false; if (town.rail?.hold) late += dt;
+      { const trip = c.w + 700, x = c.L - 90 + (((t - late) * 27 + c.w * 0.3) % trip), y = 303, ink = mix("#7d2f3c", "#1a2750", dark * 0.35);
         g.save(); g.beginPath(); g.rect(c.L, 0, c.w, H); homes(c).forEach((h) => g.rect(h.x + 27 * h.s, h.y - 64 * h.s, -54 * h.s, 64 * h.s)); g.clip("evenodd");
         for (let i = 0; i < 7; i++) { const a = (t * 0.55 + i / 7) % 1; g.fillStyle = `rgba(255,255,255,${0.55 * (1 - a)})`; dot(g, x + 13 - a * 62, y - 19 - a * 20, 2 + a * 7); }
         g.fillStyle = ink; g.beginPath(); g.roundRect(x - 6, y - 12, 26, 9, 3); g.fill(); g.fillRect(x - 8, y - 17, 10, 14); g.fillRect(x + 11, y - 17, 4, 6); g.fillRect(x - 10, y - 19, 14, 2.5); g.fillStyle = "#ffd98a"; g.fillRect(x - 5.500, y - 14.500, 5, 4); glow(g, x + 25, y - 8, 22, "#ffe7a8", dark * 0.8);
         for (let j = 1; j < 5; j++) { const X = x - 12 - j * 25 + 13; g.fillStyle = mix(["#2f6b6b", "#a8713a", "#4c5c96", "#7d2f3c"][j - 1], "#1a2750", dark * 0.3); g.beginPath(); g.roundRect(X - 11, y - 14, 22, 11, 2); g.fill(); g.fillStyle = fade(snow, 0.9); g.fillRect(X - 11, y - 15, 22, 1.8); g.fillStyle = "#ffd98a"; for (const e of [-7, -1.500, 4]) g.fillRect(X + e, y - 11, 3.600, 4); }
-        g.fillStyle = "#2b2740"; for (let e = -104; e < 20; e += 8.300) dot(g, x + e, y - 2, 1.9); g.restore();
+        g.fillStyle = "#2b2740"; for (let e = -104; e < 20; e += 8.300) dot(g, x + e, y - 2, 1.9); g.restore(); town.rail = { x, hold: town.rail?.hold ?? false };
       }
       // lamps in the windows, smoke from the chimneys
       homes(c).forEach((h, i) => {

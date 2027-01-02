@@ -44,7 +44,7 @@ function deer(g: G, x: number, y: number, s: number, dir: number, dip: number, t
 export function trees(): Scene {
   const life = inTrees(ground);
   const s = rnd(77), stars = starfield(s, 110), flies = specks(s, 42, 190), dust = specks(s, 30, 120), birds = flock(), ferns = turf(31, [{ y: (x) => ground(x) + 30, gap: 11, h: [9, 20], n: 4, tips: ["#fff2b0", "#ffd0dc", "#ffffff"], bloom: 0.12 }]);
-  let nooks: Nook[] = [], run: { from: number; to: number; f: number } | null = null, rest = 12; const tale = treeTales(() => nooks);
+  let nooks: Nook[] = [], run: { from: number; to: number; f: number } | null = null, rest = 12; const tale = treeTales(() => nooks, ground);
   const rope = (i: number): [number, number, number, number, number] => { const a = nooks[i], b = nooks[i + 1], x0 = a.x + 31 * a.q, x1 = b.x - 31 * b.q; return [x0, a.deck, x1, b.deck, Math.min(15, Math.max(2, (x1 - x0) * 0.16))]; };
   const along = (i: number, f: number) => { const [x0, y0, x1, y1, sag] = rope(i); return [lerp(x0, x1, f), lerp(y0, y1, f) + 4 * sag * f * (1 - f)]; };
   const grace = treeGraces(() => nooks, along, ground);
@@ -94,7 +94,7 @@ export function trees(): Scene {
       }
       ferns(c, 0, m("#4f8a4e"), 0.8, m); birds.draw(c, m("#4a5a50"));
       if (night || p === "evening") flies(c, "#e6ff8a", night ? 1 : 0.5); else dust(c, "#fffbe0", 0.5, 1, 0);
-      grace.tell(c, "front", m); life.front(c);
+      tale.tell(c, "front", m); grace.tell(c, "front", m); life.front(c);
     },
   };
 }

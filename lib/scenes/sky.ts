@@ -57,7 +57,7 @@ type Shot = { x: number; y: number; vx: number; vy: number; age: number; life: n
 
 export function sky(): Scene {
   const r = rnd(41), stars = Array.from({ length: 90 }, () => ({ u: r(), v: r() ** 1.3, r: 0.5 + r() * 1.1, p: r() * TAU, s: 0.6 + r() * 2 })), mist = [0, 1, 2, 3, 4].map((i) => ({ u: r(), y: 262 + i * 5, w: 130 + r() * 150 }));
-  const shore = onShore(beach), tale = shoreTales(beach), grace = skyGraces({ beach, moon, edge: EDGE, turtle });
+  const shore = onShore(beach), tale = shoreTales(beach, { edge: EDGE, turtle }), grace = skyGraces({ beach, moon, edge: EDGE, turtle });
   let ribbon: HTMLCanvasElement | null = null, next = 62, meteor: Shot = { x: 0, y: 0, vx: 0, vy: 0, age: 9, life: 1.1, tail: 0.3 }, shots: Shot[] = [];
   let leaps: Leap[] = [], spray: { x: number; y: number; vx: number; vy: number; age: number; r: number; sea: number }[] = [], rings: { x: number; y: number; age: number; k: number }[] = [], whaleAt = 64 + Math.random() * 8, sealAt = 62 + Math.random() * 6, rainAt = 85 + Math.random() * 60, rainTo = 0, wet = 0;
   const drops = Array.from({ length: 130 }, () => [r(), r(), 0.7 + r() * 0.6]);
@@ -65,7 +65,7 @@ export function sky(): Scene {
   /** Whales and seals, now and then, at a place you cannot guess. */
   const animals = (c: Ctx) => {
     const { g, t, dt } = c, big = c.wide ? 1 : 0.72, W = SEA[c.part], top = mix("#4a6796", W[1], 0.25), low = mix("#22345f", W[2], 0.35), pale = mix("#e6edf8", W[0], 0.22), lit = mix("#9db9e4", W[0], 0.2);
-    if (!c.still && !grace.now(0) && !grace.now(1)) {
+    if (!c.still && !grace.now(0) && !grace.now(1) && !tale.now(3) && !tale.now(5)) {
       if (t > whaleAt) { whaleAt = t + 16 + Math.random() * 22; leaps.push({ kind: "whale", x: at(c, 0.27 + Math.random() * 0.44), y: 298 + Math.random() * 6, dir: Math.random() < 0.5 ? 1 : -1, k: big * (0.9 + Math.random() * 0.25), age: 0, life: 2.9, wet: 0 }); }
       if (t > sealAt) { sealAt = t + 8 + Math.random() * 13; const n = 1 + Math.floor(Math.random() * 3), dir = Math.random() < 0.5 ? 1 : -1, x = at(c, 0.26 + Math.random() * 0.46), y = 306 + Math.random() * 10; for (let i = 0; i < n; i++) leaps.push({ kind: "seal", x: x - dir * i * 24 * big, y: y + (i % 2) * 5, dir, k: big * (0.85 + Math.random() * 0.25), age: -i * 0.34, life: 1.25, wet: 0 }); }
     }
@@ -169,7 +169,7 @@ export function sky(): Scene {
         g.fillStyle = `rgba(8,18,50,${a * 0.5})`; g.beginPath(); g.moveTo(x - w, y + 1); g.quadraticCurveTo(x, y - d * 0.6, x + w, y + 1); g.quadraticCurveTo(x, y + d * 2.4, x - w, y + 1); g.fill();
         g.fillStyle = `rgba(222,238,255,${a})`; g.beginPath(); g.moveTo(x - w, y + 1); g.quadraticCurveTo(x - w * 0.2, y - d * 1.5, x + w, y + 1); g.quadraticCurveTo(x - w * 0.1, y - d * 0.35, x - w, y + 1); g.fill();
       }
-      animals(c); grace.tell(c, "sea", (v) => mix(v, "#27346b", c.part === "night" ? 0.26 : 0.14));
+      animals(c); { const sea = (v: string) => mix(v, "#27346b", c.part === "night" ? 0.26 : 0.14); tale.tell(c, "sea", sea); grace.tell(c, "sea", sea); }
       const W = SEA[c.part];
       for (const o of [0, 1]) {
         const run = 0.5 + 0.5 * Math.sin(t * 0.62 + o * 2.4), edge = (x: number) => beach(c, x) + (o ? 1 : 3) + run * (o ? 5 : 8) + Math.sin(x * 0.021 + o * 2 + t * 0.12) * 2.2 + Math.sin(x * 0.057 + o) * 0.9;

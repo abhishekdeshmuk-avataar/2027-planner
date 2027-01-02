@@ -12,7 +12,7 @@ import { peaks } from "../lib/scenes/peaks";
 import { reef } from "../lib/scenes/reef";
 import { savanna } from "../lib/scenes/savanna";
 import { sky } from "../lib/scenes/sky";
-import { cue, stage } from "../lib/scenes/story";
+import { cue, stage, teller } from "../lib/scenes/story";
 import { meadowGraces } from "../lib/scenes/graces-a";
 import { meadowTales } from "../lib/scenes/tales-a";
 import { trees } from "../lib/scenes/trees";
@@ -42,20 +42,26 @@ const ctx = (g: CanvasRenderingContext2D, w: number, part: string, still: boolea
 test.beforeAll(() => { const G = globalThis as Record<string, unknown>; G.Path2D ??= class { constructor() { return new Proxy(this, { get: () => () => {} }); } }; G.document = { createElement: () => ({ width: 0, height: 0, getContext: () => paper().g }) }; });
 test.afterEach(() => { cue.tale = cue.end = cue.grace = -1; Object.assign(stage, { visit: -99, story: -99, tale: -99, grace: -99, sky: -99 }); });
 
-for (const [name, make] of Object.entries(ALL)) for (const w of [1000, 340]) test(`${name}: its three stories play to the end, both ways, ${w} wide`, () => {
-  for (let tale = 0; tale < 3; tale++) for (const end of [0, 1]) for (const part of ["day", "night"]) {
+for (const [name, make] of Object.entries(ALL)) for (const w of [1000, 340]) test(`${name}: its six stories play to the end, both ways, ${w} wide`, () => {
+  for (let tale = 0; tale < 6; tale++) for (const end of [0, 1]) for (const part of ["day", "night"]) {
     if (w < 600 && name === "fuji" && tale === 0) continue; // no tea house on a phone
     if (w < 600 && name === "savanna" && tale === 2) continue; // the pond is behind a tree on a phone
     if (name === "festival" && tale === 2 && part === "day") continue; // no fireworks by day
     cue.tale = tale; cue.end = end; Object.assign(stage, { visit: -99, story: -99, tale: -99, grace: -99, sky: -99 });
     const { g, log } = paper(), scene = make(), c = ctx(g, w, part, false); scene.back?.(c);
     let on = false, began = 0, long = 0;
-    for (let n = 0; n < 2400 && !long; n++) { c.t += c.dt; scene.live(c); const now = stage.story === c.t; if (now && !on) began = c.t; if (!now && on) long = c.t - began; on = now; }
+    for (let n = 0; n < 2600 && !long; n++) { c.t += c.dt; scene.live(c); const now = stage.story === c.t; if (now && !on) began = c.t; if (!now && on) long = c.t - began; on = now; }
     const which = `story ${tale + 1}, ending ${end + 1}, ${part}`;
     expect(log.bad.slice(0, 3), `${which}: every position is a real number`).toEqual([]);
     expect(log.open, `${which}: the canvas is left as it was found`).toBe(0);
     expect(long, `${which}: it ends`).toBeGreaterThan(8); expect(long, which).toBeLessThan(70);
   }
+});
+
+test("none of the last three stories comes back", () => {
+  const heard: number[] = [], life = () => 9, tales = [0, 1, 2, 3, 4, 5].map((i) => ({ on: "x", life, play: (_: Ctx, s: { age: number }) => { if (s.age < 0.06) heard.push(i); } })), t = teller(tales), c = ctx(paper().g, 1000, "day", false);
+  for (let n = 0; n < 60000; n++) { c.t += c.dt; t.tell(c, "x", (v) => v); }
+  expect(heard.length).toBeGreaterThan(40); expect(new Set(heard).size).toBe(6); heard.forEach((h, i) => expect(heard.slice(Math.max(0, i - 3), i)).not.toContain(h));
 });
 
 for (const [name, make] of Object.entries(ALL)) test(`${name}: no stories in calm mode`, () => {

@@ -1,6 +1,7 @@
 import { rnd } from "../art";
 import { at, boing, clamp, cloud, dot, down, fade, glow, H, lamp, lerp, mix, moonAt, orb, oval, shade, TAU, wind, type Ctx, type G, type Item, type Part, type Scene } from "./kit";
 import { fujiGraces } from "./graces-b";
+import { bellAt, bellTower } from "./days-b";
 import { fujiTales } from "./tales-b";
 import { inFuji } from "./visits";
 
@@ -85,7 +86,7 @@ function deer(g: G, x: number, y: number, k: number, e: number, bow: number, tai
 }
 
 export function fuji(): Scene {
-  const life = inFuji(), lady = { u: LEFT, dir: 1, w: 0 }, tale = fujiTales({ left: LEFT, right: RIGHT, deck, house, lady, walker, parasol, herd: (c) => { const d = pack(c)[0]; return { x: at(c, d.u), y: d.y, k: d.k * (c.wide ? 1 : 0.85) }; } });
+  const life = inFuji(), lady = { u: LEFT, dir: 1, w: 0 }, tale = fujiTales({ peak: mount, spread, left: LEFT, right: RIGHT, deck, house, lady, walker, parasol, herd: (c) => { const d = pack(c)[0]; return { x: at(c, d.u), y: d.y, k: d.k * (c.wide ? 1 : 0.85) }; } });
   const R = Math.random, s = rnd(63), woods = Array.from({ length: 6 }, (_, i) => grow(21 + i * 7)), stars = Array.from({ length: 130 }, () => ({ u: s(), v: s(), r: 0.35 + s() ** 3 * 1.2, p: s() * TAU })), clouds = [0, 1, 2].map((i) => ({ u: i / 3 + s() * 0.12, y: 26 + i * 27, s: 0.45 + s() * 0.35 }));
   const petals = Array.from({ length: 30 }, () => ({ u: s(), v: s(), p: s() * TAU, s: 1.3 + s() * 1.3 })), flies = Array.from({ length: 22 }, () => ({ u: s(), y: 282 + s() * 86, p: s() * TAU })), glints = Array.from({ length: 60 }, () => ({ u: s(), v: s() ** 1.4, p: s() * TAU, w: 5 + s() * 16 }));
   const blades = Array.from({ length: 300 }, () => ({ u: s(), f: s(), h: 4 + s() * 7, l: (s() - 0.5) * 0.5 })), herd = [{ u: 0.128, y: 368, e: 1, k: 1.12, stag: true }, { u: 0.236, y: 371, e: -1, k: 0.85, stag: false }, { u: 0.752, y: 368, e: -1, k: 1.08, stag: false }].map((d) => ({ ...d, bow: 0 }));
@@ -167,7 +168,7 @@ export function fuji(): Scene {
       if (night) moonAt(g, O.x, O.y, O.r); else { const y = p === "day" ? O.y : O.y + 34; glow(g, O.x, y, O.r * 6, p === "evening" ? "#ffb072" : "#fff0c0", 0.9); orb(g, O.x, y, O.r, "#fffbe8", p === "evening" ? "#ff9d6b" : "#ffdf8c"); }
       if (!night) for (const b of clouds) cloud(g, c.L - 150 + ((b.u * (c.w + 300) + t * (3 + b.s * 4)) % (c.w + 300)), (c.wide ? c.T : c.low - 30) + b.y, b.s * (c.wide ? 0.8 : 0.5), dusk ? mix(S[2], "#ffffff", 0.35) : "#ffffff", mix(S[1], "#ffffff", 0.4), 0.7);
       // light on the water
-      grace.tell(c, "lake", m);
+      tale.tell(c, "lake", m); grace.tell(c, "lake", m);
       for (const q of glints) { const y = hz + 5 + q.v * 100, x = at(c, (q.u + t * 0.003) % 1), u = (x - c.L) / c.w, b = bank(u); if (b !== null && y > b - 5) continue; g.fillStyle = `rgba(255,255,255,${(night ? 0.13 : 0.32) * Math.sin(t * 0.9 + q.p) ** 2})`; oval(g, x, y, q.w * (0.5 + q.v), 0.7); }
       for (let i = 0; i < 17; i++) { const y = hz + 5 + i * 5, u = (O.x - c.L) / c.w, b = bank(u); if (b !== null && y > b - 5) break; g.fillStyle = fade(night ? "#fff3cf" : dusk ? "#ffd2a0" : "#fffbe6", (0.3 + 0.4 * Math.sin(t * 1.7 + i * 1.9) ** 2) * (1 - i / 26)); oval(g, O.x + Math.sin(t * 0.8 + i * 1.3) * (2 + i * 0.35), y, 5 + Math.sin(t * 1.1 + i * 2.3) * 3 + i * 0.3, 0.9); }
       rings = rings.filter((r) => (r.age += dt) < 2.4); for (const r of rings) if (r.age > 0) { g.strokeStyle = `rgba(255,255,255,${0.55 * (1 - r.age / 2.4)})`; g.lineWidth = 1; g.beginPath(); g.ellipse(r.x, r.y + 2, 4 + r.age * 13, 1.4 + r.age * 4, 0, 0, TAU); g.stroke(); }
@@ -210,6 +211,7 @@ export function fuji(): Scene {
       }
       cranes = cranes.filter((b) => b.x > c.L - 80 && b.x < c.R + 80 && b.y > c.T - 40).slice(-30); g.lineCap = "round"; g.lineJoin = "round";
       for (const b of cranes) { b.x += b.vx * dt; b.y += (b.vy + Math.sin(t * 1.5 + b.p) * 3) * dt; const e = Math.sign(b.vx), f = Math.sin(t * 5.5 + b.p), z = b.s; g.save(); g.translate(b.x, b.y); g.scale((e * z) / 8, z / 8); g.rotate(-0.2); g.strokeStyle = "#ffffff"; g.lineWidth = 1.3; g.beginPath(); g.moveTo(3, 0); g.quadraticCurveTo(8, -0.5, 13, -2.5); g.stroke(); g.strokeStyle = "#3a3450"; g.lineWidth = 0.8; g.beginPath(); g.moveTo(13, -2.5); g.lineTo(16, -2.8); g.moveTo(-5, 0.5); g.lineTo(-13, 2.5); g.stroke(); g.fillStyle = "#e0503f"; dot(g, 12.8, -3.2, 0.9); g.fillStyle = "#ffffff"; oval(g, 0, 0, 5.5, 2); for (const o of [1, 0.82]) { g.fillStyle = o === 1 ? "#ffffff" : "#e8e9f6"; g.beginPath(); g.moveTo(2.5, -0.5); g.quadraticCurveTo(1, -7 * f * o, -3, -12 * f * o); g.quadraticCurveTo(-4.5, -5 * f, -3, 0); g.fill(); g.fillStyle = "#3a3450"; g.beginPath(); g.moveTo(-1.3, -8.5 * f * o); g.lineTo(-3, -12 * f * o); g.lineTo(-4, -7 * f * o); g.fill(); } g.restore(); }
+      if (!tale.now(5)) { const b = bellAt(c); g.save(); g.translate(b.x, b.y); g.scale(b.k, b.k); bellTower(g, 0, 0, m); g.restore(); }
       tale.tell(c, "front", m); grace.tell(c, "front", m); life.front(c);
       for (const e of [0, 1]) { // leaves at the near corners
         for (let i = 0; i < (c.wide ? 7 : 4); i++) { const x = at(c, e) + (e ? -1 : 1) * (i * 9 - 4), h = (c.wide ? 56 : 38) - i * 6.5, a = (e ? -1 : 1) * (0.1 + i * 0.11) + wind(x, t) * 0.18; g.save(); g.translate(x, H + 6); g.rotate(a); g.strokeStyle = g.fillStyle = mix(L[2], night ? "#0a1230" : "#1d3a40", 0.55); g.lineWidth = 1.3; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -h); g.stroke(); for (let j = 1; j < 7; j++) for (const s1 of [-1, 1]) oval(g, s1 * 4.5, -h * (0.16 + j * 0.135), 5.5 - j * 0.35, 2.1, s1 * -0.6); g.restore(); }

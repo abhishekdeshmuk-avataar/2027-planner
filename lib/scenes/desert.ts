@@ -105,7 +105,7 @@ function weed(g: G, x: number, y: number, r: number, turn: number, color: string
 }
 
 export function desert(): Scene {
-  const life = inDesert(front), sands: Sands = { front, gap: (r) => r, size: 1, camel, guide, weed }, tale = desertTales(sands), grace = desertGraces(sands, path);
+  const life = inDesert(front), sands: Sands = { pool: { x: 0, y: 0, w: 1 }, front, gap: (r) => r, size: 1, camel, guide, weed }, tale = desertTales(sands), grace = desertGraces(sands, path);
   const s = rnd(41), stars = Array.from({ length: 150 }, () => [s(), s() ** 1.3, 0.35 + s() * 1.1, s() * TAU]), dust = Array.from({ length: 30 }, () => ({ u: s(), y: 262 + s() * 110, l: 10 + s() * 30, v: 0.05 + s() * 0.07, p: s() * TAU }));
   let walked = 430, going = 1, rest = 0, gait = 0, nod = [0, 0, 0], who = -1, weeds: { x: number; y: number; h: number; vy: number; vx: number; r: number; turn: number }[] = [], next = 9, star: { x: number; y: number; age: number } | null = null, skyNext = 7;
   const size = (c: Ctx) => (c.wide ? 1.02 : 0.74), gap = (c: Ctx) => 92 * size(c);
@@ -174,7 +174,7 @@ export function desert(): Scene {
       palm(g, o.x - o.w * 0.72, o.y - 3, c.wide ? 66 : 52, -0.5, t, m); palm(g, o.x + o.w * 0.66, o.y - 2, c.wide ? 84 : 62, 0.45, t + 2, m); palm(g, o.x + o.w * 0.9, o.y + 2, c.wide ? 54 : 42, 0.8, t + 4, m);
       // sand on the wind
       for (const d of dust) { const x = c.L - 40 + ((d.u + t * d.v) % 1) * (c.w + 80), y = d.y + Math.sin(t * 0.8 + d.p) * 4, a = 0.34 * Math.sin(t * 0.7 + d.p) ** 2 + gust(x, t) * 0.3, v = g.createLinearGradient(x - d.l, 0, x + d.l, 0); v.addColorStop(0, fade("#fff3da", 0)); v.addColorStop(0.6, fade("#fff3da", a * (night ? 0.4 : 1))); v.addColorStop(1, fade("#fff3da", 0)); g.strokeStyle = v; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x - d.l, y + 1); g.quadraticCurveTo(x, y - 2, x + d.l, y); g.stroke(); }
-      life.mid(c); sands.size = k; sands.gap = (r) => gapAt(c, r); grace.tell(c, "ground", m);
+      life.mid(c); sands.size = k; sands.pool = o; sands.gap = (r) => gapAt(c, r); tale.tell(c, "ground", m); grace.tell(c, "ground", m);
       // your habits
       const n = c.items.length, room = (c.w * 0.95) / Math.max(1, n), z = Math.min(1.02, room / 62);
       c.spots = c.items.map((h, i) => {
