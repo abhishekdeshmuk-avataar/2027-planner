@@ -19,6 +19,7 @@ const seed = () => {
   const m = at(0).slice(0, 7);
   add("money", `${m}-income-salary`, { month: m, kind: "income", name: "Salary", amount: 1234567 });
   add("money", `${m}-expense-rent`, { month: m, kind: "expense", name: "Rent and bills", amount: 345678.5, note: "A longer note about what this covered this month" });
+  ["Food", "Travel", "Averyverylongcategorynamewithoutanyspaces", "Shopping", "Family"].forEach((name, i) => add("money", `d${i}`, { month: m, date: `${m}-${String(Math.min(i + 1, +at(0).slice(8))).padStart(2, "0")}`, kind: "expense", name, amount: 1234.5 * (i + 1), note: i % 2 ? "" : "Something with a longer note about what it was", at: i }));
   add("savings", "s", { amount: 125000, note: "First deposit", date: at(0), at: 1 });
   return ops;
 };

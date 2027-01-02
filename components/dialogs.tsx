@@ -4,7 +4,8 @@ import { useRouter } from "next/navigation";
 import { BOOKC } from "@/lib/art";
 import type { Doc } from "@/lib/collections";
 import { fmt, longDay, money, monthName, plural, say } from "@/lib/dates";
-import { addFlow, addTodo, area, bookYear, cfg, CUPS, dayOf, did, duesOn, howOf, list, moneyId, pagesText, plansOn, goalOf, guessKind, kindOf, settle, setPage, setSleep, setSteps, setValue, setWater, startTimer, stopTimer, tasksLink, tick, timerOf, unitFor, valueOf, type Item, type Kind } from "@/lib/logic";
+import { addTodo, area, bookYear, cfg, CUPS, dayOf, did, duesOn, howOf, list, pagesText, plansOn, goalOf, guessKind, kindOf, settle, setPage, setSleep, setSteps, setValue, setWater, startTimer, stopTimer, tasksLink, tick, timerOf, unitFor, valueOf, type Item, type Kind } from "@/lib/logic";
+import { addFlow, named, names, round } from "@/lib/money";
 import { parse, type Parsed } from "@/lib/quick";
 import { drop, make, now, put, S, save } from "@/lib/store";
 import { closeDialog, openDialog, toast } from "@/lib/ui";
@@ -18,7 +19,7 @@ function describe(p: Parsed): [string, string] {
   switch (p.to) {
     case "plan": return ["Calendar", `${p.text}, ${longDay(p.date)}${p.time ? `, ${say(p.time)}` : ""}`];
     case "todo": return ["To-do for today", p.text];
-    case "money": return [p.kind === "income" ? "Income" : "Expense", `${money(p.amount)} on ${p.name}, added to this month’s total`];
+    case "money": return [p.kind === "income" ? "Income" : "Expense", `${money(p.amount)} ${p.kind === "income" ? "from" : "on"} ${p.name}, ${p.date === now ? "today" : longDay(p.date)}`];
     case "water": return ["Water", plural(p.n, "glass", "glasses")];
     case "read": return ["Library", `${pagesText(p.n)} of ${p.book.title}`];
     case "sleep": return ["Sleep", `${p.n} hours last night`];
@@ -32,7 +33,7 @@ function QuickAdd() {
     if (!p) return false;
     if (p.to === "plan") make("plans", { text: p.text, date: p.date, time: p.time, dur: PLAN_MINUTES });
     if (p.to === "todo") addTodo(p.text);
-    if (p.to === "money") addFlow(p.kind, p.name, p.amount);
+    if (p.to === "money") addFlow(p.kind, p.name, p.amount, p.date, p.note);
     if (p.to === "water") setWater((dayOf().water || 0) + p.n);
     if (p.to === "read") setPage(p.book.id, (p.book.page || 0) + p.n);
     if (p.to === "sleep") setSleep(p.n);
@@ -288,23 +289,19 @@ export const bookTarget = () => {
 };
 
 /* ---------- money ---------- */
-const KINDS: Record<string, string[]> = { income: ["Salary", "YouTube", "Side income", "Other income"], expense: ["Food", "Rent and bills", "Shopping", "Travel", "Health", "Entertainment", "Subscriptions", "Education", "Family", "Other"] };
-export function editFlow(kind: string, month: string, x?: Item) {
+export function editFlow(x: Item) {
   const onSave = (v: Values): false | void => {
-    const name = v.name.trim(), amount = Math.round(+v.amount * 100) / 100;
+    const name = named(x.kind, v.name), amount = round(+v.amount);
     if (!name || !(amount > 0)) return false;
-    const id = moneyId(month, kind, name);
-    if (x?.id === id) return save("money", id, { name, amount, note: v.note.trim() });
-    if (x) put({ c: "money", id: x.id, kind: "del" });
-    const total = addFlow(kind, name, amount, month, v.note.trim());
-    if (total) toast(`Added to ${name}, now ${money(total)}`);
+    save("money", x.id, { name, amount, date: v.date, month: v.date ? v.date.slice(0, 7) : x.month, note: v.note.trim() });
   };
   openDialog(
-    <FormDialog title={x ? `Edit ${x.name}` : `${kind === "income" ? "Income" : "Expense"} in ${monthName(month)}`} onSave={onSave} onDelete={x && (() => drop("money", x.id, x.name))}>
-      <Field label="Category" name="name" value={x?.name} maxLength={60} list="categories" autoComplete="off" required />
-      <datalist id="categories">{KINDS[kind].map((c) => <option key={c} value={c} />)}</datalist>
-      <Field label="Total for the month in ₹" name="amount" type="number" min="0.01" step="0.01" inputMode="decimal" value={x?.amount} required />
-      <Field label="Note (optional)" name="note" value={x?.note} maxLength={160} />
+    <FormDialog title={`Edit ${x.note || x.name}`} onSave={onSave} onDelete={() => drop("money", x.id, x.note || x.name)}>
+      <Field label="Amount in ₹" name="amount" type="number" min="0.01" step="0.01" inputMode="decimal" value={x.amount} required />
+      <Field label="Category" name="name" value={x.name} maxLength={60} list="categories" autoComplete="off" required />
+      <datalist id="categories">{names(x.kind).map((c) => <option key={c} value={c} />)}</datalist>
+      <Field label={x.date ? "Day" : `Day (empty means all of ${monthName(x.month)})`} name="date" type="date" value={x.date} required={!!x.date} />
+      <Field label="Note (optional)" name="note" value={x.note} maxLength={160} />
     </FormDialog>,
   );
 }

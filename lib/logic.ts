@@ -220,23 +220,12 @@ export const duesOn = (k: string) => {
 /* ---------- calendar and money ---------- */
 export const plansOn = (k: string) => list("plans").filter((p) => p.date === k).sort((a, b) => ((a.time || "~") < (b.time || "~") ? -1 : (a.time || "~") > (b.time || "~") ? 1 : 0));
 export const entries = (m: string, kind?: string) => list("money").filter((x) => x.month === m && (!kind || x.kind === kind));
-export const sumOf = (m: string, kind: string) => entries(m, kind).reduce((a, x) => a + x.amount, 0);
+export const sumOf = (m: string, kind: string) => Math.round(entries(m, kind).reduce((a, x) => a + x.amount, 0) * 100) / 100;
 export const hash = (s: string) => {
   let h = 7;
   for (const c of String(s)) h = (Math.imul(h, 31) + c.charCodeAt(0)) | 0;
   return h >>> 0;
 };
-/** One total per category per month: the same name always lands on the same entry. */
-export const moneyId = (m: string, kind: string, name: string) => {
-  const s = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-  return `${m}-${kind}-${s || "x"}${/[^\x20-\x7e]/.test(name) || !s ? hash(name).toString(36) : ""}`.slice(0, 150);
-};
-export function addFlow(kind: string, name: string, amount: number, m = now.slice(0, 7), note = "") {
-  const id = moneyId(m, kind, name), o = S.money.get(id);
-  const total = Math.round(((o?.amount || 0) + amount) * 100) / 100;
-  save("money", id, { month: m, kind, name: o?.name || name, amount: total, note: note || o?.note || "", at: o?.at || Date.now() });
-  return o ? total : null;
-}
 
 /* ---------- XP: always worked out from what is saved, so undoing something takes it back ---------- */
 export const xp = memo(() => {

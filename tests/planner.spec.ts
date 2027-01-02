@@ -121,7 +121,7 @@ test("quick add reads plain sentences", async ({ page }) => {
   await saved(page);
   const d = await data(page), money = Object.values<any>(d.money), t = new Date();
   t.setDate(t.getDate() + 1);
-  expect(money.find((m) => m.name === "Food").amount).toBe(600);
+  expect(money.filter((m) => m.name === "Food").map((m) => [m.amount, m.note, m.date]).sort()).toEqual([[150, "Lunch", today], [450, "Groceries", today]]);
   expect(money.find((m) => m.name === "Salary").amount).toBe(120000);
   expect(d.days[today]).toMatchObject({ water: 2, sleep: 7.5 });
   expect(Object.values<any>(d.plans)[0]).toMatchObject({ text: "Dentist", time: "15:00", date: local(t) });
@@ -178,23 +178,99 @@ test("library: a book waiting on the second shelf can be started", async ({ page
   await expect(page.locator(".rowb").first()).toContainText("Page 0 of 200");
 });
 
-test("money: totals, chart and jar", async ({ page }) => {
+const spend = async (page: Page, amount: string, cat: string, note = "") => {
+  await page.getByLabel("Amount in ₹").fill(amount);
+  await page.locator(".cats").getByRole("button", { name: cat, exact: true }).click();
+  if (note) await page.getByLabel("Note", { exact: true }).fill(note);
+  await page.locator(".logger").getByRole("button", { name: /^Add / }).click();
+};
+const DAY = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return local(d); };
+
+test("money: log expenses day by day, edit, undo and delete", async ({ page }) => {
   await page.goto("/money");
-  for (const [i, name, amount] of [[0, "Salary", "1000"], [1, "Food", "400"]] as const) {
-    await page.getByRole("button", { name: "Add", exact: true }).nth(i).click();
-    await page.getByLabel("Category").fill(name);
-    await page.getByLabel(/Total for the month/).fill(amount);
-    await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
-  }
+  await page.locator(".logger").getByRole("button", { name: "Add expense" }).click();
+  await expect(page.locator(".logger")).toContainText("Type an amount first.");
+  await page.getByLabel("Amount in ₹").fill("50");
+  await page.locator(".logger").getByRole("button", { name: "Add expense" }).click();
+  await expect(page.locator(".logger")).toContainText("Pick a category.");
+  await spend(page, "250.50", "Food", "Lunch with the team");
+  await expect(page.locator(".log")).toContainText("Lunch with the team");
+  await expect(page.getByLabel("Amount in ₹")).toHaveValue("");
+  await spend(page, "90", "Travel");
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(page.locator(".log .line")).toHaveCount(1);
+  await page.locator(".cats").getByRole("button", { name: "New", exact: true }).click();
+  await page.getByLabel("New category name").fill("Pet food");
+  await page.getByLabel("Amount in ₹").fill("100");
+  await page.locator(".logger").getByRole("button", { name: "Add expense" }).click();
+  await expect(page.locator(".cats").getByRole("button", { name: "Pet food" })).toBeVisible();
+  await expect(page.locator(".where")).toContainText("Pet food");
+  await expect(page.locator(".stats")).toContainText("₹350.5");
+  await expect(page.locator(".stats")).toContainText("average₹351"); // counted from the first logged day, not from the 1st
+  await page.locator(".log .line", { hasText: "Lunch with the team" }).click();
+  await page.getByRole("dialog").getByLabel("Amount in ₹").fill("300");
+  await page.getByRole("dialog").getByLabel("Category").fill("health");
+  await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+  await expect(page.locator(".where")).toContainText("Health");
+  await expect(page.locator(".where")).toContainText("75%");
+  await saved(page);
+  expect(Object.values<any>((await data(page)).money).map((m) => [m.name, m.amount, m.date, m.month]).sort()).toEqual([["Health", 300, today, today.slice(0, 7)], ["Pet food", 100, today, today.slice(0, 7)]]);
+  await page.locator(".log .line", { hasText: "Pet food" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
+  await expect(page.locator(".log .line")).toHaveCount(1);
+  await page.reload();
+  await expect(page.locator(".log")).toContainText("Lunch with the team");
+});
+
+test("money: an expense can go on yesterday, and the page follows it to that month", async ({ page }) => {
+  await page.goto("/money");
+  await page.getByRole("button", { name: "Yesterday", exact: true }).click();
+  await spend(page, "75", "Travel", "Auto");
+  await expect(page.locator(".log")).toContainText("Yesterday");
+  await saved(page);
+  expect(Object.values<any>((await data(page)).money)[0]).toMatchObject({ date: DAY(-1), month: DAY(-1).slice(0, 7), name: "Travel", kind: "expense" });
+});
+
+test("money: the graphs add up, and a day or a category can be picked", async ({ page }) => {
+  const t = new Date(), p = local(new Date(t.getFullYear(), t.getMonth() - 1, 1)).slice(0, 7), add = (id: string, d: string, name: string, amount: number) => ({ c: "money", id, kind: "set", data: { kind: "expense", month: p, date: `${p}-${d}`, name, amount, note: "", at: 1 } });
+  await post(page, [add("a", "03", "Food", 300), add("b", "03", "Travel", 100), add("c", "10", "Food", 500), add("d", "20", "Shopping", 100), { c: "money", id: "old", kind: "set", data: { kind: "expense", month: p, name: "Rent and bills", amount: 1000, at: 1 } }]);
+  await page.goto("/money");
+  await page.getByRole("button", { name: "Previous month" }).click();
+  await expect(page.locator(".where button").first()).toContainText("Rent and bills");
+  await expect(page.locator(".where button").first()).toContainText("50%");
+  await expect(page.locator(".where button").nth(1)).toContainText("₹800");
+  await expect(page.locator(".stats")).toContainText("₹500");
+  const bars = page.locator(".days button");
+  expect(await bars.count()).toBe(new Date(t.getFullYear(), t.getMonth(), 0).getDate());
+  await bars.nth(2).click();
+  await expect(page.locator(".readout").first()).toContainText("₹400 (Food ₹300, Travel ₹100)");
+  await expect(page.locator(".log .line")).toHaveCount(2);
+  await page.getByRole("button", { name: "Show everything" }).click();
+  await expect(page.locator(".log .line")).toHaveCount(5);
+  await expect(page.locator(".log")).toContainText("Whole month");
+  await page.locator(".where button", { hasText: "Food" }).click();
+  await expect(page.getByRole("heading", { name: "Food, day by day" })).toBeVisible();
+  await expect(bars.nth(2)).toHaveAttribute("aria-label", /₹300$/);
+  await expect(page.locator(".log .line")).toHaveCount(2);
+});
+
+test("money: totals, monthly chart, old monthly totals and the jar", async ({ page }) => {
+  const m = today.slice(0, 7), old = (id: string, kind: string, name: string, amount: number) => ({ c: "money", id, kind: "set", data: { month: m, kind, name, amount, at: 1 } });
+  await post(page, [old(`${m}-income-salary`, "income", "Salary", 1000), old(`${m}-expense-food`, "expense", "Food", 400)]);
+  await page.goto("/money");
   await expect(page.locator(".flow")).toContainText("you kept 60%");
   await page.getByRole("button", { name: "Next month" }).click();
-  await page.getByRole("button", { name: "Copy last month’s categories" }).click();
+  await page.getByRole("button", { name: "Copy last month’s totals" }).click();
   await expect(page.locator(".flow")).toContainText("you kept 60%");
+  await page.getByRole("button", { name: "Previous month" }).click();
+  await page.locator(".logger").getByRole("button", { name: "Income", exact: true }).click();
+  await spend(page, "1000", "YouTube");
+  await expect(page.locator(".flow")).toContainText("you kept 80%");
   await page.getByRole("button", { name: "Set a goal" }).click();
   await page.getByLabel("Goal in ₹").fill("200");
   await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
   await page.getByRole("button", { name: "Put money in" }).click();
-  await page.getByLabel("Amount in ₹").fill("50");
+  await page.getByRole("dialog").getByLabel("Amount in ₹").fill("50");
   await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
   await expect(page.locator(".jar")).toContainText("25% of ₹200");
 });

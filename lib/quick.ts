@@ -7,7 +7,7 @@ import { now } from "./store";
 export type Parsed =
   | { to: "plan"; text: string; date: string; time: string }
   | { to: "todo"; text: string }
-  | { to: "money"; kind: "income" | "expense"; name: string; amount: number }
+  | { to: "money"; kind: "income" | "expense"; name: string; amount: number; date: string; note: string }
   | { to: "water"; n: number }
   | { to: "read"; n: number; book: Item }
   | { to: "sleep"; n: number }
@@ -39,7 +39,9 @@ export function parse(input: string): Parsed | null {
     if (amount > 0) {
       const income = /salary|earned|received|got paid|income|freelance|refund/.test(l);
       const name = income ? (/youtube/.test(l) ? "YouTube" : /salary|got paid/.test(l) ? "Salary" : "Other income") : (CATEGORY.find((c) => c[1].test(l))?.[0] ?? "Other");
-      return { to: "money", kind: income ? "income" : "expense", name, amount };
+      const rest = (l.length === t.length ? t.slice(0, m.index) + " " + t.slice(m.index! + m[0].length) : "").replace(/\b(spent|paid|earned|received|got|rs|inr|rupees|on|for|from|today|yesterday)\b|₹/gi, " ").replace(/\s+/g, " ").trim();
+      const note = rest && rest.toLowerCase() !== name.toLowerCase() ? rest[0].toUpperCase() + rest.slice(1) : "";
+      return { to: "money", kind: income ? "income" : "expense", name, amount, date: /\byesterday\b/.test(l) ? shift(now, -1) : now, note };
     }
   }
   if ((m = l.match(/\b(\d+|an?|one|two|three|four|five|six|seven|eight)\s+glass(?:es)?\b/))) return { to: "water", n: +m[1] || NUMBER[m[1]] };
